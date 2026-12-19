@@ -1,5 +1,5 @@
 FROM node:22-bookworm-slim
-COPY --chmod=0555 gateway.cjs /opt/bitcrew/gateway.cjs
+COPY --chmod=0555 gateway.cjs /opt/openet/gateway.cjs
 WORKDIR /project
 ARG CODEX_VERSION=0.178.0
 ARG CLAUDE_VERSION=2.1.351

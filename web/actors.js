@@ -1,16 +1,13 @@
-// Articulated, camera-space character rig. Angles are radians. Each link keeps
-// its length and pivots at a joint. Feet, chairs and the keyboard stay planted.
 "use strict";
 const Actors = (() => {
   const { sin, cos, PI } = Math;
-  const active = (a) => a.thinking || a.status === "Planning" || a.status === "Working";
-  const cap = (x) => Math.max(0, Math.min(1, x));
-  const smooth = (x) => {
-    x = cap(x);
-    return x * x * (3 - 2 * x);
+  const active = (agent) => agent.thinking || agent.status === statusPlanning || agent.status === statusWorking;
+  const cap = (amount) => Math.max(0, Math.min(1, amount));
+  const smooth = (amount) => {
+    amount = cap(amount);
+    return amount * amount * (smoothOffset - smoothAmountFactor * amount);
   };
-  const pulse = (x, up, hold, down) => smooth(x / up) * smooth((up + hold + down - x) / down);
-  // Neck root, mouth center, near eye for each pose. Local atlas coordinates.
+  const pulse = (phase, up, hold, down) => smooth(phase / up) * smooth((up + hold + down - phase) / down);
   const faces = {
     cast: [
       [101, 99, 120, 86, 114, 64],
@@ -44,135 +41,129 @@ const Actors = (() => {
     ],
   };
   const tones = ["#e8b290", "#c78962", "#895339", "#f3c9ac", "#e4b18b", "#b7754a", "#78452c", "#bc815d"];
-  const point = (x, y, angle, dx, dy) => [
-    x + dx * cos(angle) - dy * sin(angle),
-    y + dx * sin(angle) + dy * cos(angle),
+  const point = (originX, originY, angle, dx, dy) => [
+    originX + dx * cos(angle) - dy * sin(angle),
+    originY + dx * sin(angle) + dy * cos(angle),
   ];
-  function pivot(g, x, y, a) {
-    g.translate(x, y);
-    g.rotate(a);
-    g.translate(-x, -y);
+  function pivot(graphics, pivotX, pivotY, angle) {
+    graphics.translate(pivotX, pivotY);
+    graphics.rotate(angle);
+    graphics.translate(-pivotX, -pivotY);
   }
-  function sheet(w, h, read = false) {
-    const c = document.createElement("canvas");
-    c.width = w;
-    c.height = h;
-    return c.getContext("2d", { willReadFrequently: read });
+  function sheet(width, height, read = false) {
+    const canvas = document.createElement(tagCanvas);
+    canvas.width = width;
+    canvas.height = height;
+    return canvas.getContext(contextKind2d, { willReadFrequently: read });
   }
   function extract(img, index, pose) {
-    const g = sheet(240, 440, true),
-      i = index % 4;
-    const borders = pose === "stand" ? [0, 243, 435, 657, 880] : [0, 220, 440, 660, 880];
-    const x = Math.max(borders[i], i * 220),
-      w = borders[i + 1] - x;
-    g.drawImage(img, x + 1, 0, w - 2, 440, x + 1 - i * 220, 0, w - 2, 440);
-    return g;
+    const graphics = sheet(extractSheetWidth, extractSheetHeight, true),
+      column = index % extractIndexCycle;
+    const borders = pose === poseStand ? [0, extractBordersItem2, extractBordersItem3, extractBordersItem4, extractBordersItem5] : [0, extractBordersItem2Value, extractBordersItem3Value, extractBordersItem4Value, extractBordersItem5];
+    const left = Math.max(borders[column], column * extractColumnFactor),
+      width = borders[column + 1] - left;
+    graphics.drawImage(img, left + 1, 0, width - extractWidthOffset, extractDrawImageFourth, left + 1 - column * extractColumnFactor, 0, width - extractWidthOffset, extractDrawImageEighth);
+    return graphics;
   }
-  function segment(g, p) {
-    const q = new Path2D(p),
-      c = sheet(240, 260);
-    c.clip(q);
-    c.drawImage(g.canvas, 0, 0);
-    return { path: q, img: c.canvas };
+  function segment(graphics, path) {
+    const shape = new Path2D(path),
+      layer = sheet(segmentSheetWidth, segmentSheetHeight);
+    layer.clip(shape);
+    layer.drawImage(graphics.canvas, 0, 0);
+    return { path: shape, img: layer.canvas };
   }
-  function erase(g, p) {
-    g.save();
-    g.globalCompositeOperation = "destination-out";
-    g.fill(p);
-    g.restore();
+  function erase(graphics, path) {
+    graphics.save();
+    graphics.globalCompositeOperation = globalCompositeOperationDestinationOut;
+    graphics.fill(path);
+    graphics.restore();
   }
-  function fill(g, p, style) {
-    g.fillStyle = style;
-    g.fill(p);
+  function fill(graphics, path, style) {
+    graphics.fillStyle = style;
+    graphics.fill(path);
   }
-  // Material tint is evaluated once on outfit changes. Preserve photographed
-  // fabric folds, occlusions and rim light. The hands stay independent.
-  function garment(g, pose, k, a, logo) {
-    const data = g.getImageData(0, 0, 240, 255),
+  function garment(graphics, pose, slot, agent, logo) {
+    const data = graphics.getImageData(0, 0, garmentGetImageDataWidth, garmentGetImageDataHeight),
       px = data.data;
-    const color = a.fabric || Branding.color;
-    const rgb = color.match(/[0-9a-f]{2}/gi).map((x) => parseInt(x, 16));
-    const skin = tones[a.avatar]
+    const color = agent.fabric || Branding.color;
+    const rgb = color.match(/[0-9a-f]{2}/gi).map((hex) => parseInt(hex, garmentParseIntRadix));
+    const skin = tones[agent.avatar]
       .slice(1)
       .match(/../g)
-      .map((x) => parseInt(x, 16));
-    const lamp = k === 4 ? 89 : k === 6 ? 77 : 151;
-    const stand = pose === "stand";
-    const hem = stand ? 281 : 240;
-    for (let i = 0; i < px.length; i += 4) {
-      const x = (i >> 2) % 240,
-        y = (i / 960) | 0;
-      if (!px[i + 3] || y < (stand ? 73 : 92) || y > hem) continue;
+      .map((hex) => parseInt(hex, garmentParseIntRadix));
+    const lamp = slot === garmentSlot ? garmentLampWhenSlot : slot === garmentSlotValue ? garmentLampWhenSlotValue : garmentLampOtherwise;
+    const stand = pose === poseStand;
+    const hem = stand ? garmentHemWhenStand : garmentHemOtherwise;
+    for (let offset = 0; offset < px.length; offset += garmentOffsetStep) {
+      const pixelX = (offset >> garmentOffsetShift) % garmentCycle,
+        pixelY = (offset / garmentOffsetDivisor) | 0;
+      if (!px[offset + garmentOffsetOffset] || pixelY < (stand ? garmentPixelYLimitWhenStand : garmentPixelYLimitOtherwise) || pixelY > hem) continue;
       if (
         !stand &&
-        (x < 18 ||
-          (y < 145 && x < Math.max(k === 6 ? 27 : 19, (k === 6 ? 50 : 44) - (y - 96) * 0.48)) ||
-          (y > 217 && (x < 45 || x > 153)) ||
-          (x > 172 && y < 130))
+        (pixelX < garmentPixelXLimit ||
+          (pixelY < garmentPixelYLimit && pixelX < Math.max(slot === garmentSlot2 ? garmentMaxArgument1WhenSlot : garmentMaxArgument1Otherwise, (slot === garmentSlot2 ? garmentOffsetWhenSlot : garmentOffsetOtherwise) - (pixelY - garmentPixelYOffset) * garmentFactor)) ||
+          (pixelY > garmentPixelYLimitValue && (pixelX < garmentPixelXLimitValue || pixelX > garmentPixelXLimit2)) ||
+          (pixelX > garmentPixelXLimit3 && pixelY < garmentPixelYLimit2))
       )
         continue;
       if (
-        (stand && y > 213 && (x > 103 || x < 51)) ||
-        (y < (stand ? 86 : 111) && x > faces[pose][k][0] - 14 && x < faces[pose][k][0] + 18)
+        (stand && pixelY > garmentPixelYLimit3 && (pixelX > garmentPixelXLimit4 || pixelX < garmentPixelXLimit5)) ||
+        (pixelY < (stand ? garmentPixelYLimitWhenStandValue : garmentPixelYLimitOtherwiseValue) && pixelX > faces[pose][slot][0] - garmentFacesOffset && pixelX < faces[pose][slot][0] + garmentFacesOffsetValue)
       )
         continue;
-      const r = px[i],
-        v = px[i + 1],
-        b = px[i + 2],
-        l = 0.36 * r + 0.47 * v + 0.17 * b;
-      if (stand && y > 214 && x > 51 && x < 103 && !(r > v * 1.07 && r > b + 13)) continue;
-      if (((stand && k === 0) || (!stand && k === 0)) && y < 156 && x > 120 && r > b + 10) continue;
+      const red = px[offset],
+        green = px[offset + 1],
+        blue = px[offset + garmentOffsetOffsetValue],
+        luminance = garmentRedFactor * red + garmentGreenFactor * green + garmentBlueFactor * blue;
+      if (stand && pixelY > garmentPixelYLimit4 && pixelX > garmentPixelXLimit5 && pixelX < garmentPixelXLimit4 && !(red > green * garmentGreenFactorValue && red > blue + garmentBlueOffset)) continue;
+      if (((stand && slot === 0) || (!stand && slot === 0)) && pixelY < garmentPixelYLimit5 && pixelX > garmentPixelXLimit6 && red > blue + garmentBlueOffsetValue) continue;
       const isSkin =
-        r > v * 1.07 &&
-        v > b * 0.99 &&
-        r > b + 11 &&
-        y > (stand ? 99 : 109) &&
-        !(k === 0 && y < 142 && x > 124);
+        red > green * garmentGreenFactor2 &&
+        green > blue * garmentBlueFactorValue &&
+        red > blue + garmentBlueOffset2 &&
+        pixelY > (stand ? garmentPixelYLimitWhenStand2 : garmentPixelYLimitOtherwise2) &&
+        !(slot === 0 && pixelY < garmentPixelYLimit6 && pixelX > garmentPixelXLimit7);
       if (isSkin) {
-        if (k !== a.avatar) for (let j = 0; j < 3; j++) px[i + j] = (skin[j] * l) / 179;
+        if (slot !== agent.avatar) for (let channel = 0; channel < garmentChannelLimit; channel++) px[offset + channel] = (skin[channel] * luminance) / garmentDivisor;
       } else if (
-        !(pose === "coffee" && y < 150 && x > 91 && l > 145 && Math.abs(r - b) < 23) &&
-        !(x < 45 && y < 130 && Math.abs(r - b) < 14 && k !== 4)
+        !(pose === poseCoffee && pixelY < garmentPixelYLimit7 && pixelX > garmentPixelXLimit8 && luminance > garmentLuminanceLimit && Math.abs(red - blue) < garmentAbsLimit) &&
+        !(pixelX < garmentPixelXLimit9 && pixelY < garmentPixelYLimit2 && Math.abs(red - blue) < garmentAbsLimitValue && slot !== garmentSlot)
       ) {
-        // Blend highlights back toward white and dark creases toward navy.
-        const f = l / lamp;
-        for (let j = 0; j < 3; j++)
-          px[i + j] = Math.min(
-            247,
-            (rgb[j] * 0.69 + 13) * Math.min(f, 1.18) +
-              Math.max(0, f - 1) * 87 +
-              Math.max(0, 1 - f) * [4, 6, 14][j],
+        const brightness = luminance / lamp;
+        for (let channel = 0; channel < garmentChannelLimit; channel++)
+          px[offset + channel] = Math.min(
+            garmentMinArgument1,
+            (rgb[channel] * garmentRgbFactor + garmentOffset) * Math.min(brightness, garmentMinArgument2) +
+              Math.max(0, brightness - 1) * garmentMaxFactor +
+              Math.max(0, 1 - brightness) * [garmentValueItem1, garmentValueItem2, garmentValueItem3][channel],
           );
       }
     }
-    g.putImageData(data, 0, 0);
-    if (a.outfit === "branded" && logo?.naturalWidth) {
-      const [x, y] = stand
-        ? [k === 4 ? 94 : k === 6 ? 91 : 110, 112]
-        : pose === "coffee"
-          ? [k === 6 ? 61 : 48, 137]
-          : [k === 6 ? 91 : 84, 139];
-      g.save();
-      g.translate(x, y);
-      g.rotate(-0.09);
-      g.shadowBlur = 3;
-      g.shadowColor = "#070916ce";
-      g.fillStyle = "#141625d8";
-      g.beginPath();
-      g.roundRect(-13, -13, 26, 26, 5);
-      g.fill();
-      g.shadowBlur = 0;
-      const size = 23 / Math.max(logo.naturalWidth, logo.naturalHeight),
-        w = logo.naturalWidth * size,
-        h = logo.naturalHeight * size;
-      // Right-side actors face left. Counter the pose flip for the print.
-      if (a.desk && a.desk % 2 === 0) g.scale(-1, 1);
-      g.drawImage(logo, -w / 2, -h / 2, w, h);
-      g.restore();
+    graphics.putImageData(data, 0, 0);
+    if (agent.outfit === outfitBranded && logo?.naturalWidth) {
+      const [printX, printY] = stand
+        ? [slot === garmentSlot ? garmentItem1WhenSlot : slot === garmentSlot2 ? garmentItem1WhenSlotValue : garmentItem1Otherwise, garmentItem2]
+        : pose === poseCoffee
+          ? [slot === garmentSlot2 ? garmentItem1WhenSlot2 : garmentItem1OtherwiseValue, garmentItem2Value]
+          : [slot === garmentSlot2 ? garmentItem1WhenSlot3 : garmentItem1Otherwise2, garmentItem22];
+      graphics.save();
+      graphics.translate(printX, printY);
+      graphics.rotate(-garmentRotateAngle);
+      graphics.shadowBlur = garmentShadowBlur;
+      graphics.shadowColor = "#070916ce";
+      graphics.fillStyle = "#141625d8";
+      graphics.beginPath();
+      graphics.roundRect(-garmentRoundRectLeft, -garmentRoundRectTop, garmentRoundRectWidth, garmentRoundRectHeight, garmentRoundRectRadius);
+      graphics.fill();
+      graphics.shadowBlur = 0;
+      const size = garmentMaxNumerator / Math.max(logo.naturalWidth, logo.naturalHeight),
+        printWidth = logo.naturalWidth * size,
+        printHeight = logo.naturalHeight * size;
+      if (agent.desk && agent.desk % garmentDeskCycle === 0) graphics.scale(-1, 1);
+      graphics.drawImage(logo, -printWidth / garmentPrintWidthDivisor, -printHeight / garmentPrintHeightDivisor, printWidth, printHeight);
+      graphics.restore();
     }
   }
-  // Atlas-specific sleeve masks and local hinges. The panel behind a lifted
-  // arm is the same material as the shirt underneath.
   const speakers = [
     [172, 157, "M159 148L185 106L235 97V160L190 175L170 170Z"],
     [115, 155, "M87 137L128 136L165 115L166 160L103 180L106 153Z"],
@@ -183,7 +174,6 @@ const Actors = (() => {
     [82, 169, "M78 159L113 138L147 147L147 170L83 178Z"],
     [61, 176, "M54 164L111 152L136 131L183 133L167 183L123 183L88 180L53 185Z"],
   ];
-  // Elbow, cup rim, visible forearm path and tip of the cup.
   const mugs = [
     [52, 191, 116, 122, "M76 145L85 131L103 120H130V148L100 151L88 158Z"],
     [41, 183, 107, 116, "M63 138L77 122L95 115H121L120 143L93 148L78 157Z"],
@@ -194,108 +184,107 @@ const Actors = (() => {
     [74, 173, 140, 91, "M80 143L98 103L126 87H153V118L123 123L99 155Z"],
     [65, 187, 137, 122, "M88 144L106 126L121 120H148L148 148L121 151L102 164Z"],
   ];
-  function make(a, pose, atlases, logo) {
-    const id = a.avatar,
-      custom = ["hoodie", "branded"].includes(a.outfit);
-    const k = custom ? (a.gender === "man" ? 4 : id === 6 ? 6 : 0) : id;
-    const standing = pose === "stand",
-      coffee = pose === "coffee";
-    const body = extract(atlases[k >> 2], k, pose);
-    const [nx, ny] = faces[pose][k],
+  function make(agent, pose, atlases, logo) {
+    const id = agent.avatar,
+      custom = [outfitHoodie, outfitBranded].includes(agent.outfit);
+    const slot = custom ? (agent.gender === genderMan ? makeSlotWhenGender : id === makeId ? makeSlotWhenId : 0) : id;
+    const standing = pose === poseStand,
+      coffee = pose === poseCoffee;
+    const body = extract(atlases[slot >> makeSlotShift], slot, pose);
+    const [nx, ny] = faces[pose][slot],
       [fx, fy, mx, my, ex, ey] = faces[pose][id];
-    const headSource = id === k ? body : extract(atlases[id >> 2], id, pose);
+    const headSource = id === slot ? body : extract(atlases[id >> makeIdShift], id, pose);
     const headMask =
       "M0 0H236V" +
-      (fy - 11) +
-      "H" +
-      (fx + 46) +
-      "L" +
-      (fx + 26) +
+      (fy - makeFyOffset) +
+      textH +
+      (fx + makeFxOffset) +
+      textL +
+      (fx + makeFxOffsetValue) +
       " " +
-      (fy + 6) +
-      "L" +
-      (fx - 7) +
+      (fy + makeFyOffsetValue) +
+      textL +
+      (fx - makeFxOffset2) +
       " " +
-      (fy + 8) +
-      "L" +
-      (fx - 27) +
+      (fy + makeFyOffset2) +
+      textL +
+      (fx - makeFxOffset3) +
       " " +
-      (fy - 6) +
-      "H0Z";
+      (fy - makeFyOffset3) +
+      textH0Z;
     const head = segment(headSource, headMask);
     if (!standing) {
-      const hc = head.img.getContext("2d");
-      // The rim of the chair and the raised cup belong to separate links.
-      hc.clearRect(0, 76, id === 0 || id === 5 ? 29 : 46, 37);
-      if (coffee && (id === 3 || id === 6)) {
-        hc.clearRect(id === 3 ? 121 : 127, id === 3 ? 77 : 89, 68, 32);
-        if (k !== id) hc.clearRect(97, 84, 66, 25);
+      const hc = head.img.getContext(contextKind2d);
+      hc.clearRect(0, makeClearRectTop, id === 0 || id === makeIdValue ? makeClearRectWidthWhenSo : makeClearRectWidthOtherwise, makeClearRectHeight);
+      if (coffee && (id === makeId2 || id === makeId)) {
+        hc.clearRect(id === makeId2 ? makeClearRectLeftWhenId : makeClearRectLeftOtherwise, id === makeId2 ? makeClearRectTopWhenId : makeClearRectTopOtherwise, makeClearRectWidth, makeClearRectHeightValue);
+        if (slot !== id) hc.clearRect(makeClearRectLeft, makeClearRectTopValue, makeClearRectWidthValue, makeClearRectHeight2);
       }
     }
     erase(
       body,
       new Path2D(
         "M0 0H240V" +
-          (ny - 10) +
-          "H" +
-          (nx + 39) +
-          "L" +
-          (nx + 15) +
+          (ny - makeNyOffset) +
+          textH +
+          (nx + makeNxOffset) +
+          textL +
+          (nx + makeNxOffsetValue) +
           " " +
           ny +
-          "H" +
-          (nx - 12) +
-          "L" +
-          (nx - 28) +
+          textH +
+          (nx - makeNxOffset2) +
+          textL +
+          (nx - makeNxOffset3) +
           " " +
-          (ny - 11) +
-          "H0Z",
+          (ny - makeNyOffsetValue) +
+          textH0Z,
       ),
     );
-    if (custom) garment(body, pose, k, a, logo);
+    if (custom) garment(body, pose, slot, agent, logo);
     const arms = [];
-    function link(x, y, path, under) {
+    function link(hingeX, hingeY, path, under) {
       const sprite = segment(body, path);
       erase(body, sprite.path);
       if (under && coffee && atlases.shirts) {
         body.save();
         body.clip(sprite.path);
-        body.drawImage(atlases.shirts[k >> 2], (k % 4) * 220 + 1, 0, 218, 240, 1, 0, 218, 240);
+        body.drawImage(atlases.shirts[slot >> linkSlotShift], (slot % linkSlotCycle) * linkFactor + 1, 0, linkDrawImageThird, linkDrawImageFourth, 1, 0, linkDrawImageSeventh, linkDrawImageEighth);
         body.restore();
       } else if (under) {
         body.save();
         body.clip(sprite.path);
         const tint = custom
-          ? a.fabric || Branding.color
-          : ["#926998", "#1f3032", "#26314a", "#984925", "#25252a", "#ba7421", "#183eac", "#575747"][k];
-        const grad = body.createLinearGradient(x, y - 15, x + 62, y - 12);
+          ? agent.fabric || Branding.color
+          : ["#926998", "#1f3032", "#26314a", "#984925", "#25252a", "#ba7421", "#183eac", "#575747"][slot];
+        const grad = body.createLinearGradient(hingeX, hingeY - linkHingeYOffset, hingeX + linkHingeXOffset, hingeY - linkHingeYOffsetValue);
         grad.addColorStop(0, tint);
-        grad.addColorStop(0.65, tint);
+        grad.addColorStop(linkAddColorStopPosition, tint);
         grad.addColorStop(1, "#17171a");
         fill(body, new Path2D(under), grad);
-        body.globalAlpha = 0.26;
+        body.globalAlpha = linkGlobalAlpha;
         fill(body, new Path2D(under), "#12101a");
         body.restore();
       }
-      arms.push({ x, y, img: sprite.img });
+      arms.push({ x: hingeX, y: hingeY, img: sprite.img });
     }
     if (standing) {
-      const [x, y, p] = speakers[k];
-      const edge = [175, 149, 151, 151, 169, 158, 153, 157][k];
-      link(x, y, p, "M45 100H" + edge + "V200H45Z");
+      const [anchorX, anchorY, variant] = speakers[slot];
+      const edge = [makeValueItem1, makeValueItem2, makeValueItem3, makeValueItem4, makeValueItem5, makeValueItem6, makeValueItem7, makeValueItem8][slot];
+      link(anchorX, anchorY, variant, "M45 100H" + edge + textV200H45Z);
     } else if (coffee) {
-      const [x, y, , , p] = mugs[k];
-      link(x, y, p, "M20 108L139 81L165 214H30Z");
+      const [mugX, mugY, , , mugPath] = mugs[slot];
+      link(mugX, mugY, mugPath, "M20 108L139 81L165 214H30Z");
     } else {
-      link(60, 215, "M53 201L93 201L130 194L163 199L162 228L121 225L87 228L57 231Z", "M49 185H167V230H49Z");
-      link(166, 196, "M158 198L169 184L189 184L219 195V223L179 220L164 214Z", "M155 175H182V210H155Z");
+      link(makeLinkName, makeLinkLabel, "M53 201L93 201L130 194L163 199L162 228L121 225L87 228L57 231Z", "M49 185H167V230H49Z");
+      link(makeLinkNameValue, makeLinkLabelValue, "M158 198L169 184L189 184L219 195V223L179 220L164 214Z", "M155 175H182V210H155Z");
     }
     return {
       body: body.canvas,
       head: head.img,
       arms,
       id,
-      k,
+      k: slot,
       pose,
       nx,
       ny,
@@ -305,113 +294,112 @@ const Actors = (() => {
       my,
       ex,
       ey,
-      seed: a.id * 0.873,
-      working: active(a),
-      review: a.status === "Review",
+      seed: agent.id * makeIdFactor,
+      working: active(agent),
+      review: agent.status === statusReview,
     };
   }
-  function mouth(g, r, v, blink) {
+  function mouth(graphics, rig, openness, blink) {
     if (blink) {
-      g.lineWidth = 3;
-      g.lineCap = "round";
-      g.strokeStyle = tones[r.id];
-      g.beginPath();
-      g.moveTo(r.ex - 5, r.ey);
-      g.lineTo(r.ex + 5, r.ey);
-      g.stroke();
-      g.lineWidth = 1.3;
-      g.strokeStyle = "#47332e";
-      g.stroke();
+      graphics.lineWidth = mouthLineWidth;
+      graphics.lineCap = lineCapRound;
+      graphics.strokeStyle = tones[rig.id];
+      graphics.beginPath();
+      graphics.moveTo(rig.ex - mouthExOffset, rig.ey);
+      graphics.lineTo(rig.ex + mouthExOffset, rig.ey);
+      graphics.stroke();
+      graphics.lineWidth = mouthLineWidthValue;
+      graphics.strokeStyle = "#47332e";
+      graphics.stroke();
     }
-    if (v <= 0.05) return;
-    g.save();
-    g.translate(r.mx, r.my);
-    g.rotate(-0.15);
-    const w = r.pose === "stand" ? 5.75 : 7;
-    g.fillStyle = "#51282b";
-    g.beginPath();
-    g.ellipse(0, 1, w, 1 + 3.35 * v, 0, 0, 2 * PI);
-    g.fill();
-    g.fillStyle = "#f4e6da";
-    g.fillRect(-w * 0.8, 0.7 - v * 2.5, 1.6 * w, 0.8 + v * 0.7);
-    g.fillStyle = "#ce7a73";
-    g.fillRect(-w * 0.42, 1.4 + 1.8 * v, w * 0.82, v);
-    g.restore();
+    if (openness <= mouthOpennessLimit) return;
+    graphics.save();
+    graphics.translate(rig.mx, rig.my);
+    graphics.rotate(-mouthRotateAngle);
+    const mouthWidth = rig.pose === poseStand ? mouthMouthWidthWhenPose : mouthMouthWidthOtherwise;
+    graphics.fillStyle = "#51282b";
+    graphics.beginPath();
+    graphics.ellipse(0, 1, mouthWidth, 1 + mouthOpennessFactor * openness, 0, 0, mouthPIFactor * PI);
+    graphics.fill();
+    graphics.fillStyle = "#f4e6da";
+    graphics.fillRect(-mouthWidth * mouthMouthWidthFactor, mouthOffset - openness * mouthOpennessFactorValue, mouthMouthWidthFactorValue * mouthWidth, mouthOffsetValue + openness * mouthOpennessFactor2);
+    graphics.fillStyle = "#ce7a73";
+    graphics.fillRect(-mouthWidth * mouthMouthWidthFactor2, mouthOffset2 + mouthOpennessFactor3 * openness, mouthWidth * mouthMouthWidthFactor3, openness);
+    graphics.restore();
   }
-  function keys(r, t) {
-    const phase = (t * 1.13 + r.seed * 0.33) % 4;
-    return r.working ? smooth((3.3 - phase) * 4) * smooth(phase * 6) : 0;
+  function keys(rig, time) {
+    const phase = (time * keysTimeFactor + rig.seed * keysSeedFactor) % keysCycle;
+    return rig.working ? smooth((keysPhaseOffset - phase) * keysFactor) * smooth(phase * keysPhaseFactor) : 0;
   }
-  function paint(g, r, t, speaking, beat, onlyHands = false) {
-    const { k, nx, ny, seed } = r,
-      standing = r.pose === "stand",
-      coffee = r.pose === "coffee";
-    const b = t + seed,
+  function paint(graphics, rig, time, speaking, beat, onlyHands = false) {
+    const { k: slot, nx, ny, seed } = rig,
+      standing = rig.pose === poseStand,
+      coffee = rig.pose === poseCoffee;
+    const clock = time + seed,
       desk = !standing && !coffee,
-      press = keys(r, t);
-    const energy = speaking ? pulse(beat, 0.3, 2.36, 0.38) : 0;
-    const nod = pulse((b * 1.32) % 4.9, 0.35, 0.07, 0.53);
-    const read = desk ? (r.working ? 1 - press : 0.4) * pulse(b % 4, 0.5, 1, 0.7) : 0;
-    const speech = energy * Math.max(0, sin(beat * 19) + sin(beat * 11) * 0.33);
-    const sipTime = (b * 1.24) % 6.1;
-    const sip = coffee && !speaking ? pulse(sipTime, 0.92, 0.54, 0.9) : 0;
+      press = keys(rig, time);
+    const energy = speaking ? pulse(beat, paintPulseUp, paintPulseHold, paintPulseDown) : 0;
+    const nod = pulse((clock * paintClockFactor) % paintCycle, paintPulseUpValue, paintPulseHoldValue, paintPulseDownValue);
+    const read = desk ? (rig.working ? 1 - press : paintPulseFactorOtherwise) * pulse(clock % paintClockCycle, paintPulseUp2, 1, paintPulseDown2) : 0;
+    const speech = energy * Math.max(0, sin(beat * paintBeatFactor) + sin(beat * paintBeatFactorValue) * paintSinFactor);
+    const sipTime = (clock * paintClockFactorValue) % paintCycleValue;
+    const sip = coffee && !speaking ? pulse(sipTime, paintPulseUp3, paintPulseHold2, paintPulseDown3) : 0;
     const lean =
-      0.024 * sin(b * 2.18) +
-      energy * (0.044 + 0.025 * sin(beat * 5)) +
-      0.022 * press +
-      0.04 * read +
-      0.045 * sip;
-    const split = standing ? 201 : 237;
-    const breath = 1.6 * sin(b * 2.94);
-    g.save();
-    if (!onlyHands) g.drawImage(r.body, 0, split - 6, 240, 446 - split, 0, split - 6, 240, 446 - split);
-    g.translate(0, breath);
-    pivot(g, 100, split, lean);
+      paintSinFactorValue * sin(clock * paintClockFactor2) +
+      energy * (paintOffset + paintSinFactor2 * sin(beat * paintBeatFactor2)) +
+      paintPressFactor * press +
+      paintReadFactor * read +
+      paintSipFactor * sip;
+    const split = standing ? paintSplitWhenStanding : paintSplitOtherwise;
+    const breath = paintSinFactor3 * sin(clock * paintClockFactor3);
+    graphics.save();
+    if (!onlyHands) graphics.drawImage(rig.body, 0, split - paintSplitOffset, paintDrawImageThird, paintSplitOffsetValue - split, 0, split - paintSplitOffset, paintDrawImageSeventh, paintSplitOffset2 - split);
+    graphics.translate(0, breath);
+    pivot(graphics, paintPivotPivotX, split, lean);
     if (!onlyHands) {
-      g.drawImage(r.body, 0, 0, 240, split, 0, 0, 240, split);
-      g.save();
-      g.translate(nx - r.fx, ny - r.fy);
+      graphics.drawImage(rig.body, 0, 0, paintDrawImageThird, split, 0, 0, paintDrawImageSeventh, split);
+      graphics.save();
+      graphics.translate(nx - rig.fx, ny - rig.fy);
       const tilt =
-        0.045 * sin(b * 1.73) +
-        0.115 * nod +
-        energy * (0.075 * sin(beat * 7.7) - 0.04) -
-        0.116 * read -
-        0.055 * sip;
-      pivot(g, r.fx, r.fy, tilt);
-      g.drawImage(r.head, 0, 0);
-      mouth(g, r, speech, (b * 1.24) % 4.12 < 0.16);
-      g.restore();
+        paintSinFactor4 * sin(clock * paintClockFactor4) +
+        paintNodFactor * nod +
+        energy * (paintSinFactor5 * sin(beat * paintBeatFactor3) - paintOffsetValue) -
+        paintReadFactorValue * read -
+        paintSipFactorValue * sip;
+      pivot(graphics, rig.fx, rig.fy, tilt);
+      graphics.drawImage(rig.head, 0, 0);
+      mouth(graphics, rig, speech, (clock * paintClockFactor5) % paintCycle2 < paintLimit);
+      graphics.restore();
     }
-    r.arms.forEach(({ img, x, y }, i) => {
-      g.save();
+    rig.arms.forEach(({ img, x: armX, y: armY }, armIndex) => {
+      graphics.save();
       if (standing) {
-        const talk = Math.sin(beat * 5.15) * 0.18 - 0.125;
-        const scale = [1, 0.29, 0.92, 0.42, 1, 0.23, 0.81, 0.4][k];
-        const gesture = scale * (0.058 * sin(b * 3.5) + energy * talk);
-        g.translate(energy * scale * 4, energy * scale * -3);
-        pivot(g, x, y, gesture);
+        const talk = Math.sin(beat * paintBeatFactor4) * paintSinFactor6 - paintOffset2;
+        const scale = [1, paintValueItem2, paintValueItem3, paintValueItem4, 1, paintValueItem6, paintValueItem7, paintValueItem8][slot];
+        const gesture = scale * (paintSinFactor7 * sin(clock * paintClockFactor6) + energy * talk);
+        graphics.translate(energy * scale * paintFactor, energy * scale * -paintFactorValue);
+        pivot(graphics, armX, armY, gesture);
       } else if (coffee) {
-        // Raise the elbow before rotating the forearm, keeping the cup upright.
-        const [, , cx, cy] = mugs[k],
-          isHigh = cy < 100;
-        const lift = isHigh ? (sip - 1) * 0.1 : sip;
-        const angle = -0.12 * lift + 0.04 * sin(b * 3.6) + 0.086 * energy * sin(beat * 5);
-        const [px, py] = point(x, y, angle, cx - x, cy - y);
-        const dx = (isHigh ? -9 : r.mx + nx - r.fx + 8 - cx) * lift;
-        const dy = (isHigh ? -24 : r.my + ny - r.fy + 3 - cy) * lift;
+        const [, , cx, cy] = mugs[slot],
+          isHigh = cy < paintCyLimit;
+        const lift = isHigh ? (sip - 1) * paintFactor2 : sip;
+        const angle = -paintLiftFactor * lift + paintSinFactor8 * sin(clock * paintClockFactor7) + paintEnergyFactor * energy * sin(beat * paintBeatFactor2);
+        const [px, py] = point(armX, armY, angle, cx - armX, cy - armY);
+        const dx = (isHigh ? -paintLiftFactorWhenIsHigh : rig.mx + nx - rig.fx + paintOffset3 - cx) * lift;
+        const dy = (isHigh ? -paintLiftFactorWhenIsHighValue : rig.my + ny - rig.fy + paintOffset4 - cy) * lift;
         const tx = dx + (cx - px) * Math.abs(lift),
           ty = dy + (cy - py) * Math.abs(lift);
         if (!isHigh) {
-          const [wx, wy] = point(x, y, angle, cx - 27 - x, cy + 20 - y);
-          const [elx, ely] = [x + tx * 0.34, y + ty * 0.23];
-          const line = (color, width, u, v, p, q) => {
-            g.beginPath();
-            g.moveTo(u, v);
-            g.lineTo(p, q);
-            g.lineWidth = width;
-            g.strokeStyle = color;
-            g.lineCap = "round";
-            g.stroke();
+          const [wx, wy] = point(armX, armY, angle, cx - paintCxOffset - armX, cy + paintCyOffset - armY);
+          const [elx, ely] = [armX + tx * paintTxFactor, armY + ty * paintTyFactor];
+          const line = (color, width, fromX, fromY, toX, toY) => {
+            graphics.beginPath();
+            graphics.moveTo(fromX, fromY);
+            graphics.lineTo(toX, toY);
+            graphics.lineWidth = width;
+            graphics.strokeStyle = color;
+            graphics.lineCap = lineCapRound;
+            graphics.stroke();
           };
           const sleeve = [
             "#a47ca6",
@@ -422,41 +410,39 @@ const Actors = (() => {
             "#c6831b",
             "#14378f",
             "#434641",
-          ][k];
-          line(sleeve, 28, x - 5, y - 9, elx, ely);
-          line("#392320", 20, elx, ely, wx + tx, wy + ty);
-          const skin = g.createLinearGradient(elx - 11, ely - 11, elx + 10, ely + 8);
-          skin.addColorStop(0, tones[r.id]);
-          skin.addColorStop(0.52, tones[r.id]);
+          ][slot];
+          line(sleeve, paintLineWidth, armX - paintArmXOffset, armY - paintArmYOffset, elx, ely);
+          line("#392320", paintLineWidthValue, elx, ely, wx + tx, wy + ty);
+          const skin = graphics.createLinearGradient(elx - paintElxOffset, ely - paintElyOffset, elx + paintElxOffsetValue, ely + paintElyOffsetValue);
+          skin.addColorStop(0, tones[rig.id]);
+          skin.addColorStop(paintAddColorStopPosition, tones[rig.id]);
           skin.addColorStop(1, "#744437");
-          line(skin, 19, elx, ely, wx + tx, wy + ty);
+          line(skin, paintLineWidth2, elx, ely, wx + tx, wy + ty);
         }
-        g.translate(tx, ty);
-        pivot(g, x, y, angle);
-        g.drawImage(img, 0, 0);
-        g.globalAlpha = 0.28 * (1 - sip);
-        g.lineWidth = 1.8;
-        g.strokeStyle = "#fff6e2";
-        g.beginPath();
-        g.moveTo(cx, cy - 3);
-        g.bezierCurveTo(cx - 10 + 5 * sin(b * 3), cy - 12, cx + 7 + 6 * sin(b * 2), cy - 15, cx - 2, cy - 26);
-        g.stroke();
-        g.restore();
+        graphics.translate(tx, ty);
+        pivot(graphics, armX, armY, angle);
+        graphics.drawImage(img, 0, 0);
+        graphics.globalAlpha = paintFactor3 * (1 - sip);
+        graphics.lineWidth = paintLineWidth3;
+        graphics.strokeStyle = "#fff6e2";
+        graphics.beginPath();
+        graphics.moveTo(cx, cy - paintCyOffsetValue);
+        graphics.bezierCurveTo(cx - paintCxOffsetValue + paintSinFactor9 * sin(clock * paintClockFactor8), cy - paintCyOffset2, cx + paintCxOffset2 + paintSinFactor10 * sin(clock * paintClockFactor9), cy - paintCyOffset3, cx - paintCxOffset3, cy - paintCyOffset4);
+        graphics.stroke();
+        graphics.restore();
         return;
       } else {
-        // Separate strokes alternate between hands. Counteract shoulder motion
-        // so that contact occurs at the same board height on every stroke.
-        const tick = 2 * PI * (t * (i ? 3.65 : 3.13) + seed + i * 0.42) + 0.34 * sin(9 * b);
-        const down = (1 + sin(tick)) * 0.5;
-        const reach = i ? 34 : 83;
-        const strike = press * (down * 10 - 8);
-        g.translate(press * (4 * sin(4.2 * b + i * 2.5) + 1.5 * cos(tick)), -breath - (x - 100) * lean);
-        pivot(g, x, y, strike / reach - lean);
+        const tick = paintPIFactor * PI * (time * (armIndex ? paintTimeFactorWhenArmIndex : paintTimeFactorOtherwise) + seed + armIndex * paintArmIndexFactor) + paintSinFactor11 * sin(paintClockFactor10 * clock);
+        const down = (1 + sin(tick)) * paintFactor4;
+        const reach = armIndex ? paintReachWhenArmIndex : paintReachOtherwise;
+        const strike = press * (down * paintDownFactor - paintOffset3);
+        graphics.translate(press * (paintSinFactor12 * sin(paintClockFactor11 * clock + armIndex * paintArmIndexFactorValue) + paintCosFactor * cos(tick)), -breath - (armX - paintArmXOffsetValue) * lean);
+        pivot(graphics, armX, armY, strike / reach - lean);
       }
-      g.drawImage(img, 0, 0);
-      g.restore();
+      graphics.drawImage(img, 0, 0);
+      graphics.restore();
     });
-    g.restore();
+    graphics.restore();
   }
   return { make, paint, active, keys };
 })();

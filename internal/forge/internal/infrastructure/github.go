@@ -1,0 +1,102 @@
+package infrastructure
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"strings"
+
+	"github.com/meltus-bwire/openet/internal/forge/internal/domain"
+	reviewapi "github.com/meltus-bwire/openet/internal/review/api"
+	"github.com/meltus-bwire/openet/internal/shared"
+)
+
+// RequestReview posts a reviewer's request comment on an open pull request after
+// confirming it is unchanged.
+// @param ctx bounds the calls
+// @param root the repository
+// @param number the pull request number
+// @param commit the head commit the pull request is expected to have
+// @param url the pull request address
+// @param comment the text that asks the reviewer for a review
+// @returns an error when the pull request changed, is unavailable or the comment fails.
+func RequestReview(ctx context.Context, root string, number int, commit, url, comment string) error {
+	raw, err := shared.CLIAt(ctx, root, toolGh, argumentPr, argumentView, fmt.Sprint(number), flagJson, "headRefOid,state,url")
+	var head domain.PullData
+	if err != nil || json.Unmarshal([]byte(raw), &head) != nil || head.State != domain.PullOpen || head.HeadRefOid != commit || head.URL != url {
+		return errors.New("GitHub PR changed or unavailable. Sync PRs and check the latest head.")
+	}
+	_, err = shared.CLIAt(ctx, root, toolGh, argumentPr, argumentComment, url, flagBody, comment)
+	return err
+}
+
+// PublishBranch pushes a commit to the GitHub origin and opens a pull request when none
+// is open for the branch.
+// @param ctx bounds the calls
+// @param root the repository
+// @param branch the remote branch to push to
+// @param commit the commit to push
+// @param title the pull request title
+// @param id the task ID named in the pull request body
+// @returns an error when the origin is not GitHub, does not match the gh repository, or
+// the push or pull request creation fails.
+func PublishBranch(ctx context.Context, root, branch, commit, title, id string) error {
+	remote, err := shared.CLIAt(ctx, root, toolGit, argumentRemote, argumentGetUrl, flagPush, argumentOrigin)
+	if err != nil {
+		return err
+	}
+	repo := strings.TrimSuffix(strings.TrimPrefix(strings.TrimPrefix(remote, prefixGitGithubCom), prefixHttpsGithubCom), ".git")
+	if !strings.HasPrefix(remote, prefixGitGithubCom) && !strings.HasPrefix(remote, prefixHttpsGithubCom) || strings.Count(repo, "/") != 1 {
+		return errors.New("expected a GitHub origin")
+	}
+	target, err := shared.CLIAt(ctx, root, toolGh, argumentRepo, argumentView, flagJson, argumentNameWithOwner, flagJq, ".nameWithOwner")
+	if err != nil || !strings.EqualFold(repo, target) {
+		return errors.New("gh repository must match the origin push URL")
+	}
+	existing, err := shared.CLIAt(ctx, root, toolGh, argumentPr, argumentList, flagHead, branch, flagState, argumentOpen, flagJson, argumentNumber)
+	if err != nil {
+		return err
+	}
+	if _, err = shared.CLIAt(ctx, root, toolGit, argumentPush, argumentOrigin, commit+":refs/heads/"+branch); err != nil {
+		return err
+	}
+	if existing == "[]" {
+		if _, err = shared.CLIAt(ctx, root, toolGh, argumentPr, argumentCreate, flagHead, branch, flagTitle, title, flagBody, "Review requested for "+id+"."); err != nil {
+			return fmt.Errorf("branch pushed, PR creation failed: %w", err)
+		}
+	}
+	return nil
+}
+
+// ListPulls reads the 60 most recent pull requests of a repository through the GitHub
+// CLI.
+// @param ctx bounds the call
+// @param root the repository
+// @returns the pull requests, and an error when the CLI fails or its output cannot be
+// decoded.
+func ListPulls(ctx context.Context, root string) ([]domain.PullData, error) {
+	data, err := shared.CLIAt(ctx, root, toolGh, argumentPr, argumentList, flagState, argumentAll, flagLimit, argument60, flagJson, "number,title,state,url,headRefName,headRefOid,mergeable,reviewDecision,statusCheckRollup,reviews,comments")
+	if err != nil {
+		return nil, err
+	}
+	var list []domain.PullData
+	if err = json.Unmarshal([]byte(data), &list); err != nil {
+		return nil, err
+	}
+	return list, nil
+}
+
+// InlineComments reads the inline review comments made on the head commit of a pull
+// request.
+// @param ctx bounds the call
+// @param root the repository
+// @param pullData identifies the pull request and its head commit
+// @returns up to 60 findings, and an error when the comments cannot be read or decoded.
+func InlineComments(ctx context.Context, root string, pullData domain.PullData) ([]reviewapi.Finding, error) {
+	raw, err := shared.CLIAt(ctx, root, toolGh, argumentApi, flagPaginate, flagSlurp, fmt.Sprintf("repos/{owner}/{repo}/pulls/%d/comments?per_page=100", pullData.Number))
+	if err != nil {
+		return nil, err
+	}
+	return reviewapi.InlineNotes(raw, pullData.HeadRefOid)
+}

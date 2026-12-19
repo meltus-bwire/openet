@@ -1,0 +1,117 @@
+package domain
+
+import (
+	"errors"
+	"strings"
+
+	reviewapi "github.com/meltus-bwire/openet/internal/review/api"
+	"github.com/meltus-bwire/openet/internal/shared"
+)
+
+type Workflow struct {
+	ReviewNew bool   `json:"reviewNew,omitempty"`
+	Correct   bool   `json:"correct,omitempty"`
+	Reviewer  string `json:"reviewer"`
+	Github    bool   `json:"github"`
+}
+
+// Check validates the review and GitHub settings against the installed tools.
+// @param demo true for a simulated project
+// @returns an error describing the first unsupported setting, or nil when the settings
+// are valid.
+func (workflow Workflow) Check(demo bool) error {
+	if workflow.Correct && !workflow.ReviewNew {
+		return errors.New("enable automatic reviews before automatic corrections")
+	}
+	reviewer, _ := reviewapi.LookupReviewer(workflow.Reviewer)
+	if workflow.ReviewNew && (demo || reviewer.Local == nil || !shared.Installed(reviewer.Local.Executable)) {
+		return errors.New("automatic review needs a reviewer with a local CLI, and that CLI installed")
+	}
+	if !shared.Valid(workflow.Reviewer, maximumReviewerCharacters) || strings.ContainsAny(workflow.Reviewer, "\r\n\t") {
+		return errors.New("select a reviewer")
+	}
+	if workflow.Github && (demo || !shared.Installed(toolGh)) {
+		return errors.New("GitHub sync requires the local GitHub CLI (gh)")
+	}
+	return nil
+}
+
+type Pull struct {
+	Revision    string              `json:"-"`
+	Inline      []reviewapi.Finding `json:"inline,omitempty"`
+	InlineError bool                `json:"inlineError,omitempty"`
+	Stale       bool                `json:"stale,omitempty"`
+	Number      int                 `json:"number"`
+	State       string              `json:"state"`
+	Branch      string              `json:"branch"`
+	URL         string              `json:"url"`
+	Checks      string              `json:"checks"`
+	Decision    string              `json:"decision"`
+	Notes       string              `json:"notes,omitempty"`
+	Conflict    bool                `json:"conflict"`
+	Matched     bool                `json:"matched"`
+}
+
+// Summary builds the compact form of the pull request sent with every dashboard poll.
+// @returns a map with the number, decision, conflict flag, state and revision, or nil for
+// a nil receiver.
+func (pull *Pull) Summary() any {
+	if pull == nil {
+		return nil
+	}
+	return map[string]any{keyNumber: pull.Number, keyDecision: pull.Decision, keyConflict: pull.Conflict, keyState: pull.State, keyRevision: pull.Revision}
+}
+
+type reviewBody struct {
+	Author      struct{ Login string }
+	Body, State string
+}
+
+type PullData struct {
+	Number                                                                int
+	Title, HeadRefName, HeadRefOid, State, URL, ReviewDecision, Mergeable string
+	StatusCheckRollup                                                     []struct{ Conclusion, Status, State string }
+	Reviews, Comments                                                     []reviewBody
+}
+
+// Summary converts a pull request listed by the GitHub CLI into the stored form.
+// @param tool the configured reviewer name used to flag matching feedback
+// @returns the pull request with its checks, decision, conflict flag and collected notes.
+func (pullData PullData) Summary(tool string) Pull {
+	pull := Pull{Number: pullData.Number, Branch: pullData.HeadRefName, State: pullData.State, URL: pullData.URL, Conflict: pullData.Mergeable == mergeableCONFLICTING, Decision: "Review required", Checks: "No checks"}
+	switch pullData.ReviewDecision {
+	case reviewDecisionAPPROVED:
+		pull.Decision = decisionApproved
+	case reviewDecisionCHANGESREQUESTED:
+		pull.Decision = "Changes requested"
+	}
+	if len(pullData.StatusCheckRollup) > 0 {
+		pull.Checks = checksPassing
+	}
+	for _, entry := range pullData.StatusCheckRollup {
+		switch entry.Conclusion + entry.State {
+		case checkSuccess, checkSkipped, checkNeutral:
+		case "", checkPending, checkExpected:
+			pull.Checks = checksPending
+		default:
+			pull.Checks = checksFailed
+		}
+		if pull.Checks == checksFailed {
+			break
+		}
+	}
+	for _, list := range [][]reviewBody{pullData.Reviews, pullData.Comments} {
+		for _, currentReviewBody := range list {
+			if reviewapi.ReviewerMatches(tool, currentReviewBody.Author.Login) {
+				pull.Matched = true
+			}
+			if currentReviewBody.Body != "" {
+				pull.Notes += currentReviewBody.Author.Login + " · " + shared.Limit(currentReviewBody.Body, maximumBodyBytes) + "\n"
+			}
+		}
+	}
+	if len(pull.Notes) > maximumNotesLength {
+		pull.Notes = shared.Limit(pull.Notes, maximumNotesBytes)
+	}
+	return pull
+}

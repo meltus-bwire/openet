@@ -1,0 +1,33 @@
+name: release
+on:
+  push:
+    branches: [main]
+permissions:
+  contents: write
+concurrency:
+  group: release
+  cancel-in-progress: false
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-go@v5
+        with:
+          go-version: stable
+          cache: false
+      - id: next
+        run: echo "version=$(go run ./cmd/package -next -initial 0.6.1)" >> "$GITHUB_OUTPUT"
+      - if: steps.next.outputs.version != ''
+        run: go vet ./... && go test -count=1 ./...
+      - if: steps.next.outputs.version != ''
+        env:
+          VERSION: ${{ steps.next.outputs.version }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          go run ./cmd/package -version "$VERSION"
+          git tag "v$VERSION"
+          git push origin "v$VERSION"
+          gh release create "v$VERSION" dist/*.zip dist/SHA256SUMS.txt --title "Openet $VERSION" --generate-notes

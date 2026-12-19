@@ -1,15 +1,13 @@
-// Camera-projected desk positions come from art/studio.py. A depth matte places
-// the desktop and screens in front of a seated developer. Only occupied stations redraw while visible.
 "use strict";
 const Office = (() => {
   const colors = ["#c9a9ff", "#77d9ca", "#83b2ff", "#ffb58a", "#c6cede", "#f7c670", "#89a5ff", "#aadc9c"];
   const images = new Map();
   const el = (id) => document.getElementById(id);
   let canvas,
-    g,
+    graphics,
     people = [],
     floor = 0,
-    mode = "desk",
+    mode = modeDesk,
     sequence = 0,
     zoom = 1,
     dx = 0,
@@ -43,9 +41,9 @@ const Office = (() => {
         img
           .decode()
           .then(() => img)
-          .catch((e) => {
+          .catch((error) => {
             images.delete(name);
-            throw e;
+            throw error;
           }),
       );
     }
@@ -53,75 +51,75 @@ const Office = (() => {
   }
   function foreground(desk, mask) {
     if (front?.revision === state.brandID) return front;
-    const c = document.createElement("canvas");
-    c.width = 1600;
-    c.height = 800;
-    const x = c.getContext("2d");
-    x.drawImage(mask, 0, 0);
-    x.globalCompositeOperation = "source-in";
-    x.drawImage(desk, 0, 0);
-    front = c;
+    const canvas = document.createElement(tagCanvas);
+    canvas.width = foregroundWidth;
+    canvas.height = foregroundHeight;
+    const canvasGraphics = canvas.getContext(contextKind2d);
+    canvasGraphics.drawImage(mask, 0, 0);
+    canvasGraphics.globalCompositeOperation = globalCompositeOperationSourceIn;
+    canvasGraphics.drawImage(desk, 0, 0);
+    front = canvas;
     front.revision = state.brandID;
     return front;
   }
-  function portrait(a, size) {
-    const k = a.avatar,
-      position = [6.1, 35.6, 64.5, 94][k % 4];
+  function portrait(agent, size) {
+    const avatar = agent.avatar,
+      position = [portraitValueItem1, portraitValueItem2, portraitValueItem3, portraitValueItem4][avatar % portraitAvatarCycle];
     return (
       '<span aria-hidden="true" class="avatar ' +
       size +
       '" style="--tone:' +
-      colors[k] +
+      colors[avatar] +
       ";--face:url(/cast" +
-      (Math.floor(k / 4) + 1) +
+      (Math.floor(avatar / portraitAvatarDivisor) + 1) +
       ".webp);--pos:" +
       position +
       '%"></span>'
     );
   }
-  function shade(x, y, w, h) {
-    g.save();
-    g.translate(x, y);
-    g.scale(w, h);
-    const grad = g.createRadialGradient(0, 0, 0, 0, 0, 1);
+  function shade(left, top, width, height) {
+    graphics.save();
+    graphics.translate(left, top);
+    graphics.scale(width, height);
+    const grad = graphics.createRadialGradient(0, 0, 0, 0, 0, 1);
     grad.addColorStop(0, "#1e1012b5");
-    grad.addColorStop(0.62, "#21162362");
+    grad.addColorStop(shadeAddColorStopPosition, "#21162362");
     grad.addColorStop(1, "#23142200");
-    g.fillStyle = grad;
-    g.fillRect(-1, -1, 2, 2);
-    g.restore();
+    graphics.fillStyle = grad;
+    graphics.fillRect(-1, -1, shadeFillRectWidth, shadeFillRectHeight);
+    graphics.restore();
   }
-  function tag(a, x, y, h, i) {
-    const btn = document.createElement("button"),
-      label = document.createElement("span");
-    btn.className = "desk";
-    btn.style.left = x / 16 + "%";
-    btn.style.top = y / 8 + "%";
-    btn.style.height = h / 8 + "%";
-    if (a) {
-      btn.dataset.do = "focus";
-      btn.dataset.id = a.id;
-      btn.title = a.name + " · Desk " + a.desk + " · View screens";
-      btn.setAttribute("aria-label", btn.title);
-      const dot = document.createElement("i");
-      dot.className = "dot " + a.status;
-      label.append(dot, document.createTextNode(a.name));
-      const wave = document.createElement("i");
-      wave.className = "wave";
+  function tag(agent, left, top, height, seat) {
+    const btn = document.createElement(tagButton),
+      label = document.createElement(tagSpan);
+    btn.className = classNameDesk;
+    btn.style.left = left / tagLeftDivisor + "%";
+    btn.style.top = top / tagTopDivisor + "%";
+    btn.style.height = height / tagHeightDivisor + "%";
+    if (agent) {
+      btn.dataset.do = doFocus;
+      btn.dataset.id = agent.id;
+      btn.title = agent.name + " · Desk " + agent.desk + " · View screens";
+      btn.setAttribute(attributeAriaLabel, btn.title);
+      const dot = document.createElement(tagI);
+      dot.className = "dot " + agent.status;
+      label.append(dot, document.createTextNode(agent.name));
+      const wave = document.createElement(tagI);
+      wave.className = classNameWave;
       wave.innerHTML = "<i></i><i></i><i></i>";
       label.append(wave);
     } else {
-      btn.dataset.do = "add";
-      btn.dataset.desk = 1 + floor * 4 + i;
+      btn.dataset.do = doAdd;
+      btn.dataset.desk = 1 + floor * tagFloorFactor + seat;
       label.textContent = "+ Add agent";
-      btn.classList.add("vacant");
+      btn.classList.add(classNameVacant);
     }
     btn.append(label);
-    el("tags").append(btn);
+    el(idTags).append(btn);
     return btn;
   }
   function statusCard() {
-    const area = el("progress");
+    const area = el(idProgress);
     area.replaceChildren();
     delete area.dataset.clip;
     area.hidden = true;
@@ -130,18 +128,18 @@ const Office = (() => {
     if (!entries.length) return;
     if (
       (!state.demo || state.dialogueModel) &&
-      mode !== "desk" &&
-      (spoken || mode !== "stand" || state.conversation)
+      mode !== modeDesk &&
+      (spoken || mode !== modeStand || state.conversation)
     ) {
       area.hidden = false;
       area.className = "smalltalk live-dialogue";
       if (spoken && agent(spoken.agent)) {
-        const a = agent(spoken.agent),
-          b = document.createElement("b");
-        area.classList.toggle("from-right", a.desk % 2 === 0);
-        b.textContent = a.name + " · " + spoken.model;
-        b.style.color = colors[a.avatar];
-        area.append(b, document.createTextNode(spoken.parts[spoken.index]));
+        const speaker = agent(spoken.agent),
+          nameLabel = document.createElement(tagB);
+        area.classList.toggle(classNameFromRight, speaker.desk % statusCardDeskCycle === 0);
+        nameLabel.textContent = speaker.name + " · " + spoken.model;
+        nameLabel.style.color = colors[speaker.avatar];
+        area.append(nameLabel, document.createTextNode(spoken.parts[spoken.index]));
       } else if (state.conversation) {
         area.textContent =
           who(state.conversation.speakers[state.conversation.next % state.conversation.speakers.length]) +
@@ -151,30 +149,30 @@ const Office = (() => {
           '<button data-do="talk" data-scene-type="' +
           mode +
           '">Start a model conversation ' +
-          icon("arrow") +
+          icon(nameArrow) +
           "</button>";
       }
       return;
     }
-    if (mode === "stand") {
+    if (mode === modeStand) {
       area.hidden = false;
-      area.className = "stand-board";
-      const title = document.createElement("strong");
+      area.className = classNameStandBoard;
+      const title = document.createElement(tagStrong);
       title.textContent = "Team stand-up";
       area.append(title);
-      for (const a of entries) {
-        const row = document.createElement("button");
-        row.dataset.agent = a.id;
+      for (const entry of entries) {
+        const row = document.createElement(tagButton);
+        row.dataset.agent = entry.id;
         const task = state.tasks
-          .filter((t) => t.agent === a.id && !["canceled", "continued"].includes(t.state))
+          .filter((task) => task.agent === entry.id && ![stateCanceled, stateContinued].includes(task.state))
           .reverse()
           .sort(
-            (x, y) =>
-              ["blocked", "failed", "running", "review", "queued", "done"].indexOf(x.state) -
-              ["blocked", "failed", "running", "review", "queued", "done"].indexOf(y.state),
+            (left, right) =>
+              [stateBlocked, stateFailed, stateRunning, stateReview, stateQueued, stateDone].indexOf(left.state) -
+              [stateBlocked, stateFailed, stateRunning, stateReview, stateQueued, stateDone].indexOf(right.state),
           )[0];
         if (task) row.dataset.task = task.id;
-        row.dataset.clip = task?.state || "idle";
+        row.dataset.clip = task?.state || clipIdle;
         if (state.demo && task) {
           const sample = {
             "running:Plan authentication flow": "plan",
@@ -184,15 +182,15 @@ const Office = (() => {
           };
           row.dataset.clip = sample[task.state + ":" + task.title] || task.state;
         }
-        const b = document.createElement("b"),
-          s = document.createElement("span");
-        b.textContent = a.name;
-        b.style.color = colors[a.avatar];
-        s.textContent = task
+        const nameLabel = document.createElement(tagB),
+          caption = document.createElement(tagSpan);
+        nameLabel.textContent = entry.name;
+        nameLabel.style.color = colors[entry.avatar];
+        caption.textContent = task
           ? {
               running: "Working on",
               review: "Ready for review",
-              done: "Finished",
+              done: doneFinished,
               queued: "Up next",
               blocked: "Waiting on",
               failed: "Blocked on",
@@ -200,26 +198,26 @@ const Office = (() => {
             " · " +
             task.title
           : "Available for a task";
-        row.title = b.textContent + " · " + s.textContent;
-        row.append(b, s);
-        if (a.id === entries[turn % entries.length].id) row.className = "speaking";
+        row.title = nameLabel.textContent + " · " + caption.textContent;
+        row.append(nameLabel, caption);
+        if (entry.id === entries[turn % entries.length].id) row.className = classNameSpeaking;
         area.append(row);
       }
-    } else if (mode === "coffee" || mode === "talk") {
+    } else if (mode === modeCoffee || mode === modeTalk) {
       area.hidden = false;
-      area.className = "smalltalk";
-      area.dataset.clip = mode + (turn % 4);
-      const a = entries[turn % entries.length],
-        b = document.createElement("b");
-      area.classList.toggle("from-right", a.desk % 2 === 0);
-      b.textContent = a.name;
-      b.style.color = colors[a.avatar];
-      area.append(b, document.createTextNode(Lines[area.dataset.clip].text));
+      area.className = classNameSmalltalk;
+      area.dataset.clip = mode + (turn % statusCardTurnCycle);
+      const entry = entries[turn % entries.length],
+        nameLabel = document.createElement(tagB);
+      area.classList.toggle(classNameFromRight, entry.desk % statusCardDeskCycle === 0);
+      nameLabel.textContent = entry.name;
+      nameLabel.style.color = colors[entry.avatar];
+      area.append(nameLabel, document.createTextNode(Lines[area.dataset.clip].text));
     }
   }
 
   function seats() {
-    return Array.from({ length: 4 }, (_, i) => (people.length ? Roster.at(floor * 4 + i + 1) : undefined));
+    return Array.from({ length: seatsLength }, (_, seat) => (people.length ? Roster.at(floor * seatsFloorFactor + seat + 1) : undefined));
   }
   const standing = [
     [380, 173, 490],
@@ -230,8 +228,8 @@ const Office = (() => {
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   let onScreen = true,
     paused =
-      localStorage.getItem("bitcrew-motion") === "off" ||
-      (!localStorage.getItem("bitcrew-motion") && reduced.matches);
+      localStorage.getItem(storageKeyOpenetMotion) === getItemOff ||
+      (!localStorage.getItem(storageKeyOpenetMotion) && reduced.matches);
   let cast = [],
     elapsed = 0,
     lastFrame = 0,
@@ -250,26 +248,26 @@ const Office = (() => {
       paused ||
       document.hidden ||
       !onScreen ||
-      el("office").hidden ||
+      el(idOffice).hidden ||
       dialog.open ||
-      el("chat").classList.contains("expanded") ||
-      mode === "desk" ||
+      el(idChat).classList.contains(classNameExpanded) ||
+      mode === modeDesk ||
       !cast.length
     )
       return;
     if (spoken) {
       if (needsSpeech) {
         needsSpeech = false;
-        Speech.say("generated", agent(spoken.agent)?.gender || "woman", spoken.parts[spoken.index], true);
+        Speech.say(argument1Generated, agent(spoken.agent)?.gender || argument2Woman, spoken.parts[spoken.index], true);
       }
       return;
     }
     const speaker = cast[turn % cast.length].a;
-    const line = mode === "stand" ? document.querySelector("#progress .speaking") : el("progress");
+    const line = mode === modeStand ? document.querySelector("#progress .speaking") : el(idProgress);
     const key = line?.dataset.clip;
     if (!Lines[key]) return;
-    const title = !!line.dataset.task && ["running", "review", "queued", "done", "failed"].includes(key);
-    const words = title ? line.querySelector("span").textContent.replace(" · ", ", ") : Lines[key].text;
+    const title = !!line.dataset.task && [keyRunning, keyReview, keyQueued, keyDone, keyFailed].includes(key);
+    const words = title ? line.querySelector(argument1Span).textContent.replace(" · ", ", ") : Lines[key].text;
     Speech.say(key, speaker.gender, words, title);
   }
   function sync() {
@@ -277,33 +275,33 @@ const Office = (() => {
     const run =
       !paused &&
       !document.hidden &&
-      !el("office").hidden &&
+      !el(idOffice).hidden &&
       onScreen &&
       cast.length > 0 &&
       !dialog.open &&
-      !el("chat").classList.contains("expanded");
-    const b = el("motion");
-    b.title = b.ariaLabel = paused ? "Play motion" : "Pause motion";
-    b.innerHTML = icon(paused ? "play" : "pause");
-    el("room").classList.toggle("still", !run);
+      !el(idChat).classList.contains(classNameExpanded);
+    const motionButton = el(idMotion);
+    motionButton.title = motionButton.ariaLabel = paused ? "Play motion" : "Pause motion";
+    motionButton.innerHTML = icon(paused ? namePlay : namePause);
+    el(idRoom).classList.toggle(classNameStill, !run);
     if (!run) Speech.stop();
     if (run) {
       lastFrame = performance.now();
-      timer = setTimeout(frame, 64);
+      timer = setTimeout(frame, syncSetTimeoutDelay);
     }
   }
   function frame() {
     timer = 0;
-    if (document.hidden || !onScreen || dialog.open || el("office").hidden || paused) return;
+    if (document.hidden || !onScreen || dialog.open || el(idOffice).hidden || paused) return;
     const now = performance.now();
-    elapsed += Math.min(0.2, (now - lastFrame) / 1000) * speed;
+    elapsed += Math.min(frameMinArgument1, (now - lastFrame) / frameDivisor) * speed;
     lastFrame = now;
     if (
       !spoken &&
-      ((state.demo && !state.dialogueModel) || (mode === "stand" && !state.conversation)) &&
+      ((state.demo && !state.dialogueModel) || (mode === modeStand && !state.conversation)) &&
       !ending &&
-      mode !== "desk" &&
-      elapsed - beganTurn >= (mode === "stand" ? 3 : 4.15) &&
+      mode !== modeDesk &&
+      elapsed - beganTurn >= (mode === modeStand ? frameLimitWhenMode : frameLimitOtherwise) &&
       !Speech.busy
     ) {
       turn++;
@@ -312,81 +310,80 @@ const Office = (() => {
       speak();
     }
     paint(false);
-    // Idle seats need a much lower update rate than typing hands.
-    timer = setTimeout(frame, mode === "desk" && !cast.some((c) => c.rig.working) ? 145 : 65);
+    timer = setTimeout(frame, mode === modeDesk && !cast.some((member) => member.rig.working) ? frameSetTimeoutDelayWhenSo : frameSetTimeoutDelayOtherwise);
   }
   function paint(first) {
     if (mirrorAgent && !first) {
       typeFrame(elapsed);
-      shoulder.forEach((s) => s.paint(elapsed, Actors.active(mirrorAgent)));
+      shoulder.forEach((screen) => screen.paint(elapsed, Actors.active(mirrorAgent)));
       return;
     }
     const speaker =
-      mode === "desk" ||
-      ((!state.demo || state.dialogueModel) && !spoken && (mode !== "stand" || state.conversation))
+      mode === modeDesk ||
+      ((!state.demo || state.dialogueModel) && !spoken && (mode !== modeStand || state.conversation))
         ? -1
         : spoken
-          ? cast.findIndex((c) => c.a.id === spoken.agent)
+          ? cast.findIndex((member) => member.a.id === spoken.agent)
           : turn % cast.length;
-    const beat = (elapsed - beganTurn) % (mode === "stand" ? 3 : 4.15);
-    for (const [j, c] of cast.entries()) {
-      const { rig, x, y, h, i, button } = c;
-      const scale = h / 440;
-      const speaking = speaker === j;
-      button.classList.toggle("speaking", speaking);
-      button.classList.toggle("typing", mode === "desk" && Actors.keys(rig, elapsed) > 0.25);
-      if (!first && mode === "desk" && !rig.working && c.prev === Math.floor(elapsed * 6)) continue;
-      c.prev = Math.floor(elapsed * 6);
-      const x0 = Math.floor(x - 146 * scale),
-        y0 = Math.floor(y - 16 * scale);
-      const width = Math.ceil(292 * scale),
-        height = Math.ceil(282 * scale);
-      if (!first) g.drawImage(surface, x0, y0, width, height, x0, y0, width, height);
+    const beat = (elapsed - beganTurn) % (mode === modeStand ? paintCycleWhenMode : paintCycleOtherwise);
+    for (const [position, member] of cast.entries()) {
+      const { rig, x: left, y: top, h: tagHeight, i: seat, button } = member;
+      const scale = tagHeight / paintTagHeightDivisor;
+      const speaking = speaker === position;
+      button.classList.toggle(classNameSpeaking, speaking);
+      button.classList.toggle(classNameTyping, mode === modeDesk && Actors.keys(rig, elapsed) > paintKeysLimit);
+      if (!first && mode === modeDesk && !rig.working && member.prev === Math.floor(elapsed * paintElapsedFactor)) continue;
+      member.prev = Math.floor(elapsed * paintElapsedFactor);
+      const x0 = Math.floor(left - paintScaleFactor * scale),
+        y0 = Math.floor(top - paintScaleFactorValue * scale);
+      const width = Math.ceil(paintScaleFactor2 * scale),
+        height = Math.ceil(paintScaleFactor3 * scale);
+      if (!first) graphics.drawImage(surface, x0, y0, width, height, x0, y0, width, height);
       function actor(hands) {
-        g.save();
+        graphics.save();
         if (!first) {
-          g.beginPath();
-          g.rect(x0, y0, width, height);
-          g.clip();
+          graphics.beginPath();
+          graphics.rect(x0, y0, width, height);
+          graphics.clip();
         }
-        g.translate(x, y);
-        g.scale((i % 2 ? -1 : 1) * scale, scale);
-        g.translate(-110, 0);
-        Actors.paint(g, rig, elapsed, speaking, beat, hands);
-        g.restore();
+        graphics.translate(left, top);
+        graphics.scale((seat % actorSeatCycle ? -1 : 1) * scale, scale);
+        graphics.translate(-actorTranslateX, 0);
+        Actors.paint(graphics, rig, elapsed, speaking, beat, hands);
+        graphics.restore();
       }
       actor(false);
       if (!meeting) {
-        const n = first ? Math.ceil(h + 26) : height;
-        g.drawImage(matte, x0, y0, width, n, x0, y0, width, n);
-        if (mode === "desk") actor(true);
+        const patchHeight = first ? Math.ceil(tagHeight + paintTagHeightOffset) : height;
+        graphics.drawImage(matte, x0, y0, width, patchHeight, x0, y0, width, patchHeight);
+        if (mode === modeDesk) actor(true);
       }
     }
   }
   async function build(pose, entries) {
     entries = entries.map(Branding.dressed);
     const use = new Set();
-    for (const a of entries) {
-      use.add(a.avatar >> 2);
-      if (a.outfit === "hoodie" || a.outfit === "branded")
-        use.add(a.gender === "man" || a.avatar === 6 ? 1 : 0);
+    for (const entry of entries) {
+      use.add(entry.avatar >> buildAvatarShift);
+      if (entry.outfit === outfitHoodie || entry.outfit === outfitBranded)
+        use.add(entry.gender === genderMan || entry.avatar === buildAvatar ? 1 : 0);
     }
-    const logo = el("wall-logo");
+    const logo = el(idWallLogo);
     const atlases = [];
-    if (pose === "coffee") atlases.shirts = await Promise.all([picture("cast1"), picture("cast2")]);
-    await Promise.all([...use].map(async (i) => (atlases[i] = await picture(pose + (i + 1)))));
+    if (pose === poseCoffee) atlases.shirts = await Promise.all([picture(nameCast1), picture(nameCast2)]);
+    await Promise.all([...use].map(async (sheetIndex) => (atlases[sheetIndex] = await picture(pose + (sheetIndex + 1)))));
     await logo.decode().catch(() => {});
-    return entries.map((a) => Actors.make(a, pose, atlases, logo));
+    return entries.map((entry) => Actors.make(entry, pose, atlases, logo));
   }
-  async function preview(a, c) {
-    const key = (c.counter = (c.counter || 0) + 1);
-    const [r] = await build("stand", [a]);
-    if (key !== c.counter || !c.isConnected) return;
-    const ctx = c.getContext("2d");
-    ctx.clearRect(0, 0, c.width, c.height);
+  async function preview(agent, canvas) {
+    const key = (canvas.counter = (canvas.counter || 0) + 1);
+    const [rig] = await build(poseStand, [agent]);
+    if (key !== canvas.counter || !canvas.isConnected) return;
+    const ctx = canvas.getContext(contextKind2d);
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
     ctx.save();
-    ctx.scale(c.width / 217, c.width / 217);
-    Actors.paint(ctx, r, 0, false, 0);
+    ctx.scale(canvas.width / previewWidthDivisor, canvas.width / previewWidthDivisor);
+    Actors.paint(ctx, rig, 0, false, 0);
     ctx.restore();
   }
   async function draw() {
@@ -394,32 +391,32 @@ const Office = (() => {
     const ticket = ++sequence;
     const group = seats(),
       entries = group.filter(Boolean);
-    const stand = mode === "stand" || mode === "talk";
-    const pose = stand ? "stand" : mode === "coffee" ? "coffee" : "cast";
+    const stand = mode === modeStand || mode === modeTalk;
+    const pose = stand ? poseStand : mode === modeCoffee ? poseCoffee : poseCast;
     const [base, mask, rigs] = await Promise.all([
-      picture(stand ? "huddle" : "studio"),
-      stand ? null : picture("mask"),
+      picture(stand ? nameHuddle : nameStudio),
+      stand ? null : picture(nameMask),
       build(pose, entries),
     ]);
     if (ticket !== sequence) return;
     meeting = stand;
-    const bg = Interior.room(base, stand ? "huddle" : "studio");
+    const bg = Interior.room(base, stand ? argument2Huddle : argument2Studio);
     surface = bg;
     matte = stand ? null : foreground(bg, mask);
     cast = [];
-    el("tags").replaceChildren();
-    el("wall").classList.toggle("meeting", stand);
-    el("room").dataset.mode = mode;
-    g.drawImage(bg, 0, 0, 1600, 800);
-    group.forEach((a, i) => {
-      if (stand && !a) return;
-      const [x, y, h] = (stand ? standing : poses)[i];
-      const button = tag(a, x, y - (stand ? 0 : 4), h * (stand ? 1 : 0.62), i);
-      if (!a) return;
-      if (stand) shade(x, y + h - 13, h * 0.29, h * 0.048);
-      else shade(x, y + h - 18, h * 0.49, h * 0.126);
+    el(idTags).replaceChildren();
+    el(idWall).classList.toggle(classNameMeeting, stand);
+    el(idRoom).dataset.mode = mode;
+    graphics.drawImage(bg, 0, 0, drawDrawImageThird, drawDrawImageFourth);
+    group.forEach((agent, index) => {
+      if (stand && !agent) return;
+      const [left, top, height] = (stand ? standing : poses)[index];
+      const button = tag(agent, left, top - (stand ? 0 : drawTopOffsetOtherwise), height * (stand ? 1 : drawHeightFactorOtherwise), index);
+      if (!agent) return;
+      if (stand) shade(left, top + height - drawOffset, height * drawHeightFactor, height * drawHeightFactorValue);
+      else shade(left, top + height - drawOffsetValue, height * drawHeightFactor2, height * drawHeightFactor3);
 
-      cast.push({ a, x, y, h, i, button, rig: rigs[cast.length] });
+      cast.push({ a: agent, x: left, y: top, h: height, i: index, button, rig: rigs[cast.length] });
     });
     statusCard();
     paint(true);
@@ -428,61 +425,59 @@ const Office = (() => {
     if (!elapsed || needsSpeech) speak();
   }
   let typeFrame;
-  // Six key poses of a 3D hand model, rendered in Blender at the keyboard.
-  // Alternate fingers independently on the two hands; keep shadows on the keys.
-  function keyboard(g, sheet, a, bg, cell) {
-    const atlas = document.createElement("canvas");
-    atlas.width = 960;
-    atlas.height = 756;
-    const ctx = atlas.getContext("2d");
+  function keyboard(graphics, sheet, agent, bg, cell) {
+    const atlas = document.createElement(tagCanvas);
+    atlas.width = keyboardWidth;
+    atlas.height = keyboardHeight;
+    const ctx = atlas.getContext(contextKind2d);
     ctx.drawImage(sheet, 0, 0);
-    const tint = ctx.getImageData(0, 0, 960, 756),
-      p = tint.data;
+    const tint = ctx.getImageData(0, 0, keyboardGetImageDataWidth, keyboardGetImageDataHeight),
+      pixels = tint.data;
     const base = ["#e3ad91", "#b77b5b", "#71402c", "#f3c3a6", "#e5ae8e", "#ac684b", "#78442f", "#b77e58"][
-      a.avatar
+      agent.avatar
     ]
       .slice(1)
       .match(/../g)
-      .map((x) => parseInt(x, 16));
-    for (let i = 0; i < p.length; i += 4)
-      if (p[i + 3]) {
-        const l = (p[i] * 0.42 + p[i + 1] * 0.46 + p[i + 2] * 0.12) / 176;
-        for (let j = 0; j < 3; j++) p[i + j] = Math.min(255, base[j] * l + Math.max(0, l - 1) * 40);
+      .map((hex) => parseInt(hex, keyboardParseIntRadix));
+    for (let offset = 0; offset < pixels.length; offset += keyboardOffsetStep)
+      if (pixels[offset + keyboardOffsetOffset]) {
+        const luminance = (pixels[offset] * keyboardPixelsFactor + pixels[offset + 1] * keyboardPixelsFactorValue + pixels[offset + keyboardOffsetOffsetValue] * keyboardPixelsFactor2) / keyboardDivisor;
+        for (let channel = 0; channel < keyboardChannelLimit; channel++) pixels[offset + channel] = Math.min(keyboardMinArgument1, base[channel] * luminance + Math.max(0, luminance - 1) * keyboardMaxFactor);
       }
     ctx.putImageData(tint, 0, 0);
     const pattern = [0, 1, 0, 3, 2, 0, 4, 0, 2, 0, 1, 0, 5, 3, 0, 1, 4, 0, 2, 0, 0, 0];
     let last = -1;
     return (now) => {
-      const t = now + a.id * 0.9;
-      const tick = Math.floor(t * 11);
+      const time = now + agent.id * keyboardIdFactor;
+      const tick = Math.floor(time * keyboardTimeFactor);
       if (tick === last) return;
       last = tick;
-      const typing = Actors.active(a) && tick % 43 < 35;
-      g.drawImage(bg, 0, 180, 780, 620, 0, 180, 780, 620);
-      g.save();
-      g.translate(315, 548);
-      g.rotate(0.07);
-      for (let side = 0; side < 2; side++) {
-        const pose = typing ? pattern[(tick + side * 9) % pattern.length] : 0;
-        g.shadowColor = "#12101bbd";
-        g.shadowBlur = 12;
-        g.shadowOffsetY = 10;
-        const x = side ? 248 : 0,
-          w = side ? 232 : 248;
-        g.drawImage(
+      const typing = Actors.active(agent) && tick % keyboardTickCycle < keyboardLimit;
+      graphics.drawImage(bg, 0, keyboardDrawImageSecond, keyboardDrawImageThird, keyboardDrawImageFourth, 0, keyboardDrawImageSixth, keyboardDrawImageSeventh, keyboardDrawImageEighth);
+      graphics.save();
+      graphics.translate(keyboardTranslateX, keyboardTranslateY);
+      graphics.rotate(keyboardRotateAngle);
+      for (let side = 0; side < keyboardSideLimit; side++) {
+        const pose = typing ? pattern[(tick + side * keyboardSideFactor) % pattern.length] : 0;
+        graphics.shadowColor = "#12101bbd";
+        graphics.shadowBlur = keyboardShadowBlur;
+        graphics.shadowOffsetY = keyboardShadowOffsetY;
+        const left = side ? keyboardLeftWhenSide : 0,
+          width = side ? keyboardWidthWhenSide : keyboardWidthOtherwise;
+        graphics.drawImage(
           atlas,
-          (pose % 2) * 480 + x,
-          Math.floor(pose / 2) * 252,
-          w,
-          252,
-          x * 0.9 + (typing ? Math.sin(t * 4 + side) * 8 : 0),
-          pose === 0 ? 0 : 6,
-          w * 0.9,
-          274,
+          (pose % keyboardPoseCycle) * keyboardFactor + left,
+          Math.floor(pose / keyboardPoseDivisor) * keyboardFloorFactor,
+          width,
+          keyboardDrawImageFourthValue,
+          left * keyboardLeftFactor + (typing ? Math.sin(time * keyboardTimeFactorValue + side) * keyboardSinFactor : 0),
+          pose === 0 ? 0 : keyboardDrawImageSixthOtherwise,
+          width * keyboardWidthFactor,
+          keyboardDrawImageEighthValue,
         );
       }
-      g.restore();
-      g.drawImage(cell, -162 + Math.sin(t * 1.85) * 5, 204 + Math.sin(t * 2.8) * 3, 501, 670);
+      graphics.restore();
+      graphics.drawImage(cell, -keyboardOffset + Math.sin(time * keyboardTimeFactor2) * keyboardSinFactorValue, keyboardOffsetValue + Math.sin(time * keyboardTimeFactor3) * keyboardSinFactor2, keyboardDrawImageThirdValue, keyboardDrawImageFourth2);
     };
   }
   let shoulder = [],
@@ -497,91 +492,90 @@ const Office = (() => {
     cameraSeq++;
     shoulder = [];
     mirrorAgent = null;
-    el("shoulder").hidden = true;
-    el("shoulder").replaceChildren();
-    el("room").classList.remove("behind");
-    el("tags").inert = false;
+    el(idShoulder).hidden = true;
+    el(idShoulder).replaceChildren();
+    el(idRoom).classList.remove(classNameBehind);
+    el(idTags).inert = false;
   }
-  async function shoulderView(a) {
-    const t = Monitors.task(a),
-      k = JSON.stringify([a, t, state.brandID, state.workflow.reviewer]);
-    if (k === cameraKey) {
-      shoulder.forEach((s) => s.layout());
+  async function shoulderView(agent) {
+    const assignment = Monitors.task(agent),
+      signature = JSON.stringify([agent, assignment, state.brandID, state.workflow.reviewer]);
+    if (signature === cameraKey) {
+      shoulder.forEach((screen) => screen.layout());
       return;
     }
     clearTimeout(patchTimer);
-    cameraKey = k;
+    cameraKey = signature;
     const first = !shoulder.length;
     const ticket = ++cameraSeq;
-    let area = el("shoulder");
+    let area = el(idShoulder);
     const [base, backs, hands, info] = await Promise.all([
-      picture("focus"),
-      picture("backs"),
-      picture("typing"),
-      Monitors.details(t).catch(() => null),
-      el("wall-logo")
+      picture(nameFocus),
+      picture(nameBacks),
+      picture(nameTyping),
+      Monitors.details(assignment).catch(() => null),
+      el(idWallLogo)
         .decode()
         .catch(() => {}),
-      new Promise((resolve) => setTimeout(resolve, first && !paused ? 510 : 0)),
+      new Promise((resolve) => setTimeout(resolve, first && !paused ? shoulderViewSetTimeoutDelayWhenSo : 0)),
     ]);
-    if (ticket !== cameraSeq || focused !== a.id) return;
-    a = Branding.dressed(a);
-    const bg = Interior.room(base, "focus");
+    if (ticket !== cameraSeq || focused !== agent.id) return;
+    agent = Branding.dressed(agent);
+    const bg = Interior.room(base, argument2Focus);
     area.replaceChildren();
     delete area.dataset.clip;
-    const canvas = document.createElement("canvas");
-    canvas.width = 1600;
-    canvas.height = 800;
-    const g = canvas.getContext("2d", { alpha: false });
-    g.drawImage(bg, 0, 0);
-    const cell = document.createElement("canvas");
-    cell.width = 256;
-    cell.height = 342;
-    const x = cell.getContext("2d");
-    x.drawImage(backs, (a.avatar % 4) * 256, Math.floor(a.avatar / 4) * 342, 256, 342, 0, 0, 256, 342);
-    if (a.outfit === "branded" || a.outfit === "hoodie") {
-      x.globalCompositeOperation = "source-atop";
-      const dye = x.createLinearGradient(0, 180, 0, 268);
-      dye.addColorStop(0, "transparent");
-      dye.addColorStop(1, a.fabric || Branding.color);
-      x.globalAlpha = 0.64;
-      x.fillStyle = dye;
-      x.fillRect(0, 174, 256, 168);
-      x.globalAlpha = 1;
-      if (a.outfit === "branded") {
-        const logo = el("wall-logo");
-        const k = 34 / Math.max(logo.naturalWidth, logo.naturalHeight);
-        const w = k * logo.naturalWidth,
-          h = k * logo.naturalHeight;
-        x.drawImage(logo, 185 - w / 2, 280 - h / 2, w, h);
+    const canvas = document.createElement(tagCanvas);
+    canvas.width = shoulderViewWidth;
+    canvas.height = shoulderViewHeight;
+    const graphics = canvas.getContext(contextKind2d, { alpha: false });
+    graphics.drawImage(bg, 0, 0);
+    const cell = document.createElement(tagCanvas);
+    cell.width = shoulderViewWidthValue;
+    cell.height = shoulderViewHeightValue;
+    const cellGraphics = cell.getContext(contextKind2d);
+    cellGraphics.drawImage(backs, (agent.avatar % shoulderViewAvatarCycle) * shoulderViewFactor, Math.floor(agent.avatar / shoulderViewAvatarDivisor) * shoulderViewFloorFactor, shoulderViewDrawImageThird, shoulderViewDrawImageFourth, 0, 0, shoulderViewDrawImageSeventh, shoulderViewDrawImageEighth);
+    if (agent.outfit === outfitBranded || agent.outfit === outfitHoodie) {
+      cellGraphics.globalCompositeOperation = globalCompositeOperationSourceAtop;
+      const dye = cellGraphics.createLinearGradient(0, shoulderViewCreateLinearGradientStartY, 0, shoulderViewCreateLinearGradientEndY);
+      dye.addColorStop(0, colorTransparent);
+      dye.addColorStop(1, agent.fabric || Branding.color);
+      cellGraphics.globalAlpha = shoulderViewGlobalAlpha;
+      cellGraphics.fillStyle = dye;
+      cellGraphics.fillRect(0, shoulderViewFillRectTop, shoulderViewFillRectWidth, shoulderViewFillRectHeight);
+      cellGraphics.globalAlpha = 1;
+      if (agent.outfit === outfitBranded) {
+        const logo = el(idWallLogo);
+        const scale = shoulderViewMaxNumerator / Math.max(logo.naturalWidth, logo.naturalHeight);
+        const width = scale * logo.naturalWidth,
+          height = scale * logo.naturalHeight;
+        cellGraphics.drawImage(logo, shoulderViewOffset - width / shoulderViewWidthDivisor, shoulderViewOffsetValue - height / shoulderViewHeightDivisor, width, height);
       }
     }
-    typeFrame = keyboard(g, hands, a, bg, cell);
+    typeFrame = keyboard(graphics, hands, agent, bg, cell);
     typeFrame(elapsed);
     area.append(canvas);
     area.hidden = false;
-    el("room").classList.add("behind");
-    el("tags").inert = true;
-    mirrorAgent = a;
-    shoulder = [0, 1, 2].map((i) => Monitors.create(a, i, info));
-    shoulder.forEach((s) => s.paint(elapsed, Actors.active(a)));
-    // Files can change even if the provider emits no more log events.
+    el(idRoom).classList.add(classNameBehind);
+    el(idTags).inert = true;
+    mirrorAgent = agent;
+    shoulder = [0, 1, shoulderViewValue].map((screenIndex) => Monitors.create(agent, screenIndex, info));
+    shoulder.forEach((screen) => screen.paint(elapsed, Actors.active(agent)));
     if (info?.live || info?.liveError) {
       let patch = info.diff;
       async function refreshPatch() {
         if (ticket !== cameraSeq) return;
-        if (!document.hidden && onScreen && !el("office").hidden && !dialog.open) {
-          const result = await api("live/" + t.id).catch(() => null);
+        if (!document.hidden && onScreen && !el(idOffice).hidden && !dialog.open) {
+          const result = await api(idLive + assignment.id).catch(() => null);
           if (ticket !== cameraSeq) return;
           if (result && result.diff !== patch) {
             patch = result.diff;
             shoulder[0].setPatch(patch);
-            shoulder[0].paint(elapsed, Actors.active(a));
+            shoulder[0].paint(elapsed, Actors.active(agent));
           }
         }
-        patchTimer = setTimeout(refreshPatch, 3000);
+        patchTimer = setTimeout(refreshPatch, refreshPatchSetTimeoutDelay);
       }
-      patchTimer = setTimeout(refreshPatch, 3000);
+      patchTimer = setTimeout(refreshPatch, shoulderViewSetTimeoutDelay);
     }
     if (first) {
       dx = dy = 0;
@@ -590,17 +584,17 @@ const Office = (() => {
     position();
   }
   function focus(id) {
-    const a = Roster.lookup(id);
-    if (!a) return;
+    const member = Roster.lookup(id);
+    if (!member) return;
     exitCamera();
-    focused = a.id;
-    floor = Math.floor((a.desk - 1) / 4);
+    focused = member.id;
+    floor = Math.floor((member.desk - 1) / focusDivisor);
     clearTimeout(returnTimer);
     clearTimeout(pauseTimer);
     autoScene = false;
-    if (mode !== "desk") {
+    if (mode !== modeDesk) {
       Speech.stop();
-      mode = "desk";
+      mode = modeDesk;
       turn = beganTurn = elapsed = 0;
       lastPeople = "";
       controls();
@@ -610,45 +604,45 @@ const Office = (() => {
     follow();
   }
   function follow() {
-    const bar = el("focus-bar"),
-      a = Roster.lookup(focused);
-    bar.hidden = !a;
-    if (!a) return;
-    const i = (a.desk - 1) % 4,
-      [x, y, h] = poses[i],
-      r = el("room");
-    const t = Monitors.task(a);
+    const bar = el(idFocusBar),
+      member = Roster.lookup(focused);
+    bar.hidden = !member;
+    if (!member) return;
+    const seat = (member.desk - 1) % followCycle,
+      [left, top, height] = poses[seat],
+      room = el(idRoom);
+    const assignment = Monitors.task(member);
     bar.innerHTML =
-      action("overview", icon("close"), "plain icon") +
+      action(keyOverview, icon(nameClose), "plain icon") +
       "<div><b>" +
-      esc(a.name) +
+      esc(member.name) +
       " · Desk " +
-      a.desk +
+      member.desk +
       '</b><small class="ellipsis">' +
-      esc(a.latest || t?.title || a.role) +
+      esc(member.latest || assignment?.title || member.role) +
       "</small></div>" +
-      badge(a) +
+      badge(member) +
       '<button data-do="monitor" data-id="' +
-      a.id +
+      member.id +
       '" data-panel="1">' +
-      icon("terminal") +
+      icon(nameTerminal) +
       "<span>Terminal</span></button>" +
-      (Projects.targets().length ? action("handoff", "Handoff", "", a.id) : "") +
-      action("profile", "Profile", "", a.id) +
-      (t?.state === "review" ? action("review", "Review", "", t.id) : "");
+      (Projects.targets().length ? action(keyHandoff, txtHandoff, "", member.id) : "") +
+      action(keyProfile, txtProfile, "", member.id) +
+      (assignment?.state === stateReview ? action(keyReview, txtReview, "", assignment.id) : "");
     bar.firstChild.ariaLabel = "Back to office";
-    shoulderView(a);
+    shoulderView(member);
     if (zoom === 1 && !mirrorAgent) {
-      zoom = i < 2 ? 3.15 : 2.45;
-      dx = (0.5 - (x + (i % 2 ? -1 : 1) * h * 0.205) / 1600) * r.clientWidth * zoom;
-      dy = (0.5 - (y + h * 0.39) / 800) * r.clientHeight * zoom;
+      zoom = seat < followSeatLimit ? followZoomWhenSeat : followZoomOtherwise;
+      dx = (followOffset - (left + (seat % followSeatCycle ? -1 : 1) * height * followFactor) / followDivisor) * room.clientWidth * zoom;
+      dy = (followOffset - (top + height * followHeightFactor) / followDivisorValue) * room.clientHeight * zoom;
       position();
     }
   }
   function overview() {
     exitCamera();
     focused = null;
-    el("focus-bar").hidden = true;
+    el(idFocusBar).hidden = true;
     zoom = 1;
     position();
     idle();
@@ -656,23 +650,23 @@ const Office = (() => {
   function controls() {
     document
       .querySelectorAll("[data-scene]")
-      .forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.scene === mode)));
+      .forEach((button) => button.setAttribute(attributeAriaPressed, String(button.dataset.scene === mode)));
   }
-  function playLine(m) {
-    const a = agent(m.agent);
-    if (!a) return;
-    floor = Roster.level(a.desk);
-    el("level").textContent = "Floor " + (floor + 1);
-    switchTo(m.scene, false, m);
+  function playLine(message) {
+    const speaker = agent(message.agent);
+    if (!speaker) return;
+    floor = Roster.level(speaker.desk);
+    el(idLevel).textContent = "Floor " + (floor + 1);
+    switchTo(message.scene, false, message);
   }
   function finishLine() {
-    if (spoken && !state.conversation) switchTo("desk");
+    if (spoken && !state.conversation) switchTo(nextDesk);
   }
   function switchTo(next, automatic = false, line = null) {
     spoken = line;
     needsSpeech = !!line;
     if (automatic && (!state.demo || state.dialogueModel)) Team.automatic(next, seats().filter(Boolean));
-    if (!people.length && next !== "desk") return;
+    if (!people.length && next !== nextDesk) return;
     clearTimeout(returnTimer);
     stop();
     Speech.stop();
@@ -687,31 +681,31 @@ const Office = (() => {
     if (automatic) {
       function returnWhenQuiet() {
         ending = true;
-        if (Speech.busy || state?.conversation) returnTimer = setTimeout(returnWhenQuiet, 200);
-        else switchTo("desk");
+        if (Speech.busy || state?.conversation) returnTimer = setTimeout(returnWhenQuiet, returnWhenQuietSetTimeoutDelay);
+        else switchTo(nextDesk);
       }
-      returnTimer = setTimeout(returnWhenQuiet, 13000);
+      returnTimer = setTimeout(returnWhenQuiet, switchToSetTimeoutDelay);
     }
   }
   function idle() {
     clearTimeout(pauseTimer);
     if (
-      mode !== "desk" ||
+      mode !== modeDesk ||
       focused ||
       paused ||
       document.hidden ||
-      localStorage.getItem("bitcrew-breaks") === "off" ||
-      people.length < 2
+      localStorage.getItem(storageKeyOpenetBreaks) === getItemOff ||
+      people.length < idleLengthLimit
     )
       return;
-    if (people.some((p) => p.thinking || p.status === "Working" || p.status === "Planning")) return;
+    if (people.some((person) => person.thinking || person.status === statusWorking || person.status === statusPlanning)) return;
     pauseTimer = setTimeout(() => {
-      if (document.hidden || el("office").hidden || el("detail").open || zoom !== 1 || el("body").value) {
+      if (document.hidden || el(idOffice).hidden || el(idDetail).open || zoom !== 1 || el(idBody).value) {
         idle();
         return;
       }
-      switchTo(socialStep++ % 2 === 0 ? "coffee" : "talk", true);
-    }, 90000);
+      switchTo(socialStep++ % idleCycle === 0 ? nextCoffee : nextTalk, true);
+    }, idleSetTimeoutDelay);
   }
   function refresh(arr, page = floor) {
     people = arr;
@@ -719,31 +713,31 @@ const Office = (() => {
     if (focused && !Roster.lookup(focused)) overview();
     floor = focused ? Roster.level(Roster.lookup(focused).desk) : page;
     if (!levels.includes(floor)) floor = levels[0] ?? 0;
-    el("floor-picker").hidden = levels.length <= 1 && floor === 0;
-    el("floor-prev").disabled = el("floor-next").disabled = levels.length < 2;
-    el("level").textContent = "Floor " + (floor + 1);
-    el("scene-controls").hidden = !arr.length;
+    el(idFloorPicker).hidden = levels.length <= 1 && floor === 0;
+    el(idFloorPrev).disabled = el(idFloorNext).disabled = levels.length < refreshLengthLimit;
+    el(idLevel).textContent = "Floor " + (floor + 1);
+    el(idSceneControls).hidden = !arr.length;
     const visible = JSON.stringify([seats(), floor, state.brandID]);
-    const signal = state.tasks.map((t) => t.id + t.state).join(",");
+    const signal = state.tasks.map((task) => task.id + task.state).join(",");
 
     const change = lastTask !== null && signal !== lastTask;
     const first = !lastPeople;
-    const auto = localStorage.getItem("bitcrew-stage") !== "off";
-    if (!people.length) switchTo("desk");
+    const auto = localStorage.getItem(storageKeyOpenetStage) !== getItemOff;
+    if (!people.length) switchTo(nextDesk);
     else if (
       auto &&
       !spoken &&
       !focused &&
       !paused &&
-      !el("office").hidden &&
+      !el(idOffice).hidden &&
       !first &&
       change &&
       state.tasks.length &&
-      (mode === "desk" || autoScene) &&
+      (mode === modeDesk || autoScene) &&
       !document.hidden
     ) {
-      switchTo("stand", true);
-    } else if (lastPeople !== visible + signal || mode === "stand") draw();
+      switchTo(nextStand, true);
+    } else if (lastPeople !== visible + signal || mode === modeStand) draw();
     lastPeople = visible + signal;
     lastTask = signal;
     idle();
@@ -753,101 +747,101 @@ const Office = (() => {
     lastPeople = "";
     lastTask = null;
     floor = 0;
-    switchTo("desk");
+    switchTo(nextDesk);
   }
   function position() {
-    let frame = el("room"),
-      w = (frame.clientWidth * (zoom - 1)) / 2,
-      h = (frame.clientHeight * (zoom - 1)) / 2;
-    dx = Math.max(-w, Math.min(w, dx));
-    dy = Math.max(-h, Math.min(h, dy));
-    (mirrorAgent ? el("shoulder") : canvas.parentElement).style.transform =
+    let frame = el(idRoom),
+      marginX = (frame.clientWidth * (zoom - 1)) / positionDivisor,
+      marginY = (frame.clientHeight * (zoom - 1)) / positionDivisor;
+    dx = Math.max(-marginX, Math.min(marginX, dx));
+    dy = Math.max(-marginY, Math.min(marginY, dy));
+    (mirrorAgent ? el(idShoulder) : canvas.parentElement).style.transform =
       "translate(" + dx + "px," + dy + "px) scale(" + zoom + ")";
-    frame.classList.toggle("zoomed", zoom > 1);
-    el("zoom").textContent = Math.round(zoom * 100) + "%";
+    frame.classList.toggle(classNameZoomed, zoom > 1);
+    el(idZoom).textContent = Math.round(zoom * positionZoomFactor) + "%";
   }
   function init() {
-    canvas = el("scene");
-    g = canvas.getContext("2d", { alpha: false });
-    g.imageSmoothingQuality = "low";
-    el("motion").onclick = () => {
+    canvas = el(idScene);
+    graphics = canvas.getContext(contextKind2d, { alpha: false });
+    graphics.imageSmoothingQuality = imageSmoothingQualityLow;
+    el(idMotion).onclick = () => {
       paused = !paused;
-      localStorage.setItem("bitcrew-motion", paused ? "off" : "on");
+      localStorage.setItem(storageKeyOpenetMotion, paused ? storedOff : storedOn);
       sync();
       idle();
     };
-    reduced.addEventListener("change", () => {
-      if (!localStorage.getItem("bitcrew-motion")) {
+    reduced.addEventListener(eventChange, () => {
+      if (!localStorage.getItem(storageKeyOpenetMotion)) {
         paused = reduced.matches;
         sync();
       }
     });
-    el("speed").onclick = (e) => {
-      speed = speed === 4 ? 1 : speed * 2;
-      e.currentTarget.textContent = speed + "×";
+    el(idSpeed).onclick = (event) => {
+      speed = speed === onclickSpeed ? 1 : speed * onclickSpeedFactor;
+      event.currentTarget.textContent = speed + "×";
     };
-    document.addEventListener("visibilitychange", sync);
-    new IntersectionObserver(([e]) => {
-      onScreen = e.isIntersecting;
+    document.addEventListener(eventVisibilitychange, sync);
+    new IntersectionObserver(([entry]) => {
+      onScreen = entry.isIntersecting;
       sync();
-    }).observe(el("room"));
+    }).observe(el(idRoom));
     const visibility = new MutationObserver(sync);
-    for (const el of [dialog, document.getElementById("chat"), document.getElementById("office")])
-      visibility.observe(el, { attributes: true, attributeFilter: ["open", "hidden", "class"] });
-    document.addEventListener("keydown", (e) => {
-      if (dialog.open || e.target.closest("input,textarea,select")) return;
-      if (e.key === "Escape" && (focused || zoom > 1)) overview();
-      else if (!el("office").hidden && !e.altKey && !e.ctrlKey && !e.metaKey) {
-        if (/^[1-9]$/.test(e.key) && people[+e.key - 1]) focus(people[+e.key - 1].id);
-        if (e.key === "+" || e.key === "=") el("more").click();
-        if (e.key === "-") el("less").click();
+    for (const el of [dialog, document.getElementById(argument1Chat), document.getElementById(argument1Office)])
+      visibility.observe(el, { attributes: true, attributeFilter: [attributeFilterOpen, attributeFilterHidden, attributeFilterClass] });
+    document.addEventListener(eventKeydown, (event) => {
+      if (dialog.open || event.target.closest("input,textarea,select")) return;
+      if (event.key === keyEscape && (focused || zoom > 1)) overview();
+      else if (!el(idOffice).hidden && !event.altKey && !event.ctrlKey && !event.metaKey) {
+        if (/^[1-9]$/.test(event.key) && people[+event.key - 1]) focus(people[+event.key - 1].id);
+        if (event.key === "+" || event.key === "=") el(idMore).click();
+        if (event.key === "-") el(idLess).click();
       }
     });
-    document.addEventListener("visibilitychange", idle);
-    const root = el("room");
-    root.onpointerdown = (e) => {
-      if (zoom > 1 && !e.target.closest(".hud"))
-        drag = [e.clientX - dx, e.clientY - dy, e.clientX, e.clientY];
+    document.addEventListener(eventVisibilitychange, idle);
+    const root = el(idRoom);
+    root.onpointerdown = (event) => {
+      if (zoom > 1 && !event.target.closest(".hud"))
+        drag = [event.clientX - dx, event.clientY - dy, event.clientX, event.clientY];
     };
-    root.onpointermove = (e) => {
-      if (drag && e.buttons && Math.abs(e.clientX - drag[2]) + Math.abs(e.clientY - drag[3]) > 5) {
-        root.classList.add("dragging");
-        root.setPointerCapture(e.pointerId);
-        dx = e.clientX - drag[0];
-        dy = e.clientY - drag[1];
+    root.onpointermove = (event) => {
+      if (drag && event.buttons && Math.abs(event.clientX - drag[onpointermoveDragIndex]) + Math.abs(event.clientY - drag[onpointermoveDragIndexValue]) > onpointermoveLimit) {
+        root.classList.add(classNameDragging);
+        root.setPointerCapture(event.pointerId);
+        dx = event.clientX - drag[0];
+        dy = event.clientY - drag[1];
         position();
       }
     };
     root.onpointerup = root.onpointercancel = () => {
       drag = null;
-      root.classList.remove("dragging");
+      root.classList.remove(classNameDragging);
     };
     root.addEventListener(
-      "wheel",
-      (e) => {
-        if (e.ctrlKey || e.target.closest(".hud")) return;
-        if (zoom === 1 && !mirrorAgent && !e.shiftKey && e.deltaY > 0) return;
-        e.preventDefault();
+      eventWheel,
+      (event) => {
+        if (event.ctrlKey || event.target.closest(".hud")) return;
+        if (zoom === 1 && !mirrorAgent && !event.shiftKey && event.deltaY > 0) return;
+        event.preventDefault();
         const rect = root.getBoundingClientRect(),
           old = zoom;
-        zoom = Math.max(1, Math.min(4, zoom + (e.deltaY < 0 ? 0.25 : -0.25)));
-        dx = (dx * zoom) / old + (e.clientX - rect.left - rect.width / 2) * (1 - zoom / old);
-        dy = (dy * zoom) / old + (e.clientY - rect.top - rect.height / 2) * (1 - zoom / old);
+        zoom = Math.max(1, Math.min(initMinArgument1, zoom + (event.deltaY < 0 ? initZoomOffsetWhenDeltaY : -initZoomOffsetOtherwise)));
+        dx = (dx * zoom) / old + (event.clientX - rect.left - rect.width / initWidthDivisor) * (1 - zoom / old);
+        dy = (dy * zoom) / old + (event.clientY - rect.top - rect.height / initHeightDivisor) * (1 - zoom / old);
         if (zoom === 1 && !mirrorAgent) overview();
         else position();
       },
       { passive: false },
     );
-    el("more").onclick = () => {
-      zoom = Math.min(4, zoom + 0.25);
+    el(idMore).onclick = () => {
+      zoom = Math.min(onclickMinArgument1, zoom + onclickZoomOffset);
       position();
     };
-    el("less").onclick = () => {
-      zoom = Math.max(1, zoom - 0.25);
+    el(idLess).onclick = () => {
+      zoom = Math.max(1, zoom - onclickZoomOffset);
       if (zoom === 1 && !mirrorAgent) overview();
       position();
     };
-    el("zoom").onclick = () => {
+    el(idZoom).onclick = () => {
       if (mirrorAgent && zoom > 1) {
         zoom = 1;
         position();
@@ -857,7 +851,7 @@ const Office = (() => {
       if (!Roster.floors.includes(level)) return toast("That floor has no agents.");
       if (dialog.open) closeDialog();
       floor = level;
-      switchTo("desk");
+      switchTo(nextDesk);
       refresh(people, level);
       Roster.reveal(seats().find(Boolean).id);
     }
@@ -865,48 +859,48 @@ const Office = (() => {
       const levels = Roster.floors;
       goTo(levels[(levels.indexOf(floor) + direction + levels.length) % levels.length]);
     }
-    el("floor-prev").onclick = () => step(-1);
-    el("floor-next").onclick = () => step(1);
-    el("floor").onclick = () => {
+    el(idFloorPrev).onclick = () => step(-1);
+    el(idFloorNext).onclick = () => step(1);
+    el(idFloor).onclick = () => {
       const levels = Roster.floors;
       form(
         "Office floors",
-        "floor-form",
+        nameFloorForm,
         '<label>Jump to floor<input type="number" min="1" name="level" value="' +
           (floor + 1) +
           '" required autofocus></label>' +
           '<div id="floor-list"></div><small class="muted">' +
           levels.length +
           " occupied " +
-          (levels.length === 1 ? "floor" : "floors") +
+          (levels.length === 1 ? lengthFloor : textFloors) +
           " · " +
           people.length +
           " agents</small>",
         "Go to floor",
       );
-      const formEl = el("floor-form");
+      const formEl = el(idFloorForm);
       const input = formEl.elements.level;
       function nearby() {
-        const n = Number(input.value) - 1;
-        let index = levels.findIndex((i) => i >= n);
+        const chosen = Number(input.value) - 1;
+        let index = levels.findIndex((level) => level >= chosen);
         if (index < 0) index = levels.length;
-        const start = Math.max(0, Math.min(index - 2, levels.length - 6));
-        el("floor-list").replaceChildren(
-          ...levels.slice(start, start + 6).map((i) => {
-            const row = document.createElement("button");
-            row.type = "button";
-            const occupants = Array.from({ length: 4 }, (_, j) => Roster.at(i * 4 + j + 1)?.name).filter(
+        const start = Math.max(0, Math.min(index - nearbyIndexOffset, levels.length - nearbyLengthOffset));
+        el(idFloorList).replaceChildren(
+          ...levels.slice(start, start + nearbyStartOffset).map((level) => {
+            const row = document.createElement(tagButton);
+            row.type = typeButton;
+            const occupants = Array.from({ length: nearbyLength }, (_, seat) => Roster.at(level * nearbyLevelFactor + seat + 1)?.name).filter(
               Boolean,
             );
             row.innerHTML =
               "<b>Floor " +
-              (i + 1) +
+              (level + 1) +
               '</b><span class="ellipsis">' +
               esc(occupants.join(", ")) +
               "</span>" +
-              icon("right");
-            row.setAttribute("aria-current", String(i === floor));
-            row.onclick = () => goTo(i);
+              icon(nameRight);
+            row.setAttribute(attributeAriaCurrent, String(level === floor));
+            row.onclick = () => goTo(level);
             return row;
           }),
         );
@@ -921,17 +915,17 @@ const Office = (() => {
       };
     };
     document.querySelectorAll("[data-scene]").forEach(
-      (b) =>
-        (b.onclick = () => {
-          const scene = b.dataset.scene;
+      (button) =>
+        (button.onclick = () => {
+          const scene = button.dataset.scene;
           switchTo(scene);
-          if (state.demo && state.dialogueModel && scene !== "desk" && !state.paused && !state.conversation) {
+          if (state.demo && state.dialogueModel && scene !== sceneDesk && !state.paused && !state.conversation) {
             const ids = seats()
               .filter(Boolean)
-              .slice(0, scene === "stand" ? 4 : 2)
-              .map((x) => x.id);
-            if (ids.length >= 2)
-              mutate({ action: "conversation", scene, assignments: ids, turns: ids.length }, false);
+              .slice(0, scene === sceneStand ? onclickSliceEndWhenScene : onclickSliceEndOtherwise)
+              .map((seat) => seat.id);
+            if (ids.length >= onclickLengthLimit)
+              mutate({ action: actionConversation, scene, assignments: ids, turns: ids.length }, false);
           }
         }),
     );
@@ -941,7 +935,7 @@ const Office = (() => {
         follow();
         position();
       } else position();
-      shoulder.forEach((m) => m.layout());
+      shoulder.forEach((monitor) => monitor.layout());
     }).observe(root);
   }
   return {

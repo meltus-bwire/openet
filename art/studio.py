@@ -1,5 +1,3 @@
-"""Bitcrew's original miniature studio. Run in Blender 4.3 or newer, see README."""
-
 import os, sys, math, random
 from pathlib import Path
 import bpy, bmesh
@@ -7,91 +5,935 @@ from math import sin, cos, radians, pi
 from mathutils import Vector
 from bpy_extras.object_utils import world_to_camera_view
 
-random.seed(57)
-D = bpy.data
+BOUND = 3
+BOX_ARGUMENT_1_X = 2.48
+BOX_ARGUMENT_1_X_2 = 2.2
+BOX_ARGUMENT_1_Y = 2.79
+BOX_ARGUMENT_1_Y_2 = 2.67
+BOX_ARGUMENT_1_Y_3 = 2.61
+BOX_ARGUMENT_1_Y_4 = 2.28
+BOX_ARGUMENT_1_Z = 1.83
+BOX_ARGUMENT_1_Z_2 = 1.66
+BOX_ARGUMENT_1_Z_3 = .47
+BOX_ARGUMENT_1_Z_4 = .958
+BOX_ARGUMENT_2_X = 12
+BOX_ARGUMENT_2_X_2 = .065
+BOX_ARGUMENT_2_X_3 = 5.2
+BOX_ARGUMENT_2_X_4 = 3.2
+BOX_ARGUMENT_2_X_5 = 3.24
+BOX_ARGUMENT_2_Y = .18
+BOX_ARGUMENT_2_Y_2 = .10
+BOX_ARGUMENT_2_Y_3 = .035
+BOX_ARGUMENT_2_Y_4 = .54
+BOX_ARGUMENT_2_Y_5 = .62
+BOX_ARGUMENT_2_Z = 3.8
+BOX_ARGUMENT_2_Z_2 = .022
+BOX_ARGUMENT_2_Z_3 = .91
+BOX_ARGUMENT_2_Z_4 = .066
+BOX_ARGUMENT_4 = .009
+BOX_ARGUMENT_4_2 = .04
+CLIP_END = 200
+COLOR_EXPONENT = 2.2
+COLOR_INT_ARGUMENT_2 = 16
+COLOR_INT_DIVISOR = 255
+COLOR_I_OFFSET = 2
+COLOR_MODE_RGB = "RGB"
+COLOR_MODE_RGBA = "RGBA"
+COLOR_VALUE_Y = 2
+COLOR_VALUE_Z = 4
+DEFAULT_VALUE = 0.95
+DEFAULT_VALUE_X = 0.48
+DEFAULT_VALUE_Y = 0.62
+DIFFUSE_BOUNCES = 2
+ENGINE_CYCLES = "CYCLES"
+FACTOR = 800
+FACTOR_2 = 4
+FILE_FORMAT_PNG = "PNG"
+GEOM_B_LIMIT = 0.04
+GEOM_SEGMENTS = 3
+GEOM_SEGMENTS_2 = 8
+GETENV_4 = "4"
+GETENV_840 = "840"
+GETENV_DRAFT = "draft"
+GETENV_NAME = "NAME"
+GETENV_OIDN = "OIDN"
+GETENV_RESUME = "RESUME"
+GETENV_SPP = "SPP"
+GETENV_STUDIO = "studio"
+GETENV_VIEW = "VIEW"
+GETENV_WIDTH = "WIDTH"
+GET_DEST = "DEST"
+GET_WORK_RENDER = "work/render"
+GLOSSY_BOUNCES = 2
+GRAIN_X = 46
+GRAIN_X_2 = 21
+GRAIN_X_3 = 0.5
+GRAIN_Y = 46
+GRAIN_Y_2 = 21
+GRAIN_Y_3 = 33
+GRAIN_Y_4 = 17
+GRAIN_Y_5 = 0.5
+GRAIN_Z = 46
+GRAIN_Z_2 = 10
+GRAIN_Z_3 = 0.5
+INPUTS_DETAIL = "Detail"
+INPUTS_DISTANCE = "Distance"
+INPUTS_HEIGHT = "Height"
+INPUTS_METALLIC = "Metallic"
+INPUTS_NORMAL = "Normal"
+INPUTS_ROUGHNESS = "Roughness"
+INPUTS_SCALE = "Scale"
+INPUTS_STRENGTH = "Strength"
+J_FACTOR = .11
+LENS = 25.5
+LENS_2 = 41
+LENS_3 = 33.3
+LIGHT_99BFFF = "99bfff"
+LIGHT_AREA = "AREA"
+LIGHT_ARGUMENT_1_X = 2
+LIGHT_ARGUMENT_1_Y = 2.54
+LIGHT_ARGUMENT_1_Z = 1.65
+LIGHT_ARGUMENT_2_X = 2
+LIGHT_ARGUMENT_2_Y = 2.75
+LIGHT_ARGUMENT_2_Z = 1.82
+LIGHT_ARGUMENT_3 = 32
+LIGHT_ARGUMENT_5 = 3
+LIGHT_ARGUMENT_7 = .17
+LIGHT_C6B6FF = "c6b6ff"
+LIGHT_COLOR_BOUND = 3
+LIGHT_DCE4FF = "dce4ff"
+LIGHT_FFAF5D = "ffaf5d"
+LIGHT_FFB15C = "ffb15c"
+LIGHT_FFB469 = "ffb469"
+LIGHT_FFC586 = "ffc586"
+LIGHT_FFC895 = "ffc895"
+LIGHT_FFCFB3 = "ffcfb3"
+LIGHT_FFE3B9 = "ffe3b9"
+LIGHT_POINT = "POINT"
+LIGHT_SUN = "SUN"
+LOCAL_ARGUMENT_1 = .57
+LOCAL_ARGUMENT_1_2 = .35
+LOCAL_ARGUMENT_2 = .85
+LOCAL_ARGUMENT_3 = 1.68
+LOCAL_ARGUMENT_3_2 = 1.12
+LOCAL_OFFSET = 2.23
+LOCAL_OFFSET_2 = .76
+LOOK_NONE = "None"
+MAT_00FF00 = "00ff00"
+MAT_0B1019 = "0b1019"
+MAT_1A1C24 = "1a1c24"
+MAT_262A36 = "262a36"
+MAT_41434A = "41434a"
+MAT_444047 = "444047"
+MAT_629CF3 = "629cf3"
+MAT_885131 = "885131"
+MAT_9DA8BC = "9da8bc"
+MAT_AE7348 = "ae7348"
+MAT_ARGUMENT_2 = 0.27
+MAT_ARGUMENT_2_10 = 0.4
+MAT_ARGUMENT_2_11 = 0.88
+MAT_ARGUMENT_2_12 = 0.8
+MAT_ARGUMENT_2_13 = 0.64
+MAT_ARGUMENT_2_14 = 0.5
+MAT_ARGUMENT_2_2 = 0.38
+MAT_ARGUMENT_2_3 = 0.22
+MAT_ARGUMENT_2_4 = 0.21
+MAT_ARGUMENT_2_5 = 0.3
+MAT_ARGUMENT_2_6 = 0.2
+MAT_ARGUMENT_2_7 = 0.6
+MAT_ARGUMENT_2_8 = 0.39
+MAT_ARGUMENT_2_9 = 0.34
+MAT_ARGUMENT_3 = 0.83
+MAT_ARGUMENT_3_2 = 0.23
+MAT_ARGUMENT_3_3 = 0.8
+MAT_ARGUMENT_3_4 = 0.46
+MAT_ARGUMENT_3_5 = 0.22
+MAT_ARGUMENT_4 = 5
+MAT_ARGUMENT_4_2 = 3
+MAT_ARGUMENT_4_3 = 2
+MAT_COLOR_BOUND = 3
+MAT_DD9D62 = "dd9d62"
+MAT_DEFAULT = 0.39
+MAT_DEFAULT_VALUE = 2.3
+MAT_DEFAULT_VALUE_2 = 4
+MAT_DEFAULT_VALUE_3 = 0.14
+MAT_DEFAULT_VALUE_4 = 0.0018
+MAT_E4DDD4 = "e4ddd4"
+MAT_E6E0D6 = "e6e0d6"
+MAT_F3F2FF = "f3f2ff"
+MAT_F5EDFF = "f5edff"
+MAT_FF0000 = "ff0000"
+MAT_FFB366 = "ffb366"
+MAT_FFD693 = "ffd693"
+MAT_ZIP_ARGUMENT_2_X = 0.2
+MAT_ZIP_ARGUMENT_2_Y = 1.25
+MAT_ZIP_ARGUMENT_3_X = 0.26
+MAT_ZIP_ARGUMENT_3_Y = 0.78
+MAX_BOUNCES = 4
+MESH_BALL = "ball"
+MESH_BOX = "box"
+MESH_CAN = "can"
+MESH_SEGMENTS = 32
+MESH_U_SEGMENTS = 20
+MESH_V_SEGMENTS = 14
+MODE_AREA = "AREA"
+MODE_SUN = "SUN"
+NAME_BALL = "ball"
+NAME_RT_PNG = "-rt.png"
+NEW_BEVEL = "BEVEL"
+NEW_CAMERA = "Camera"
+NEW_LAMP = "Lamp"
+NEW_LEAF = "Leaf"
+NEW_NORMALS = "Normals"
+NEW_PART = "Part"
+NEW_ROUND = "Round"
+NEW_SHADER_NODE_BUMP = "ShaderNodeBump"
+NEW_SHADER_NODE_TEX_COORD = "ShaderNodeTexCoord"
+NEW_SHADER_NODE_TEX_NOISE = "ShaderNodeTexNoise"
+NEW_SHADER_NODE_VAL_TO_RGB = "ShaderNodeValToRGB"
+NEW_SHADER_NODE_VECTOR_MATH = "ShaderNodeVectorMath"
+NEW_SKY = "Sky"
+NEW_WEIGHTED_NORMAL = "WEIGHTED_NORMAL"
+NODES_BACKGROUND = "Background"
+OPERATION_MULTIPLY = "MULTIPLY"
+OUTPUTS_OBJECT = "Object"
+OUT_FACTOR = 0.93
+PLACE_Y = 6.4
+PLACE_Y_2 = 8.00
+PLACE_Z = 2.32
+PLACE_Z_2 = 4.88
+PLANT_ARGUMENT_1_X = 4.18
+PLANT_ARGUMENT_1_X_2 = 2.09
+PLANT_ARGUMENT_1_Y = 2.08
+PLANT_ARGUMENT_1_Y_2 = 2.29
+PLANT_ARGUMENT_1_Z = .994
+PLANT_ARGUMENT_2 = 2.16
+PLANT_ARGUMENT_2_2 = .68
+PLANT_FACTOR = 0.19
+PLANT_FACTOR_2 = 0.26
+PLANT_FACTOR_3 = 0.023
+PLANT_I_DIVISOR = 7
+PLANT_I_FACTOR = 3
+PLANT_J_FACTOR = 2.4
+PLANT_K_FACTOR = 0.21
+PLANT_LEAVES_INDEX = 2
+PLANT_Q_OFFSET = 3
+PLANT_Q_OFFSET_2 = 2
+PLANT_RANGE_ARGUMENT_1 = 19
+PLANT_RANGE_ARGUMENT_1_2 = 8
+PLANT_S_FACTOR = 0.125
+PLANT_S_FACTOR_2 = 0.143
+PLANT_S_FACTOR_3 = 0.25
+PLANT_S_FACTOR_4 = 0.018
+PLANT_S_FACTOR_5 = 0.128
+PLANT_S_FACTOR_6 = 0.012
+PLANT_S_FACTOR_7 = 0.2
+PLANT_S_FACTOR_8 = 0.0045
+PLANT_UNIFORM_ARGUMENT_1 = 0.07
+PLANT_UNIFORM_ARGUMENT_1_2 = 0.31
+PLANT_UNIFORM_ARGUMENT_1_3 = 0.045
+PLANT_UNIFORM_ARGUMENT_2 = 0.22
+PLANT_UNIFORM_ARGUMENT_2_2 = 0.83
+PLANT_UNIFORM_ARGUMENT_2_3 = 0.092
+PRINT_PANEL = "PANEL"
+PRINT_POSITION = "POSITION"
+RACK_BALL_ARGUMENT_2_X = 0.09
+RACK_BALL_ARGUMENT_2_Y = 0.09
+RACK_BALL_ARGUMENT_2_Z = 0.09
+RACK_BOX_ARGUMENT_1_Y = 3.5
+RACK_BOX_ARGUMENT_1_Y_2 = 3.18
+RACK_BOX_ARGUMENT_1_Z = 1.57
+RACK_BOX_ARGUMENT_1_Z_2 = 0.28
+RACK_BOX_ARGUMENT_2_X = 1.54
+RACK_BOX_ARGUMENT_2_X_2 = 0.042
+RACK_BOX_ARGUMENT_2_X_3 = 1.53
+RACK_BOX_ARGUMENT_2_X_4 = 1.4
+RACK_BOX_ARGUMENT_2_X_5 = 0.044
+RACK_BOX_ARGUMENT_2_X_6 = 0.40
+RACK_BOX_ARGUMENT_2_X_7 = 1.46
+RACK_BOX_ARGUMENT_2_Y = 0.16
+RACK_BOX_ARGUMENT_2_Y_2 = 0.49
+RACK_BOX_ARGUMENT_2_Y_3 = 0.46
+RACK_BOX_ARGUMENT_2_Y_4 = 0.014
+RACK_BOX_ARGUMENT_2_Y_5 = 0.24
+RACK_BOX_ARGUMENT_2_Y_6 = 0.247
+RACK_BOX_ARGUMENT_2_Y_7 = 0.35
+RACK_BOX_ARGUMENT_2_Z = 3.14
+RACK_BOX_ARGUMENT_2_Z_2 = 0.045
+RACK_BOX_ARGUMENT_2_Z_3 = 0.012
+RACK_BOX_ARGUMENT_2_Z_4 = 0.047
+RACK_BOX_ARGUMENT_2_Z_5 = 0.56
+RACK_BOX_ARGUMENT_4 = 0.006
+RACK_BOX_ARGUMENT_4_2 = 0.004
+RACK_BOX_ARGUMENT_4_3 = 0.018
+RACK_H_DIVISOR = 2
+RACK_I_FACTOR = 0.048
+RACK_J_CYCLE = 2
+RACK_J_FACTOR = 0.55
+RACK_J_LIMIT = 4
+RACK_K_FACTOR = 0.05
+RACK_LIGHT_ARGUMENT_2_Y = 3.6
+RACK_LIGHT_ARGUMENT_3 = 9
+RACK_LIGHT_ARGUMENT_5 = 1.15
+RACK_LIGHT_ARGUMENT_7 = 0.065
+RACK_OFFSET = 0.58
+RACK_OFFSET_2 = 0.22
+RACK_PLANT_ARGUMENT_2 = 0.47
+RACK_RANGE_ARGUMENT_1 = 6
+RACK_RANGE_ARGUMENT_1_2 = 10
+RACK_RANGE_ARGUMENT_1_3 = 4
+RACK_UNIFORM_ARGUMENT_1 = 0.21
+RACK_UNIFORM_ARGUMENT_2 = 0.38
+RACK_X_OFFSET = 0.75
+RACK_X_OFFSET_2 = 0.36
+RACK_X_OFFSET_3 = 0.33
+RACK_Y = 3.28
+RACK_Y_OFFSET = 0.18
+RACK_Y_OFFSET_2 = 0.075
+RACK_Z_OFFSET = 0.03
+RACK_Z_OFFSET_2 = 0.48
+RACK_Z_OFFSET_3 = 0.024
+RACK_Z_OFFSET_4 = 0.025
+RACK_Z_OFFSET_5 = 0.05
+RACK_Z_OFFSET_6 = 0.31
+RADIANS_ARGUMENT_1 = 39
+RANGE_ARGUMENT_1 = 54
+RESHAPE_ARGUMENT_3 = 4
+RESHAPE_ARGUMENT_3_2 = 3
+RESOLUTION_PERCENTAGE = 100
+RESOLUTION_X_DIVISOR = 2
+RGB_FACTOR = 0.07
+ROD_DIVISOR = 2
+ROOM_BOX_ARGUMENT_1_X = 0.72
+ROOM_BOX_ARGUMENT_1_Y = 3.73
+ROOM_BOX_ARGUMENT_1_Y_10 = 3.49
+ROOM_BOX_ARGUMENT_1_Y_11 = 1.65
+ROOM_BOX_ARGUMENT_1_Y_2 = 3.58
+ROOM_BOX_ARGUMENT_1_Y_3 = 3.54
+ROOM_BOX_ARGUMENT_1_Y_4 = 3.65
+ROOM_BOX_ARGUMENT_1_Y_5 = 3.64
+ROOM_BOX_ARGUMENT_1_Y_6 = 3.55
+ROOM_BOX_ARGUMENT_1_Y_7 = 3.20
+ROOM_BOX_ARGUMENT_1_Y_8 = 2.84
+ROOM_BOX_ARGUMENT_1_Y_9 = 3.2
+ROOM_BOX_ARGUMENT_1_Z = 0.09
+ROOM_BOX_ARGUMENT_1_Z_10 = 0.76
+ROOM_BOX_ARGUMENT_1_Z_11 = 4.12
+ROOM_BOX_ARGUMENT_1_Z_12 = 3.09
+ROOM_BOX_ARGUMENT_1_Z_13 = 3.038
+ROOM_BOX_ARGUMENT_1_Z_2 = 0.025
+ROOM_BOX_ARGUMENT_1_Z_3 = 1.94
+ROOM_BOX_ARGUMENT_1_Z_4 = 1.93
+ROOM_BOX_ARGUMENT_1_Z_5 = 1.9
+ROOM_BOX_ARGUMENT_1_Z_6 = 2
+ROOM_BOX_ARGUMENT_1_Z_7 = 0.14
+ROOM_BOX_ARGUMENT_1_Z_8 = 0.35
+ROOM_BOX_ARGUMENT_1_Z_9 = 0.70
+ROOM_BOX_ARGUMENT_2_X = 11
+ROOM_BOX_ARGUMENT_2_X_10 = 3.15
+ROOM_BOX_ARGUMENT_2_X_11 = 0.35
+ROOM_BOX_ARGUMENT_2_X_12 = 0.06
+ROOM_BOX_ARGUMENT_2_X_13 = 3.47
+ROOM_BOX_ARGUMENT_2_X_14 = 0.555
+ROOM_BOX_ARGUMENT_2_X_15 = 3.5
+ROOM_BOX_ARGUMENT_2_X_16 = 3.36
+ROOM_BOX_ARGUMENT_2_X_17 = 0.54
+ROOM_BOX_ARGUMENT_2_X_18 = 10
+ROOM_BOX_ARGUMENT_2_X_19 = 0.07
+ROOM_BOX_ARGUMENT_2_X_2 = 0.228
+ROOM_BOX_ARGUMENT_2_X_3 = 3.6
+ROOM_BOX_ARGUMENT_2_X_4 = 0.046
+ROOM_BOX_ARGUMENT_2_X_5 = 0.025
+ROOM_BOX_ARGUMENT_2_X_6 = 0.072
+ROOM_BOX_ARGUMENT_2_X_7 = 0.14
+ROOM_BOX_ARGUMENT_2_X_8 = 3.1
+ROOM_BOX_ARGUMENT_2_X_9 = 0.13
+ROOM_BOX_ARGUMENT_2_Y = 14
+ROOM_BOX_ARGUMENT_2_Y_10 = 7.25
+ROOM_BOX_ARGUMENT_2_Y_11 = 0.70
+ROOM_BOX_ARGUMENT_2_Y_12 = 0.06
+ROOM_BOX_ARGUMENT_2_Y_13 = 0.77
+ROOM_BOX_ARGUMENT_2_Y_14 = 0.03
+ROOM_BOX_ARGUMENT_2_Y_15 = 0.37
+ROOM_BOX_ARGUMENT_2_Y_16 = 6
+ROOM_BOX_ARGUMENT_2_Y_17 = 2.4
+ROOM_BOX_ARGUMENT_2_Y_2 = 4.445
+ROOM_BOX_ARGUMENT_2_Y_3 = 0.22
+ROOM_BOX_ARGUMENT_2_Y_4 = 0.12
+ROOM_BOX_ARGUMENT_2_Y_5 = 0.07
+ROOM_BOX_ARGUMENT_2_Y_6 = 0.13
+ROOM_BOX_ARGUMENT_2_Y_7 = 0.065
+ROOM_BOX_ARGUMENT_2_Y_8 = 7.42
+ROOM_BOX_ARGUMENT_2_Y_9 = 0.32
+ROOM_BOX_ARGUMENT_2_Z = 0.16
+ROOM_BOX_ARGUMENT_2_Z_10 = 0.39
+ROOM_BOX_ARGUMENT_2_Z_11 = 18
+ROOM_BOX_ARGUMENT_2_Z_12 = 0.65
+ROOM_BOX_ARGUMENT_2_Z_13 = 0.56
+ROOM_BOX_ARGUMENT_2_Z_14 = 0.06
+ROOM_BOX_ARGUMENT_2_Z_15 = 0.03
+ROOM_BOX_ARGUMENT_2_Z_16 = 0.042
+ROOM_BOX_ARGUMENT_2_Z_17 = 0.20
+ROOM_BOX_ARGUMENT_2_Z_18 = 0.095
+ROOM_BOX_ARGUMENT_2_Z_19 = 0.012
+ROOM_BOX_ARGUMENT_2_Z_2 = 0.05
+ROOM_BOX_ARGUMENT_2_Z_3 = 4
+ROOM_BOX_ARGUMENT_2_Z_4 = 3.8
+ROOM_BOX_ARGUMENT_2_Z_5 = 4.2
+ROOM_BOX_ARGUMENT_2_Z_6 = 0.057
+ROOM_BOX_ARGUMENT_2_Z_7 = 0.28
+ROOM_BOX_ARGUMENT_2_Z_8 = 22
+ROOM_BOX_ARGUMENT_2_Z_9 = 0.4
+ROOM_BOX_ARGUMENT_4 = 0.0016
+ROOM_BOX_ARGUMENT_4_2 = 0.004
+ROOM_BOX_ARGUMENT_4_3 = 0.006
+ROOM_BOX_ARGUMENT_4_4 = 0.005
+ROOM_BOX_ARGUMENT_4_5 = 0.02
+ROOM_BOX_ARGUMENT_4_6 = 0.009
+ROOM_BOX_ARGUMENT_4_7 = 0.01
+ROOM_BOX_ARGUMENT_4_8 = 0.012
+ROOM_CAN_ARGUMENT_1_X = 1.22
+ROOM_CAN_ARGUMENT_1_Y = 3.15
+ROOM_CAN_ARGUMENT_1_Z = 0.88
+ROOM_CAN_ARGUMENT_2 = 0.083
+ROOM_CAN_ARGUMENT_3 = 0.3
+ROOM_CAN_ARGUMENT_5 = 0.028
+ROOM_DIST_FACTOR = 0.06
+ROOM_FACTOR = 0.23
+ROOM_FACTOR_2 = 0.72
+ROOM_FACTOR_3 = 0.22
+ROOM_FACTOR_4 = 0.57
+ROOM_F_FACTOR = 4.88
+ROOM_F_FACTOR_2 = 3.35
+ROOM_F_FACTOR_3 = 3.36
+ROOM_F_FACTOR_4 = 4.8
+ROOM_GRAIN_X = 26
+ROOM_GRAIN_Y = 0.8
+ROOM_I_CYCLE = 3
+ROOM_I_CYCLE_2 = 8
+ROOM_I_DIVISOR = 41
+ROOM_I_FACTOR = 0.046
+ROOM_I_FACTOR_2 = 0.065
+ROOM_I_OFFSET = 22.5
+ROOM_J_FACTOR = 4.45
+ROOM_J_FACTOR_2 = 0.74
+ROOM_J_OFFSET = 2
+ROOM_K_FACTOR = 0.072
+ROOM_K_FACTOR_2 = 1.18
+ROOM_K_FACTOR_3 = 1.35
+ROOM_K_OFFSET = 2.5
+ROOM_LIGHT_ARGUMENT_1_X = 7
+ROOM_LIGHT_ARGUMENT_1_X_2 = 4.54
+ROOM_LIGHT_ARGUMENT_1_X_3 = 4.48
+ROOM_LIGHT_ARGUMENT_1_Y = 3.42
+ROOM_LIGHT_ARGUMENT_1_Y_2 = 3.4
+ROOM_LIGHT_ARGUMENT_1_Y_3 = 3.6
+ROOM_LIGHT_ARGUMENT_1_Y_4 = 3.9
+ROOM_LIGHT_ARGUMENT_1_Z = 2
+ROOM_LIGHT_ARGUMENT_1_Z_2 = 0.79
+ROOM_LIGHT_ARGUMENT_1_Z_3 = 4.6
+ROOM_LIGHT_ARGUMENT_1_Z_4 = 2.44
+ROOM_LIGHT_ARGUMENT_1_Z_5 = 2.96
+ROOM_LIGHT_ARGUMENT_1_Z_6 = 3.75
+ROOM_LIGHT_ARGUMENT_2_Y = 3.67
+ROOM_LIGHT_ARGUMENT_2_Y_2 = 3.6
+ROOM_LIGHT_ARGUMENT_2_Z = 2
+ROOM_LIGHT_ARGUMENT_2_Z_2 = 1.4
+ROOM_LIGHT_ARGUMENT_2_Z_3 = 0.7
+ROOM_LIGHT_ARGUMENT_2_Z_4 = 0.4
+ROOM_LIGHT_ARGUMENT_3 = 40
+ROOM_LIGHT_ARGUMENT_3_2 = 32
+ROOM_LIGHT_ARGUMENT_3_3 = 6.3
+ROOM_LIGHT_ARGUMENT_3_4 = 260
+ROOM_LIGHT_ARGUMENT_3_5 = 155
+ROOM_LIGHT_ARGUMENT_5 = 1.55
+ROOM_LIGHT_ARGUMENT_5_2 = 3
+ROOM_LIGHT_ARGUMENT_5_3 = 0.072
+ROOM_LIGHT_ARGUMENT_5_4 = 4
+ROOM_LIGHT_ARGUMENT_5_5 = 5
+ROOM_LIGHT_ARGUMENT_7 = 0.29
+ROOM_LIGHT_ARGUMENT_7_2 = 0.05
+ROOM_LIGHT_ARGUMENT_7_3 = 2.7
+ROOM_LIGHT_ARGUMENT_7_4 = 3
+ROOM_MAT_ARGUMENT_2 = 0.5
+ROOM_MAT_ARGUMENT_2_2 = 0.45
+ROOM_MAT_ARGUMENT_2_3 = 0.31
+ROOM_MAT_ARGUMENT_3 = 0.25
+ROOM_MAT_ARGUMENT_3_2 = 0.36
+ROOM_MAT_ARGUMENT_4 = 0.44
+ROOM_MAT_ARGUMENT_4_2 = 0.63
+ROOM_OFFSET = 4.76
+ROOM_OFFSET_2 = 1.86
+ROOM_OFFSET_3 = 3.5
+ROOM_OFFSET_4 = 0.05
+ROOM_OFFSET_5 = 0.755
+ROOM_PLANT_ARGUMENT_1_X = 1.21
+ROOM_PLANT_ARGUMENT_1_X_2 = 3.77
+ROOM_PLANT_ARGUMENT_1_X_3 = 3.76
+ROOM_PLANT_ARGUMENT_1_X_4 = 3.73
+ROOM_PLANT_ARGUMENT_1_X_5 = 3.67
+ROOM_PLANT_ARGUMENT_1_Y = 3.14
+ROOM_PLANT_ARGUMENT_1_Y_2 = 2.42
+ROOM_PLANT_ARGUMENT_1_Y_3 = 2.64
+ROOM_PLANT_ARGUMENT_1_Y_4 = 1.63
+ROOM_PLANT_ARGUMENT_1_Y_5 = 1.64
+ROOM_PLANT_ARGUMENT_1_Z = 0.735
+ROOM_PLANT_ARGUMENT_2 = 0.78
+ROOM_PLANT_ARGUMENT_2_2 = 2.28
+ROOM_PLANT_ARGUMENT_2_3 = 2.1
+ROOM_PLANT_ARGUMENT_2_4 = 1.56
+ROOM_PLANT_ARGUMENT_2_5 = 1.44
+ROOM_RACK_ARGUMENT_1 = 4.05
+ROOM_RANGE_ARGUMENT_1 = 46
+ROOM_RANGE_ARGUMENT_1_2 = 3
+ROOM_RANGE_ARGUMENT_1_3 = 24
+ROOM_RANGE_ARGUMENT_1_4 = 4
+ROOM_RANGE_ARGUMENT_1_5 = 7
+ROOM_RANGE_ARGUMENT_1_6 = 42
+ROOM_RANGE_ARGUMENT_1_7 = 5
+ROOM_RANGE_ARGUMENT_1_8 = 6
+ROOM_RANGE_ARGUMENT_2 = 25
+ROOM_ROD_ARGUMENT_1_Z = 4
+ROOM_ROD_ARGUMENT_2_Z = 3.08
+ROOM_ROD_ARGUMENT_3 = 0.01
+ROOM_UNIFORM_ARGUMENT_1 = 12
+ROOM_UNIFORM_ARGUMENT_1_2 = 5
+ROOM_UNIFORM_ARGUMENT_1_3 = 1.3
+ROOM_UNIFORM_ARGUMENT_2 = 30
+ROOM_UNIFORM_ARGUMENT_2_2 = 3.1
+ROOM_VALUE_X = 1.765
+ROOM_VALUE_X_2 = 0.16
+ROOM_VALUE_X_3 = 2.18
+ROOM_VALUE_X_4 = 0.7
+ROOM_VALUE_Y = 1.765
+ROOM_VALUE_Y_2 = 1.08
+ROOM_VALUE_Y_3 = 2.18
+ROOM_VALUE_Y_4 = 2.6
+ROOM_VALUE_Z = 3.28
+ROOM_W_FACTOR = 0.55
+ROOM_W_FACTOR_2 = 0.6
+ROOM_W_OFFSET = 0.035
+ROOM_W_OFFSET_2 = 0.06
+ROOM_Z_OFFSET = 11
+ROOM_Z_OFFSET_2 = 0.2
+ROOM_Z_OFFSET_3 = 0.25
+ROOM_Z_OFFSET_4 = 9
+ROOM_Z_STEP = 3.5
+ROUND_ARGUMENT_2 = 4
+RUN_PYTHON3 = "python3"
+SAMPLE_CLAMP_INDIRECT = 4
+SEED_ARGUMENT_1 = 57
+SHAPE_BALL = "ball"
+SHAPE_BOX = "box"
+SHAPE_CAN = "can"
+SHAPE_DISK = "DISK"
+SHAPE_RECTANGLE = "RECTANGLE"
+STATION_APPEND_ARGUMENT_1_2 = 0.41
+STATION_APPEND_ARGUMENT_1_2_2 = 0.159
+STATION_APPEND_ARGUMENT_1_2_3 = .1955
+STATION_APPEND_ARGUMENT_1_3 = 0.395
+STATION_APPEND_ARGUMENT_1_3_2 = 0.432
+STATION_APPEND_ARGUMENT_1_3_3 = .135
+STATION_APPEND_ARGUMENT_1_4 = 0.232
+STATION_APPEND_ARGUMENT_1_4_2 = 0.28
+STATION_APPEND_ARGUMENT_1_4_3 = .1135
+STATION_APPEND_ARGUMENT_1_5 = 0.031
+STATION_APPEND_ARGUMENT_1_5_2 = .0095
+STATION_ARGUMENT_1 = 2.23
+STATION_ARGUMENT_2 = .76
+STATION_ARGUMENT_3 = 39
+STATION_BALL_ARGUMENT_1_X = 0.326
+STATION_BALL_ARGUMENT_1_Y = 0.5
+STATION_BALL_ARGUMENT_1_Z = 0.814
+STATION_BALL_ARGUMENT_2_X = 0.04
+STATION_BALL_ARGUMENT_2_Y = 0.065
+STATION_BALL_ARGUMENT_2_Z = 0.026
+STATION_BOX_ARGUMENT_1_X = 0.364
+STATION_BOX_ARGUMENT_1_Y = 0.726
+STATION_BOX_ARGUMENT_1_Y_10 = .05
+STATION_BOX_ARGUMENT_1_Y_11 = 0.029
+STATION_BOX_ARGUMENT_1_Y_12 = .028
+STATION_BOX_ARGUMENT_1_Y_13 = .033
+STATION_BOX_ARGUMENT_1_Y_14 = .034
+STATION_BOX_ARGUMENT_1_Y_15 = .08
+STATION_BOX_ARGUMENT_1_Y_16 = .008
+STATION_BOX_ARGUMENT_1_Y_17 = .01
+STATION_BOX_ARGUMENT_1_Y_2 = 0.727
+STATION_BOX_ARGUMENT_1_Y_3 = 0.703
+STATION_BOX_ARGUMENT_1_Y_4 = 0.505
+STATION_BOX_ARGUMENT_1_Y_5 = 0.028
+STATION_BOX_ARGUMENT_1_Y_6 = .029
+STATION_BOX_ARGUMENT_1_Y_7 = .052
+STATION_BOX_ARGUMENT_1_Y_8 = .078
+STATION_BOX_ARGUMENT_1_Y_9 = .051
+STATION_BOX_ARGUMENT_1_Z = 0.384
+STATION_BOX_ARGUMENT_1_Z_10 = 0.390
+STATION_BOX_ARGUMENT_1_Z_11 = 0.395
+STATION_BOX_ARGUMENT_1_Z_12 = .35
+STATION_BOX_ARGUMENT_1_Z_13 = .204
+STATION_BOX_ARGUMENT_1_Z_14 = .339
+STATION_BOX_ARGUMENT_1_Z_15 = .421
+STATION_BOX_ARGUMENT_1_Z_16 = .246
+STATION_BOX_ARGUMENT_1_Z_17 = 0.144
+STATION_BOX_ARGUMENT_1_Z_18 = .43
+STATION_BOX_ARGUMENT_1_Z_19 = .432
+STATION_BOX_ARGUMENT_1_Z_2 = 0.035
+STATION_BOX_ARGUMENT_1_Z_20 = .431
+STATION_BOX_ARGUMENT_1_Z_21 = .49
+STATION_BOX_ARGUMENT_1_Z_22 = .011
+STATION_BOX_ARGUMENT_1_Z_23 = .01
+STATION_BOX_ARGUMENT_1_Z_24 = .015
+STATION_BOX_ARGUMENT_1_Z_25 = .128
+STATION_BOX_ARGUMENT_1_Z_26 = .135
+STATION_BOX_ARGUMENT_1_Z_27 = .125
+STATION_BOX_ARGUMENT_1_Z_3 = 0.724
+STATION_BOX_ARGUMENT_1_Z_4 = 0.759
+STATION_BOX_ARGUMENT_1_Z_5 = 0.791
+STATION_BOX_ARGUMENT_1_Z_6 = 0.805
+STATION_BOX_ARGUMENT_1_Z_7 = 0.818
+STATION_BOX_ARGUMENT_1_Z_8 = 0.011
+STATION_BOX_ARGUMENT_1_Z_9 = 0.084
+STATION_BOX_ARGUMENT_2_X = 0.056
+STATION_BOX_ARGUMENT_2_X_10 = 0.86
+STATION_BOX_ARGUMENT_2_X_11 = 0.82
+STATION_BOX_ARGUMENT_2_X_12 = .72
+STATION_BOX_ARGUMENT_2_X_13 = .08
+STATION_BOX_ARGUMENT_2_X_14 = .10
+STATION_BOX_ARGUMENT_2_X_15 = .206
+STATION_BOX_ARGUMENT_2_X_16 = .01
+STATION_BOX_ARGUMENT_2_X_17 = 0.022
+STATION_BOX_ARGUMENT_2_X_18 = .353
+STATION_BOX_ARGUMENT_2_X_19 = .318
+STATION_BOX_ARGUMENT_2_X_2 = 0.058
+STATION_BOX_ARGUMENT_2_X_20 = .245
+STATION_BOX_ARGUMENT_2_X_21 = .012
+STATION_BOX_ARGUMENT_2_X_22 = .415
+STATION_BOX_ARGUMENT_2_X_23 = .366
+STATION_BOX_ARGUMENT_2_X_24 = .136
+STATION_BOX_ARGUMENT_2_X_25 = .024
+STATION_BOX_ARGUMENT_2_X_26 = .391
+STATION_BOX_ARGUMENT_2_X_27 = .036
+STATION_BOX_ARGUMENT_2_X_3 = 1.89
+STATION_BOX_ARGUMENT_2_X_4 = 2
+STATION_BOX_ARGUMENT_2_X_5 = 1.01
+STATION_BOX_ARGUMENT_2_X_6 = 0.46
+STATION_BOX_ARGUMENT_2_X_7 = 0.024
+STATION_BOX_ARGUMENT_2_X_8 = 0.275
+STATION_BOX_ARGUMENT_2_X_9 = 0.077
+STATION_BOX_ARGUMENT_2_Y = 0.056
+STATION_BOX_ARGUMENT_2_Y_10 = 0.006
+STATION_BOX_ARGUMENT_2_Y_11 = .04
+STATION_BOX_ARGUMENT_2_Y_12 = .046
+STATION_BOX_ARGUMENT_2_Y_13 = .012
+STATION_BOX_ARGUMENT_2_Y_14 = .005
+STATION_BOX_ARGUMENT_2_Y_15 = .003
+STATION_BOX_ARGUMENT_2_Y_16 = 0.003
+STATION_BOX_ARGUMENT_2_Y_17 = .056
+STATION_BOX_ARGUMENT_2_Y_18 = .006
+STATION_BOX_ARGUMENT_2_Y_19 = .03
+STATION_BOX_ARGUMENT_2_Y_2 = 0.796
+STATION_BOX_ARGUMENT_2_Y_20 = .004
+STATION_BOX_ARGUMENT_2_Y_21 = .268
+STATION_BOX_ARGUMENT_2_Y_22 = .133
+STATION_BOX_ARGUMENT_2_Y_23 = .072
+STATION_BOX_ARGUMENT_2_Y_24 = .022
+STATION_BOX_ARGUMENT_2_Y_25 = .016
+STATION_BOX_ARGUMENT_2_Y_3 = 0.826
+STATION_BOX_ARGUMENT_2_Y_4 = 0.858
+STATION_BOX_ARGUMENT_2_Y_5 = 0.596
+STATION_BOX_ARGUMENT_2_Y_6 = 0.152
+STATION_BOX_ARGUMENT_2_Y_7 = 0.022
+STATION_BOX_ARGUMENT_2_Y_8 = 0.189
+STATION_BOX_ARGUMENT_2_Y_9 = 0.049
+STATION_BOX_ARGUMENT_2_Z = 0.748
+STATION_BOX_ARGUMENT_2_Z_10 = 0.514
+STATION_BOX_ARGUMENT_2_Z_11 = 0.464
+STATION_BOX_ARGUMENT_2_Z_12 = .296
+STATION_BOX_ARGUMENT_2_Z_13 = .36
+STATION_BOX_ARGUMENT_2_Z_14 = .126
+STATION_BOX_ARGUMENT_2_Z_15 = .007
+STATION_BOX_ARGUMENT_2_Z_16 = .035
+STATION_BOX_ARGUMENT_2_Z_17 = 0.005
+STATION_BOX_ARGUMENT_2_Z_18 = .6
+STATION_BOX_ARGUMENT_2_Z_19 = .56
+STATION_BOX_ARGUMENT_2_Z_2 = 0.055
+STATION_BOX_ARGUMENT_2_Z_20 = .323
+STATION_BOX_ARGUMENT_2_Z_21 = .122
+STATION_BOX_ARGUMENT_2_Z_22 = .018
+STATION_BOX_ARGUMENT_2_Z_23 = .006
+STATION_BOX_ARGUMENT_2_Z_24 = .004
+STATION_BOX_ARGUMENT_2_Z_25 = .003
+STATION_BOX_ARGUMENT_2_Z_26 = .264
+STATION_BOX_ARGUMENT_2_Z_27 = .227
+STATION_BOX_ARGUMENT_2_Z_28 = .036
+STATION_BOX_ARGUMENT_2_Z_3 = 0.04
+STATION_BOX_ARGUMENT_2_Z_4 = 0.056
+STATION_BOX_ARGUMENT_2_Z_5 = 0.01
+STATION_BOX_ARGUMENT_2_Z_6 = 0.018
+STATION_BOX_ARGUMENT_2_Z_7 = 0.008
+STATION_BOX_ARGUMENT_2_Z_8 = 0.013
+STATION_BOX_ARGUMENT_2_Z_9 = 0.16
+STATION_BOX_ARGUMENT_4 = 0.009
+STATION_BOX_ARGUMENT_4_10 = .008
+STATION_BOX_ARGUMENT_4_11 = .005
+STATION_BOX_ARGUMENT_4_12 = .012
+STATION_BOX_ARGUMENT_4_13 = .003
+STATION_BOX_ARGUMENT_4_14 = .013
+STATION_BOX_ARGUMENT_4_15 = .004
+STATION_BOX_ARGUMENT_4_16 = .002
+STATION_BOX_ARGUMENT_4_17 = .009
+STATION_BOX_ARGUMENT_4_2 = 0.007
+STATION_BOX_ARGUMENT_4_3 = 0.012
+STATION_BOX_ARGUMENT_4_4 = 0.005
+STATION_BOX_ARGUMENT_4_5 = 0.008
+STATION_BOX_ARGUMENT_4_6 = 0.002
+STATION_BOX_ARGUMENT_4_7 = 0.018
+STATION_BOX_ARGUMENT_4_8 = 0.003
+STATION_BOX_ARGUMENT_4_9 = .018
+STATION_CAN_ARGUMENT_1_Y = 0.493
+STATION_CAN_ARGUMENT_1_Y_2 = 0.584
+STATION_CAN_ARGUMENT_1_Y_3 = 0.618
+STATION_CAN_ARGUMENT_1_Z = 0.852
+STATION_CAN_ARGUMENT_1_Z_2 = 0.916
+STATION_CAN_ARGUMENT_1_Z_3 = 0.793
+STATION_CAN_ARGUMENT_1_Z_4 = 1.308
+STATION_CAN_ARGUMENT_1_Z_5 = 1.255
+STATION_CAN_ARGUMENT_2 = 0.061
+STATION_CAN_ARGUMENT_2_2 = 0.052
+STATION_CAN_ARGUMENT_2_3 = 0.092
+STATION_CAN_ARGUMENT_2_4 = 0.083
+STATION_CAN_ARGUMENT_2_5 = 0.075
+STATION_CAN_ARGUMENT_3 = 0.127
+STATION_CAN_ARGUMENT_3_2 = 0.002
+STATION_CAN_ARGUMENT_3_3 = 0.018
+STATION_CAN_ARGUMENT_3_4 = 0.10
+STATION_CAN_ARGUMENT_3_5 = 0.01
+STATION_CAN_ARGUMENT_5 = 0.009
+STATION_CAN_ARGUMENT_5_2 = 0.005
+STATION_CAN_ARGUMENT_5_3 = 0.014
+STATION_FACTOR = 0.029
+STATION_FACTOR_2 = .027
+STATION_F_FACTOR = 0.888
+STATION_F_FACTOR_2 = .22
+STATION_I_OFFSET = 7
+STATION_I_OFFSET_2 = 6
+STATION_J_FACTOR = 0.027
+STATION_J_FACTOR_2 = .025
+STATION_LIGHT_ARGUMENT_3 = 3.3
+STATION_LIGHT_ARGUMENT_5 = 0.065
+STATION_MAT_ARGUMENT_2 = .34
+STATION_MAT_ARGUMENT_3 = .4
+STATION_MAT_ARGUMENT_4 = 1.6
+STATION_OBJ_ARGUMENT_2_Y = 0.913
+STATION_OBJ_ARGUMENT_2_Y_2 = 0.87
+STATION_OBJ_ARGUMENT_2_Y_3 = .86
+STATION_OBJ_ARGUMENT_2_Y_4 = .125
+STATION_OBJ_ARGUMENT_2_Z = 0.79
+STATION_OBJ_ARGUMENT_2_Z_2 = .806
+STATION_OBJ_ARGUMENT_2_Z_3 = .008
+STATION_OBJ_ARGUMENT_4_X = .26
+STATION_OFFSET = 0.56
+STATION_OFFSET_2 = .104
+STATION_OFFSET_3 = .085
+STATION_PI_DIVISOR = 4
+STATION_PLANT_ARGUMENT_1_Y = 0.953
+STATION_PLANT_ARGUMENT_1_Z = 0.786
+STATION_PLANT_ARGUMENT_2 = 0.30
+STATION_RANGE_ARGUMENT_1 = 5
+STATION_RANGE_ARGUMENT_1_2 = 15
+STATION_RANGE_ARGUMENT_1_3 = 13
+STATION_RESULT_Z = 1.732
+STATION_ROD_ARGUMENT_1_Y = 1.027
+STATION_ROD_ARGUMENT_1_Y_2 = 0.584
+STATION_ROD_ARGUMENT_1_Y_3 = 0.613
+STATION_ROD_ARGUMENT_1_Z = .79
+STATION_ROD_ARGUMENT_1_Z_2 = 1.2
+STATION_ROD_ARGUMENT_1_Z_3 = 0.804
+STATION_ROD_ARGUMENT_1_Z_4 = 1.27
+STATION_ROD_ARGUMENT_2_Y = 1.027
+STATION_ROD_ARGUMENT_2_Y_2 = .985
+STATION_ROD_ARGUMENT_2_Y_3 = 0.613
+STATION_ROD_ARGUMENT_2_Y_4 = 0.618
+STATION_ROD_ARGUMENT_2_Z = 1.2
+STATION_ROD_ARGUMENT_2_Z_2 = 1.27
+STATION_ROD_ARGUMENT_2_Z_3 = 1.34
+STATION_ROD_ARGUMENT_3 = .022
+STATION_ROD_ARGUMENT_3_2 = 0.014
+STATION_ROD_ARGUMENT_3_3 = 0.017
+STATION_SIGN_FACTOR = 0.495
+STATION_SIGN_FACTOR_2 = 3
+STATION_SIGN_FACTOR_3 = 1.132
+STATION_SIGN_FACTOR_4 = 6
+STATION_SIGN_FACTOR_5 = .826
+STATION_SIGN_FACTOR_6 = .414
+STATION_SIGN_FACTOR_7 = 16
+STATION_SLOT_FACTOR = .02
+STATION_U_FACTOR = 0.667
+STATION_U_FACTOR_10 = 0.59
+STATION_U_FACTOR_2 = 0.861
+STATION_U_FACTOR_3 = 0.80
+STATION_U_FACTOR_4 = 0.8
+STATION_U_FACTOR_5 = 0.819
+STATION_U_FACTOR_6 = 0.609
+STATION_U_FACTOR_7 = 0.598
+STATION_U_FACTOR_8 = 0.2
+STATION_U_FACTOR_9 = 0.591
+STATION_VALUE_X = 1.095
+STATION_VALUE_Y = 0.36
+STATION_VECTOR_ARGUMENT_1_Y = 0.618
+STATION_VECTOR_ARGUMENT_1_Z = 1.22
+STATION_VECTOR_ARGUMENT_1_Z_2 = 0.3
+TARGET_Y = 1.9
+TARGET_Y_2 = 0.06
+TARGET_Z = 1.13
+TARGET_Z_2 = 0.89
+TEXT_263645 = "263645"
+TEXT_29222C = "29222c"
+TEXT_2B5436 = "2b5436"
+TEXT_3E6424 = "3e6424"
+TEXT_426065 = "426065"
+TEXT_42683B = "42683b"
+TEXT_526683 = "526683"
+TEXT_5A853B = "5a853b"
+TEXT_647387 = "647387"
+TEXT_739E4B = "739e4b"
+TEXT_80583F = "80583f"
+TEXT_827781 = "827781"
+TEXT_8793AD = "8793ad"
+TEXT_8A98AA = "8a98aa"
+TEXT_90634B = "90634b"
+TEXT_926750 = "926750"
+TEXT_93A4B8 = "93a4b8"
+TEXT_986848 = "986848"
+TEXT_A16E4D = "a16e4d"
+TEXT_A47651 = "a47651"
+TEXT_AEBDCF = "aebdcf"
+TEXT_AREA = "AREA"
+TEXT_B39D8E = "b39d8e"
+TEXT_B7A8A4 = "b7a8a4"
+TEXT_CD7345 = "cd7345"
+TEXT_E0CABB = "e0cabb"
+TEXT_E6BC98 = "e6bc98"
+TEXT_EAE8D7 = "eae8d7"
+TEXT_EEDCB3 = "eedcb3"
+TO_TRACK_QUAT_Y = "Y"
+TO_TRACK_QUAT_Z = "Z"
+TO_TRACK_QUAT_Z_2 = "-Z"
+TYPE_MESH = "MESH"
+VALUE_W = 1.97
+VALUE_W_X = 2.23
+VALUE_W_Y = 0.76
+VALUE_W_Z = 39
+VALUE_X = 1.97
+VALUE_X_X = 1.72
+VALUE_X_Y = 1.80
+VALUE_X_Z = 34
+VALUE_Y = 0.04
+VALUE_Y_2 = 1.23
+VALUE_Y_3 = 1.32
+VALUE_Y_X = 1.72
+VALUE_Y_Y = 1.80
+VALUE_Y_Z = 34
+VALUE_Z = 1.8
+VALUE_Z_2 = 1.23
+VALUE_Z_3 = 0.79
+VALUE_Z_X = 2.23
+VALUE_Z_Y = 0.76
+VALUE_Z_Z = 39
+VIEW_HUDDLE = "huddle"
+VIEW_MASK = "mask"
+VIEW_SHOULDER = "shoulder"
+VIEW_TRANSFORM_AG_X = "AgX"
+VIEW_TRANSFORM_STANDARD = "Standard"
+WITH_NAME_DENOISE_PY = "denoise.py"
+X_FACTOR = 1600
+
+
+random.seed(SEED_ARGUMENT_1)
+blender_data = bpy.data
 bpy.ops.wm.read_factory_settings(use_empty=True)
 sc = bpy.context.scene
-sc.render.engine = "CYCLES"
-sc.cycles.samples = int(os.getenv("SPP", "4"))
-sc.cycles.max_bounces = 4
-sc.cycles.diffuse_bounces = 2
-sc.cycles.glossy_bounces = 2
-sc.cycles.sample_clamp_indirect = 4
+sc.render.engine = ENGINE_CYCLES
+sc.cycles.samples = int(os.getenv(GETENV_SPP, GETENV_4))
+sc.cycles.max_bounces = MAX_BOUNCES
+sc.cycles.diffuse_bounces = DIFFUSE_BOUNCES
+sc.cycles.glossy_bounces = GLOSSY_BOUNCES
+sc.cycles.sample_clamp_indirect = SAMPLE_CLAMP_INDIRECT
 sc.cycles.use_denoising = False
-sc.render.resolution_x = int(os.getenv("WIDTH", "840"))
-sc.render.resolution_y = sc.render.resolution_x // 2
-sc.render.resolution_percentage = 100
-sc.render.image_settings.file_format = "PNG"
-sc.render.image_settings.color_mode = "RGB"
-sc.view_settings.view_transform = "AgX"
+sc.render.resolution_x = int(os.getenv(GETENV_WIDTH, GETENV_840))
+sc.render.resolution_y = sc.render.resolution_x // RESOLUTION_X_DIVISOR
+sc.render.resolution_percentage = RESOLUTION_PERCENTAGE
+sc.render.image_settings.file_format = FILE_FORMAT_PNG
+sc.render.image_settings.color_mode = COLOR_MODE_RGB
+sc.view_settings.view_transform = VIEW_TRANSFORM_AG_X
 sc.view_settings.look = "AgX - Medium High Contrast"
-sc.world = D.worlds.new("Sky")
+sc.world = blender_data.worlds.new(NEW_SKY)
 sc.world.use_nodes = True
-sc.world.node_tree.nodes["Background"].inputs[0].default_value = (0.48, 0.62, 1, 1)
-sc.world.node_tree.nodes["Background"].inputs[1].default_value = 0.95
-dst = Path(os.environ.get("DEST", "work/render")).absolute()
+sc.world.node_tree.nodes[NODES_BACKGROUND].inputs[0].default_value = (DEFAULT_VALUE_X, DEFAULT_VALUE_Y, 1, 1)
+sc.world.node_tree.nodes[NODES_BACKGROUND].inputs[1].default_value = DEFAULT_VALUE
+dst = Path(os.environ.get(GET_DEST, GET_WORK_RENDER)).absolute()
 dst.mkdir(exist_ok=True, parents=True)
 
 
-def color(h):
-    return tuple((int(h[i : i + 2], 16) / 255) ** 2.2 for i in (0, 2, 4)) + (1,)
+def color(hex_color):
+    return tuple((int(hex_color[offset : offset + COLOR_I_OFFSET], COLOR_INT_ARGUMENT_2) / COLOR_INT_DIVISOR) ** COLOR_EXPONENT for offset in (0, COLOR_VALUE_Y, COLOR_VALUE_Z)) + (1,)
 
 
-def mat(h, rough=0.39, metal=0, emit=0, grain=None):
-    m = D.materials.new(h)
-    m.use_nodes = True
-    nodes = m.node_tree.nodes
-    L = m.node_tree.links
-    p = nodes["Principled BSDF"]
-    p.inputs["Base Color"].default_value = color(h)
-    p.inputs["Roughness"].default_value = rough
-    p.inputs["Metallic"].default_value = metal
+def mat(hex_color, rough=MAT_DEFAULT, metal=0, emit=0, grain=None):
+    material = blender_data.materials.new(hex_color)
+    material.use_nodes = True
+    nodes = material.node_tree.nodes
+    node_links = material.node_tree.links
+    shader = nodes["Principled BSDF"]
+    shader.inputs["Base Color"].default_value = color(hex_color)
+    shader.inputs[INPUTS_ROUGHNESS].default_value = rough
+    shader.inputs[INPUTS_METALLIC].default_value = metal
     if emit:
-        p.inputs["Emission Color"].default_value = color(h)
-        p.inputs["Emission Strength"].default_value = emit
+        shader.inputs["Emission Color"].default_value = color(hex_color)
+        shader.inputs["Emission Strength"].default_value = emit
     if grain:
-        tx = nodes.new("ShaderNodeTexCoord")
-        mult = nodes.new("ShaderNodeVectorMath")
-        mult.operation = "MULTIPLY"
+        tx = nodes.new(NEW_SHADER_NODE_TEX_COORD)
+        mult = nodes.new(NEW_SHADER_NODE_VECTOR_MATH)
+        mult.operation = OPERATION_MULTIPLY
         mult.inputs[1].default_value = grain
-        L.new(tx.outputs["Object"], mult.inputs[0])
-        tex = nodes.new("ShaderNodeTexNoise")
-        tex.inputs["Scale"].default_value = 2.3
-        tex.inputs["Detail"].default_value = 4
-        L.new(mult.outputs[0], tex.inputs[0])
-        ramp = nodes.new("ShaderNodeValToRGB")
-        for e, f, pos in zip(ramp.color_ramp.elements, [0.2, 1.25], [0.26, 0.78]):
-            e.position = pos
-            e.color = tuple(v * f for v in color(h)[:3]) + (1,)
-        L.new(tex.outputs[0], ramp.inputs[0])
-        L.new(ramp.outputs[0], p.inputs["Base Color"])
-        bump = nodes.new("ShaderNodeBump")
-        bump.inputs["Strength"].default_value = 0.14
-        bump.inputs["Distance"].default_value = 0.0018
-        L.new(tex.outputs[0], bump.inputs["Height"])
-        L.new(bump.outputs[0], p.inputs["Normal"])
-    return m
+        node_links.new(tx.outputs[OUTPUTS_OBJECT], mult.inputs[0])
+        tex = nodes.new(NEW_SHADER_NODE_TEX_NOISE)
+        tex.inputs[INPUTS_SCALE].default_value = MAT_DEFAULT_VALUE
+        tex.inputs[INPUTS_DETAIL].default_value = MAT_DEFAULT_VALUE_2
+        node_links.new(mult.outputs[0], tex.inputs[0])
+        ramp = nodes.new(NEW_SHADER_NODE_VAL_TO_RGB)
+        for ramp_element, brightness, pos in zip(ramp.color_ramp.elements, [MAT_ZIP_ARGUMENT_2_X, MAT_ZIP_ARGUMENT_2_Y], [MAT_ZIP_ARGUMENT_3_X, MAT_ZIP_ARGUMENT_3_Y]):
+            ramp_element.position = pos
+            ramp_element.color = tuple(channel * brightness for channel in color(hex_color)[:MAT_COLOR_BOUND]) + (1,)
+        node_links.new(tex.outputs[0], ramp.inputs[0])
+        node_links.new(ramp.outputs[0], shader.inputs["Base Color"])
+        bump = nodes.new(NEW_SHADER_NODE_BUMP)
+        bump.inputs[INPUTS_STRENGTH].default_value = MAT_DEFAULT_VALUE_3
+        bump.inputs[INPUTS_DISTANCE].default_value = MAT_DEFAULT_VALUE_4
+        node_links.new(tex.outputs[0], bump.inputs[INPUTS_HEIGHT])
+        node_links.new(bump.outputs[0], shader.inputs[INPUTS_NORMAL])
+    return material
 
 
-steel = mat("41434a", 0.27, 0.83)
-black = mat("1a1c24", 0.38, 0.23)
-chrome = mat("9da8bc", 0.22, 0.8)
-ink = mat("0b1019", 0.21, 0.46)
-ivory = mat("e4ddd4", 0.3)
-pearl = mat("f3f2ff", 0.2, 0.22)
-leather = mat("262a36", 0.6, grain=(46, 46, 46))
-ash = mat("ae7348", 0.39, grain=(1, 21, 10))
-oak = mat("dd9d62", 0.34, grain=(1, 33, 10))
-walnut = mat("885131", 0.4, grain=(21, 17, 1))
-wall = mat("444047", 0.88, grain=(0.5, 0.5, 0.5))
-cream = mat("e6e0d6", 0.8)
-glow = mat("ffd693", 0.3, 0, 5)
-strip = mat("ffb366", 0.4, 0, 5)
-neon = mat("f5edff", 0.4, 0, 3)
-leaves = [mat(c, 0.39) for c in ("42683b", "739e4b", "2b5436", "5a853b", "3e6424")]
+steel = mat(MAT_41434A, MAT_ARGUMENT_2, MAT_ARGUMENT_3)
+black = mat(MAT_1A1C24, MAT_ARGUMENT_2_2, MAT_ARGUMENT_3_2)
+chrome = mat(MAT_9DA8BC, MAT_ARGUMENT_2_3, MAT_ARGUMENT_3_3)
+ink = mat(MAT_0B1019, MAT_ARGUMENT_2_4, MAT_ARGUMENT_3_4)
+ivory = mat(MAT_E4DDD4, MAT_ARGUMENT_2_5)
+pearl = mat(MAT_F3F2FF, MAT_ARGUMENT_2_6, MAT_ARGUMENT_3_5)
+leather = mat(MAT_262A36, MAT_ARGUMENT_2_7, grain=(GRAIN_X, GRAIN_Y, GRAIN_Z))
+ash = mat(MAT_AE7348, MAT_ARGUMENT_2_8, grain=(1, GRAIN_Y_2, GRAIN_Z_2))
+oak = mat(MAT_DD9D62, MAT_ARGUMENT_2_9, grain=(1, GRAIN_Y_3, GRAIN_Z_2))
+walnut = mat(MAT_885131, MAT_ARGUMENT_2_10, grain=(GRAIN_X_2, GRAIN_Y_4, 1))
+wall = mat(MAT_444047, MAT_ARGUMENT_2_11, grain=(GRAIN_X_3, GRAIN_Y_5, GRAIN_Z_3))
+cream = mat(MAT_E6E0D6, MAT_ARGUMENT_2_12)
+glow = mat(MAT_FFD693, MAT_ARGUMENT_2_5, 0, MAT_ARGUMENT_4)
+strip = mat(MAT_FFB366, MAT_ARGUMENT_2_10, 0, MAT_ARGUMENT_4)
+neon = mat(MAT_F5EDFF, MAT_ARGUMENT_2_10, 0, MAT_ARGUMENT_4_2)
+leaves = [mat(leaf_color, MAT_ARGUMENT_2_8) for leaf_color in (TEXT_42683B, TEXT_739E4B, TEXT_2B5436, TEXT_5A853B, TEXT_3E6424)]
 books = [
-    mat(c, 0.64)
-    for c in ("eedcb3", "cd7345", "263645", "29222c", "b39d8e", "eae8d7", "426065")
+    mat(swatch_color, MAT_ARGUMENT_2_13)
+    for swatch_color in (TEXT_EEDCB3, TEXT_CD7345, TEXT_263645, TEXT_29222C, TEXT_B39D8E, TEXT_EAE8D7, TEXT_426065)
 ]
 cache = {}
 
@@ -100,15 +942,15 @@ def mesh(shape):
     if shape in cache:
         return cache[shape]
     bm = bmesh.new()
-    if shape == "box":
+    if shape == SHAPE_BOX:
         bmesh.ops.create_cube(bm, size=1)
-    if shape == "ball":
-        bmesh.ops.create_uvsphere(bm, u_segments=20, v_segments=14, radius=1)
-    if shape == "can":
+    if shape == SHAPE_BALL:
+        bmesh.ops.create_uvsphere(bm, u_segments=MESH_U_SEGMENTS, v_segments=MESH_V_SEGMENTS, radius=1)
+    if shape == SHAPE_CAN:
         bmesh.ops.create_cone(
-            bm, cap_ends=True, segments=32, radius1=1, radius2=1, depth=1
+            bm, cap_ends=True, segments=MESH_SEGMENTS, radius1=1, radius2=1, depth=1
         )
-    data = D.meshes.new(shape)
+    data = blender_data.meshes.new(shape)
     bm.to_mesh(data)
     bm.free()
     cache[shape] = data
@@ -116,430 +958,417 @@ def mesh(shape):
 
 
 def obj(data, pos, parent=None, rot=(0, 0, 0)):
-    o = D.objects.new("Part", data)
-    sc.collection.objects.link(o)
-    o.parent = parent
-    o.location = pos
-    o.rotation_euler = rot
-    return o
+    created = blender_data.objects.new(NEW_PART, data)
+    sc.collection.objects.link(created)
+    created.parent = parent
+    created.location = pos
+    created.rotation_euler = rot
+    return created
 
 
-def geom(data, p, scale, m, b=0, parent=None, rot=(0, 0, 0)):
-    d = data.copy()
-    for v in d.vertices:
-        v.co = Vector(tuple(x * y for x, y in zip(v.co, scale)))
-    for face in d.polygons:
-        face.use_smooth = bool(b) or data.name == "ball"
-    d.materials.append(m)
-    o = obj(d, p, parent, rot)
-    if b:
-        bevel = o.modifiers.new("Round", "BEVEL")
-        bevel.width = b
-        bevel.segments = 3 if b < 0.04 else 8
+def geom(data, position, scale, material, bevel_width=0, parent=None, rot=(0, 0, 0)):
+    mesh_copy = data.copy()
+    for vertex in mesh_copy.vertices:
+        vertex.co = Vector(tuple(coordinate * factor for coordinate, factor in zip(vertex.co, scale)))
+    for face in mesh_copy.polygons:
+        face.use_smooth = bool(bevel_width) or data.name == NAME_BALL
+    mesh_copy.materials.append(material)
+    created = obj(mesh_copy, position, parent, rot)
+    if bevel_width:
+        bevel = created.modifiers.new(NEW_ROUND, NEW_BEVEL)
+        bevel.width = bevel_width
+        bevel.segments = GEOM_SEGMENTS if bevel_width < GEOM_B_LIMIT else GEOM_SEGMENTS_2
         bevel.harden_normals = True
-        o.modifiers.new("Normals", "WEIGHTED_NORMAL")
-    return o
+        created.modifiers.new(NEW_NORMALS, NEW_WEIGHTED_NORMAL)
+    return created
 
 
-def box(p, d, m, b=0, parent=None, rot=(0, 0, 0)):
-    return geom(mesh("box"), p, d, m, b, parent, rot)
+def box(position, dimensions, material, bevel_width=0, parent=None, rot=(0, 0, 0)):
+    return geom(mesh(MESH_BOX), position, dimensions, material, bevel_width, parent, rot)
 
 
-def ball(p, d, m, parent=None):
-    return geom(mesh("ball"), p, d, m, 0, parent)
+def ball(position, dimensions, material, parent=None):
+    return geom(mesh(MESH_BALL), position, dimensions, material, 0, parent)
 
 
-def can(p, r, h, m, b=0, parent=None, rot=(0, 0, 0)):
-    return geom(mesh("can"), p, (r, r, h), m, b, parent, rot)
+def can(position, radius, height, material, bevel_width=0, parent=None, rot=(0, 0, 0)):
+    return geom(mesh(MESH_CAN), position, (radius, radius, height), material, bevel_width, parent, rot)
 
 
-def rod(a, b, r, m, parent=None):
-    a, b = Vector(a), Vector(b)
-    d = b - a
-    o = can((a + b) / 2, r, d.length, m, 0, parent)
-    o.rotation_euler = d.to_track_quat("Z", "Y").to_euler()
-    return o
+def rod(start, end, radius, material, parent=None):
+    start, end = Vector(start), Vector(end)
+    span = end - start
+    created = can((start + end) / ROD_DIVISOR, radius, span.length, material, 0, parent)
+    created.rotation_euler = span.to_track_quat(TO_TRACK_QUAT_Z, TO_TRACK_QUAT_Y).to_euler()
+    return created
 
 
-def light(p, t, power, col, size, mode="AREA", size2=None):
-    d = D.lights.new("Lamp", mode)
-    d.color = color(col)[:3]
-    d.energy = power
-    if mode == "AREA":
-        d.shape = "DISK" if not size2 else "RECTANGLE"
-        d.size = size
+def light(position, target, power, col, size, mode=TEXT_AREA, size2=None):
+    lamp = blender_data.lights.new(NEW_LAMP, mode)
+    lamp.color = color(col)[:LIGHT_COLOR_BOUND]
+    lamp.energy = power
+    if mode == MODE_AREA:
+        lamp.shape = SHAPE_DISK if not size2 else SHAPE_RECTANGLE
+        lamp.size = size
         if size2:
-            d.size_y = size2
-    elif mode == "SUN":
-        d.angle = size
+            lamp.size_y = size2
+    elif mode == MODE_SUN:
+        lamp.angle = size
     else:
-        d.shadow_soft_size = size
-    return obj(d, p, None, (Vector(t) - Vector(p)).to_track_quat("-Z", "Y").to_euler())
+        lamp.shadow_soft_size = size
+    return obj(lamp, position, None, (Vector(target) - Vector(position)).to_track_quat(TO_TRACK_QUAT_Z_2, TO_TRACK_QUAT_Y).to_euler())
 
 
 
 
-def plant(p, s, parent=None, pot=cream):
-    x, y, z = p
-    group = obj(None, p, parent)
-    can((0, 0, s * 0.125), s * 0.143, s * 0.25, pot, s * 0.018, group)
-    can((0, 0, s * 0.25), s * 0.128, s * 0.012, black, 0, group)
-    for j in range(19):
-        a = j * 2.4
-        r = s * random.uniform(0.07, 0.22)
-        h = s * random.uniform(0.31, 0.83)
-        tip = Vector((r * cos(a), r * sin(a), h))
-        start = Vector((0, 0, s * 0.2))
-        rod(start, tip, s * 0.0045, leaves[2], group)
-        u = Vector((cos(a), sin(a), 0))
-        v = Vector((-sin(a), cos(a), 0))
+def plant(position, size, parent=None, pot=cream):
+    position_x, position_y, position_z = position
+    group = obj(None, position, parent)
+    can((0, 0, size * PLANT_S_FACTOR), size * PLANT_S_FACTOR_2, size * PLANT_S_FACTOR_3, pot, size * PLANT_S_FACTOR_4, group)
+    can((0, 0, size * PLANT_S_FACTOR_3), size * PLANT_S_FACTOR_5, size * PLANT_S_FACTOR_6, black, 0, group)
+    for stem_index in range(PLANT_RANGE_ARGUMENT_1):
+        angle = stem_index * PLANT_J_FACTOR
+        reach = size * random.uniform(PLANT_UNIFORM_ARGUMENT_1, PLANT_UNIFORM_ARGUMENT_2)
+        rise = size * random.uniform(PLANT_UNIFORM_ARGUMENT_1_2, PLANT_UNIFORM_ARGUMENT_2_2)
+        tip = Vector((reach * cos(angle), reach * sin(angle), rise))
+        start = Vector((0, 0, size * PLANT_S_FACTOR_7))
+        rod(start, tip, size * PLANT_S_FACTOR_8, leaves[PLANT_LEAVES_INDEX], group)
+        outward = Vector((cos(angle), sin(angle), 0))
+        sideways = Vector((-sin(angle), cos(angle), 0))
         verts = []
         faces = []
-        w = s * random.uniform(0.045, 0.092)
-        for i in range(8):
-            k = i / 7
-            mid = tip + u * k * 0.19 * s + Vector((0, 0, s * (k * 0.21 - k * k * 0.26)))
-            for f in [-1, 0, 1]:
+        leaf_width = size * random.uniform(PLANT_UNIFORM_ARGUMENT_1_3, PLANT_UNIFORM_ARGUMENT_2_3)
+        for segment_index in range(PLANT_RANGE_ARGUMENT_1_2):
+            progress = segment_index / PLANT_I_DIVISOR
+            mid = tip + outward * progress * PLANT_FACTOR * size + Vector((0, 0, size * (progress * PLANT_K_FACTOR - progress * progress * PLANT_FACTOR_2)))
+            for side in [-1, 0, 1]:
                 verts.append(
                     tuple(
                         mid
-                        + v * (math.sin(pi * k) * w * f)
-                        + Vector((0, 0, abs(f) * s * 0.023))
+                        + sideways * (math.sin(pi * progress) * leaf_width * side)
+                        + Vector((0, 0, abs(side) * size * PLANT_FACTOR_3))
                     )
                 )
-            if i:
-                for t in [0, 1]:
-                    q = 3 * i + t
-                    faces.append((q - 3, q - 2, q + 1, q))
-        d = D.meshes.new("Leaf")
-        d.from_pydata(verts, [], faces)
-        d.materials.append(random.choice(leaves))
-        for poly in d.polygons:
+            if segment_index:
+                for edge in [0, 1]:
+                    vertex_index = PLANT_I_FACTOR * segment_index + edge
+                    faces.append((vertex_index - PLANT_Q_OFFSET, vertex_index - PLANT_Q_OFFSET_2, vertex_index + 1, vertex_index))
+        leaf_mesh = blender_data.meshes.new(NEW_LEAF)
+        leaf_mesh.from_pydata(verts, [], faces)
+        leaf_mesh.materials.append(random.choice(leaves))
+        for poly in leaf_mesh.polygons:
             poly.use_smooth = True
-        obj(d, (0, 0, 0), group)
+        obj(leaf_mesh, (0, 0, 0), group)
 
 
-def rack(x):
-    y = 3.28
-    box((x, 3.5, 1.57), (1.54, 0.16, 3.14), walnut)
-    for X in (x - 0.75, x + 0.75):
-        box((X, y, 1.57), (0.042, 0.49, 3.14), black)
-    for j in range(6):
-        z = 0.55 * j + 0.58
-        box((x, y, z), (1.53, 0.46, 0.045), ash, 0.006)
-        box((x, y - 0.18, z - 0.03), (1.4, 0.014, 0.012), strip)
-        if j <= 4:
+def rack(center_x):
+    depth_y = RACK_Y
+    box((center_x, RACK_BOX_ARGUMENT_1_Y, RACK_BOX_ARGUMENT_1_Z), (RACK_BOX_ARGUMENT_2_X, RACK_BOX_ARGUMENT_2_Y, RACK_BOX_ARGUMENT_2_Z), walnut)
+    for post_x in (center_x - RACK_X_OFFSET, center_x + RACK_X_OFFSET):
+        box((post_x, depth_y, RACK_BOX_ARGUMENT_1_Z), (RACK_BOX_ARGUMENT_2_X_2, RACK_BOX_ARGUMENT_2_Y_2, RACK_BOX_ARGUMENT_2_Z), black)
+    for shelf_index in range(RACK_RANGE_ARGUMENT_1):
+        shelf_height = RACK_J_FACTOR * shelf_index + RACK_OFFSET
+        box((center_x, depth_y, shelf_height), (RACK_BOX_ARGUMENT_2_X_3, RACK_BOX_ARGUMENT_2_Y_3, RACK_BOX_ARGUMENT_2_Z_2), ash, RACK_BOX_ARGUMENT_4)
+        box((center_x, depth_y - RACK_Y_OFFSET, shelf_height - RACK_Z_OFFSET), (RACK_BOX_ARGUMENT_2_X_4, RACK_BOX_ARGUMENT_2_Y_4, RACK_BOX_ARGUMENT_2_Z_3), strip)
+        if shelf_index <= RACK_J_LIMIT:
             light(
-                (x, y - 0.075, z + 0.48), (x, 3.6, z), 9, "ffb469", 1.15, "AREA", 0.065
+                (center_x, depth_y - RACK_Y_OFFSET_2, shelf_height + RACK_Z_OFFSET_2), (center_x, RACK_LIGHT_ARGUMENT_2_Y, shelf_height), RACK_LIGHT_ARGUMENT_3, LIGHT_FFB469, RACK_LIGHT_ARGUMENT_5, LIGHT_AREA, RACK_LIGHT_ARGUMENT_7
             )
-            for i in range(10):
-                h = random.uniform(0.21, 0.38)
+            for book_index in range(RACK_RANGE_ARGUMENT_1_2):
+                book_height = random.uniform(RACK_UNIFORM_ARGUMENT_1, RACK_UNIFORM_ARGUMENT_2)
                 box(
-                    (x + (-1) ** j * (0.22 + i * 0.048), y, z + 0.024 + h / 2),
-                    (0.044, 0.24, h),
+                    (center_x + (-1) ** shelf_index * (RACK_OFFSET_2 + book_index * RACK_I_FACTOR), depth_y, shelf_height + RACK_Z_OFFSET_3 + book_height / RACK_H_DIVISOR),
+                    (RACK_BOX_ARGUMENT_2_X_5, RACK_BOX_ARGUMENT_2_Y_5, book_height),
                     random.choice(books),
-                    0.004,
+                    RACK_BOX_ARGUMENT_4_2,
                 )
-            if j % 2:
-                plant((x + 0.36, y, z + 0.025), 0.47)
+            if shelf_index % RACK_J_CYCLE:
+                plant((center_x + RACK_X_OFFSET_2, depth_y, shelf_height + RACK_Z_OFFSET_4), RACK_PLANT_ARGUMENT_2)
             else:
-                for k in range(4):
+                for unit_index in range(RACK_RANGE_ARGUMENT_1_3):
                     box(
-                        (x - 0.33, y, z + 0.05 + 0.05 * k),
-                        (0.40, 0.247, 0.047),
+                        (center_x - RACK_X_OFFSET_3, depth_y, shelf_height + RACK_Z_OFFSET_5 + RACK_K_FACTOR * unit_index),
+                        (RACK_BOX_ARGUMENT_2_X_6, RACK_BOX_ARGUMENT_2_Y_6, RACK_BOX_ARGUMENT_2_Z_4),
                         random.choice(books),
-                        0.006,
+                        RACK_BOX_ARGUMENT_4,
                         None,
-                        (0, 0, k * 0.05),
+                        (0, 0, unit_index * RACK_K_FACTOR),
                     )
-                ball((x - 0.33, y, z + 0.31), (0.09, 0.09, 0.09), chrome)
-    box((x, 3.18, 0.28), (1.46, 0.35, 0.56), ash, 0.018)
+                ball((center_x - RACK_X_OFFSET_3, depth_y, shelf_height + RACK_Z_OFFSET_6), (RACK_BALL_ARGUMENT_2_X, RACK_BALL_ARGUMENT_2_Y, RACK_BALL_ARGUMENT_2_Z), chrome)
+    box((center_x, RACK_BOX_ARGUMENT_1_Y_2, RACK_BOX_ARGUMENT_1_Z_2), (RACK_BOX_ARGUMENT_2_X_7, RACK_BOX_ARGUMENT_2_Y_7, RACK_BOX_ARGUMENT_2_Z_5), ash, RACK_BOX_ARGUMENT_4_3)
 
 
 def room():
-    # Smoked oak flooring and rear acoustic wall
     floor = [
-        mat(h, 0.5, grain=(26, 0.8, 1))
-        for h in ("80583f", "a47651", "a16e4d", "986848", "90634b", "926750")
+        mat(plank_color, ROOM_MAT_ARGUMENT_2, grain=(ROOM_GRAIN_X, ROOM_GRAIN_Y, 1))
+        for plank_color in (TEXT_80583F, TEXT_A47651, TEXT_A16E4D, TEXT_986848, TEXT_90634B, TEXT_926750)
     ]
-    box((0, 0, -0.09), (11, 14, 0.16), black)
-    for i in range(46):
-        for j in range(3):
+    box((0, 0, -ROOM_BOX_ARGUMENT_1_Z), (ROOM_BOX_ARGUMENT_2_X, ROOM_BOX_ARGUMENT_2_Y, ROOM_BOX_ARGUMENT_2_Z), black)
+    for step_index in range(ROOM_RANGE_ARGUMENT_1):
+        for row_index in range(ROOM_RANGE_ARGUMENT_1_2):
             box(
-                ((i - 22.5) * 0.23, 4.76 - 4.45 * j - 0.72 * (i % 3), -0.025),
-                (0.228, 4.445, 0.05),
+                ((step_index - ROOM_I_OFFSET) * ROOM_FACTOR, ROOM_OFFSET - ROOM_J_FACTOR * row_index - ROOM_FACTOR_2 * (step_index % ROOM_I_CYCLE), -ROOM_BOX_ARGUMENT_1_Z_2),
+                (ROOM_BOX_ARGUMENT_2_X_2, ROOM_BOX_ARGUMENT_2_Y_2, ROOM_BOX_ARGUMENT_2_Z_2),
                 random.choice(floor),
-                0.0016,
+                ROOM_BOX_ARGUMENT_4,
             )
-    box((0, 3.73, 1.94), (3.6, 0.22, 4), black)
-    for k in range(-24, 25):
-        box((k * 0.072, 3.58, 1.93), (0.046, 0.12, 4), walnut, 0.004)
-    for x in (-1.765, 1.765):
-        box((x, 3.54, 1.9), (0.025, 0.07, 3.8), strip)
-    # A lit wall receives the editable project sign at runtime.
-    light((0, 3.42, 2), (0, 3.67, 2), 40, "c6b6ff", 1.55, "AREA", 0.29)
-    # Side glazing
-    for f in [-1, 1]:
-        for k in range(4):
-            box((f * (1.86 + k * 1.18), 3.65, 2), (0.072, 0.13, 4.2), black, 0.006)
-        for k in range(7):
-            box((f * 4.88, 3.5 - 1.35 * k, 2), (0.14, 0.065, 4.2), black, 0.005)
-        for z in (0.16, 1.08, 3.28):
-            box((f * 3.35, 3.64, z), (3.1, 0.12, 0.057), black)
-            box((f * 4.88, 0, z), (0.13, 7.42, 0.057), black)
-        box((f * 3.36, 3.55, 0.14), (3.15, 0.32, 0.28), black)
-        box((f * 4.8, 0, 0.14), (0.35, 7.25, 0.28), black)
-    # Skyline, with haze and lit windows
+    box((0, ROOM_BOX_ARGUMENT_1_Y, ROOM_BOX_ARGUMENT_1_Z_3), (ROOM_BOX_ARGUMENT_2_X_3, ROOM_BOX_ARGUMENT_2_Y_3, ROOM_BOX_ARGUMENT_2_Z_3), black)
+    for beam_index in range(-ROOM_RANGE_ARGUMENT_1_3, ROOM_RANGE_ARGUMENT_2):
+        box((beam_index * ROOM_K_FACTOR, ROOM_BOX_ARGUMENT_1_Y_2, ROOM_BOX_ARGUMENT_1_Z_4), (ROOM_BOX_ARGUMENT_2_X_4, ROOM_BOX_ARGUMENT_2_Y_4, ROOM_BOX_ARGUMENT_2_Z_3), walnut, ROOM_BOX_ARGUMENT_4_2)
+    for wall_x in (-ROOM_VALUE_X, ROOM_VALUE_Y):
+        box((wall_x, ROOM_BOX_ARGUMENT_1_Y_3, ROOM_BOX_ARGUMENT_1_Z_5), (ROOM_BOX_ARGUMENT_2_X_5, ROOM_BOX_ARGUMENT_2_Y_5, ROOM_BOX_ARGUMENT_2_Z_4), strip)
+    light((0, ROOM_LIGHT_ARGUMENT_1_Y, ROOM_LIGHT_ARGUMENT_1_Z), (0, ROOM_LIGHT_ARGUMENT_2_Y, ROOM_LIGHT_ARGUMENT_2_Z), ROOM_LIGHT_ARGUMENT_3, LIGHT_C6B6FF, ROOM_LIGHT_ARGUMENT_5, LIGHT_AREA, ROOM_LIGHT_ARGUMENT_7)
+    for wall_side in [-1, 1]:
+        for beam_index in range(ROOM_RANGE_ARGUMENT_1_4):
+            box((wall_side * (ROOM_OFFSET_2 + beam_index * ROOM_K_FACTOR_2), ROOM_BOX_ARGUMENT_1_Y_4, ROOM_BOX_ARGUMENT_1_Z_6), (ROOM_BOX_ARGUMENT_2_X_6, ROOM_BOX_ARGUMENT_2_Y_6, ROOM_BOX_ARGUMENT_2_Z_5), black, ROOM_BOX_ARGUMENT_4_3)
+        for beam_index in range(ROOM_RANGE_ARGUMENT_1_5):
+            box((wall_side * ROOM_F_FACTOR, ROOM_OFFSET_3 - ROOM_K_FACTOR_3 * beam_index, ROOM_BOX_ARGUMENT_1_Z_6), (ROOM_BOX_ARGUMENT_2_X_7, ROOM_BOX_ARGUMENT_2_Y_7, ROOM_BOX_ARGUMENT_2_Z_5), black, ROOM_BOX_ARGUMENT_4_4)
+        for mullion_height in (ROOM_VALUE_X_2, ROOM_VALUE_Y_2, ROOM_VALUE_Z):
+            box((wall_side * ROOM_F_FACTOR_2, ROOM_BOX_ARGUMENT_1_Y_5, mullion_height), (ROOM_BOX_ARGUMENT_2_X_8, ROOM_BOX_ARGUMENT_2_Y_4, ROOM_BOX_ARGUMENT_2_Z_6), black)
+            box((wall_side * ROOM_F_FACTOR, 0, mullion_height), (ROOM_BOX_ARGUMENT_2_X_9, ROOM_BOX_ARGUMENT_2_Y_8, ROOM_BOX_ARGUMENT_2_Z_6), black)
+        box((wall_side * ROOM_F_FACTOR_3, ROOM_BOX_ARGUMENT_1_Y_6, ROOM_BOX_ARGUMENT_1_Z_7), (ROOM_BOX_ARGUMENT_2_X_10, ROOM_BOX_ARGUMENT_2_Y_9, ROOM_BOX_ARGUMENT_2_Z_7), black)
+        box((wall_side * ROOM_F_FACTOR_4, 0, ROOM_BOX_ARGUMENT_1_Z_7), (ROOM_BOX_ARGUMENT_2_X_11, ROOM_BOX_ARGUMENT_2_Y_10, ROOM_BOX_ARGUMENT_2_Z_7), black)
     towers = [
-        mat(x, 0.45, 0.25, 0.44)
-        for x in ("827781", "93a4b8", "8a98aa", "647387", "e0cabb", "b7a8a4")
+        mat(tower_color, ROOM_MAT_ARGUMENT_2_2, ROOM_MAT_ARGUMENT_3, ROOM_MAT_ARGUMENT_4)
+        for tower_color in (TEXT_827781, TEXT_93A4B8, TEXT_8A98AA, TEXT_647387, TEXT_E0CABB, TEXT_B7A8A4)
     ]
-    glass = [mat(x, 0.31, 0.36, 0.63) for x in ("aebdcf", "e6bc98", "526683", "8793ad")]
-    for i in range(42):
-        a = pi * (i / 41) - 0.05
-        dist = random.uniform(12, 30)
-        x = dist * cos(a)
-        y = dist * sin(a)
-        z = random.uniform(-5, 1.0) + 0.06 * dist
-        w = random.uniform(1.3, 3.1)
-        if i % 8 == 0:
-            z += 3.5
-        box((x, y, z - 11), (w, w, 22), random.choice(towers))
-        box((x, y, z + 0.2), (w * 0.55, w * 0.6, 0.4), random.choice(towers))
-        for j in range(24):
+    glass = [mat(glass_color, ROOM_MAT_ARGUMENT_2_3, ROOM_MAT_ARGUMENT_3_2, ROOM_MAT_ARGUMENT_4_2) for glass_color in (TEXT_AEBDCF, TEXT_E6BC98, TEXT_526683, TEXT_8793AD)]
+    for step_index in range(ROOM_RANGE_ARGUMENT_1_6):
+        skyline_angle = pi * (step_index / ROOM_I_DIVISOR) - ROOM_OFFSET_4
+        dist = random.uniform(ROOM_UNIFORM_ARGUMENT_1, ROOM_UNIFORM_ARGUMENT_2)
+        wall_x = dist * cos(skyline_angle)
+        skyline_y = dist * sin(skyline_angle)
+        mullion_height = random.uniform(-ROOM_UNIFORM_ARGUMENT_1_2, 1.0) + ROOM_DIST_FACTOR * dist
+        tower_width = random.uniform(ROOM_UNIFORM_ARGUMENT_1_3, ROOM_UNIFORM_ARGUMENT_2_2)
+        if step_index % ROOM_I_CYCLE_2 == 0:
+            mullion_height += ROOM_Z_STEP
+        box((wall_x, skyline_y, mullion_height - ROOM_Z_OFFSET), (tower_width, tower_width, ROOM_BOX_ARGUMENT_2_Z_8), random.choice(towers))
+        box((wall_x, skyline_y, mullion_height + ROOM_Z_OFFSET_2), (tower_width * ROOM_W_FACTOR, tower_width * ROOM_W_FACTOR_2, ROOM_BOX_ARGUMENT_2_Z_9), random.choice(towers))
+        for row_index in range(ROOM_RANGE_ARGUMENT_1_3):
             box(
-                (x, y, z - 0.25 - j * 0.74),
-                (w + 0.035, w + 0.035, 0.39),
+                (wall_x, skyline_y, mullion_height - ROOM_Z_OFFSET_3 - row_index * ROOM_J_FACTOR_2),
+                (tower_width + ROOM_W_OFFSET, tower_width + ROOM_W_OFFSET, ROOM_BOX_ARGUMENT_2_Z_10),
                 random.choice(glass),
             )
-        for j in range(5):
+        for row_index in range(ROOM_RANGE_ARGUMENT_1_7):
             box(
-                (x + (j - 2) * w * 0.22, y, z - 9),
-                (0.06, w + 0.06, 18),
+                (wall_x + (row_index - ROOM_J_OFFSET) * tower_width * ROOM_FACTOR_3, skyline_y, mullion_height - ROOM_Z_OFFSET_4),
+                (ROOM_BOX_ARGUMENT_2_X_12, tower_width + ROOM_W_OFFSET_2, ROOM_BOX_ARGUMENT_2_Z_11),
                 random.choice(towers),
             )
-    # Cabinets, planted corners and a display shelf
-    box((0, 3.20, 0.35), (3.47, 0.70, 0.65), black, 0.02)
-    for k in range(6):
-        box(((k - 2.5) * 0.57, 2.84, 0.35), (0.555, 0.06, 0.56), walnut, 0.009)
-    box((0, 3.2, 0.70), (3.5, 0.77, 0.06), oak, 0.01)
-    box((0, 3.49, 0.76), (3.36, 0.03, 0.03), strip)
-    light((0, 3.4, 0.79), (0, 3.6, 1.4), 32, "ffb15c", 3, "AREA", 0.05)
-    plant((-1.21, 3.14, 0.735), 0.78)
-    for i in range(4):
+    box((0, ROOM_BOX_ARGUMENT_1_Y_7, ROOM_BOX_ARGUMENT_1_Z_8), (ROOM_BOX_ARGUMENT_2_X_13, ROOM_BOX_ARGUMENT_2_Y_11, ROOM_BOX_ARGUMENT_2_Z_12), black, ROOM_BOX_ARGUMENT_4_5)
+    for beam_index in range(ROOM_RANGE_ARGUMENT_1_8):
+        box(((beam_index - ROOM_K_OFFSET) * ROOM_FACTOR_4, ROOM_BOX_ARGUMENT_1_Y_8, ROOM_BOX_ARGUMENT_1_Z_8), (ROOM_BOX_ARGUMENT_2_X_14, ROOM_BOX_ARGUMENT_2_Y_12, ROOM_BOX_ARGUMENT_2_Z_13), walnut, ROOM_BOX_ARGUMENT_4_6)
+    box((0, ROOM_BOX_ARGUMENT_1_Y_9, ROOM_BOX_ARGUMENT_1_Z_9), (ROOM_BOX_ARGUMENT_2_X_15, ROOM_BOX_ARGUMENT_2_Y_13, ROOM_BOX_ARGUMENT_2_Z_14), oak, ROOM_BOX_ARGUMENT_4_7)
+    box((0, ROOM_BOX_ARGUMENT_1_Y_10, ROOM_BOX_ARGUMENT_1_Z_10), (ROOM_BOX_ARGUMENT_2_X_16, ROOM_BOX_ARGUMENT_2_Y_14, ROOM_BOX_ARGUMENT_2_Z_15), strip)
+    light((0, ROOM_LIGHT_ARGUMENT_1_Y_2, ROOM_LIGHT_ARGUMENT_1_Z_2), (0, ROOM_LIGHT_ARGUMENT_2_Y_2, ROOM_LIGHT_ARGUMENT_2_Z_2), ROOM_LIGHT_ARGUMENT_3_2, LIGHT_FFB15C, ROOM_LIGHT_ARGUMENT_5_2, LIGHT_AREA, ROOM_LIGHT_ARGUMENT_7_2)
+    plant((-ROOM_PLANT_ARGUMENT_1_X, ROOM_PLANT_ARGUMENT_1_Y, ROOM_PLANT_ARGUMENT_1_Z), ROOM_PLANT_ARGUMENT_2)
+    for step_index in range(ROOM_RANGE_ARGUMENT_1_4):
         box(
-            (0.72, 3.2, 0.755 + i * 0.046),
-            (0.54, 0.37, 0.042),
-            books[i],
-            0.006,
+            (ROOM_BOX_ARGUMENT_1_X, ROOM_BOX_ARGUMENT_1_Y_9, ROOM_OFFSET_5 + step_index * ROOM_I_FACTOR),
+            (ROOM_BOX_ARGUMENT_2_X_17, ROOM_BOX_ARGUMENT_2_Y_15, ROOM_BOX_ARGUMENT_2_Z_16),
+            books[step_index],
+            ROOM_BOX_ARGUMENT_4_3,
             None,
-            (0, 0, 0.065 * i),
+            (0, 0, ROOM_I_FACTOR_2 * step_index),
         )
-    can((1.22, 3.15, 0.88), 0.083, 0.3, chrome, 0.028)
-    plant((-3.77, 2.42, 0), 2.28)
-    plant((3.76, 2.64, 0), 2.1, pot=wall)
-    plant((-3.73, -1.63, 0), 1.56, pot=black)
-    plant((3.67, -1.64, 0), 1.44)
-    rack(4.05)
-    # Cool fill from the windows, warm pools of sunlight.
-    light((-7, 3.6, 4.6), (0, 0, 0), 6.3, "ffc586", 0.072, "SUN")
-    light((-4.54, 1, 2.44), (0, -1, 1), 260, "ffe3b9", 4, "AREA", 2.7)
-    light((4.48, 0, 2.96), (0, 0, 0.7), 260, "99bfff", 3, "AREA", 3)
-    light((0, -3.9, 4.6), (0, 0, 1), 260, "dce4ff", 5, "AREA", 3)
-    light((0, 1, 3.75), (0, 0, 0.4), 155, "ffcfb3", 3)
-    box((0, 1, 4.12), (10, 6, 0.20), wall)
-    for x in [-2.18, 2.18]:
-        for y in [0.7, 2.6]:
-            rod((x, y, 4), (x, y, 3.08), 0.01, black)
-        box((x, 1.65, 3.09), (0.07, 2.4, 0.095), black, 0.012)
-        box((x, 1.65, 3.038), (0.06, 2.4, 0.012), neon)
+    can((ROOM_CAN_ARGUMENT_1_X, ROOM_CAN_ARGUMENT_1_Y, ROOM_CAN_ARGUMENT_1_Z), ROOM_CAN_ARGUMENT_2, ROOM_CAN_ARGUMENT_3, chrome, ROOM_CAN_ARGUMENT_5)
+    plant((-ROOM_PLANT_ARGUMENT_1_X_2, ROOM_PLANT_ARGUMENT_1_Y_2, 0), ROOM_PLANT_ARGUMENT_2_2)
+    plant((ROOM_PLANT_ARGUMENT_1_X_3, ROOM_PLANT_ARGUMENT_1_Y_3, 0), ROOM_PLANT_ARGUMENT_2_3, pot=wall)
+    plant((-ROOM_PLANT_ARGUMENT_1_X_4, -ROOM_PLANT_ARGUMENT_1_Y_4, 0), ROOM_PLANT_ARGUMENT_2_4, pot=black)
+    plant((ROOM_PLANT_ARGUMENT_1_X_5, -ROOM_PLANT_ARGUMENT_1_Y_5, 0), ROOM_PLANT_ARGUMENT_2_5)
+    rack(ROOM_RACK_ARGUMENT_1)
+    light((-ROOM_LIGHT_ARGUMENT_1_X, ROOM_LIGHT_ARGUMENT_1_Y_3, ROOM_LIGHT_ARGUMENT_1_Z_3), (0, 0, 0), ROOM_LIGHT_ARGUMENT_3_3, LIGHT_FFC586, ROOM_LIGHT_ARGUMENT_5_3, LIGHT_SUN)
+    light((-ROOM_LIGHT_ARGUMENT_1_X_2, 1, ROOM_LIGHT_ARGUMENT_1_Z_4), (0, -1, 1), ROOM_LIGHT_ARGUMENT_3_4, LIGHT_FFE3B9, ROOM_LIGHT_ARGUMENT_5_4, LIGHT_AREA, ROOM_LIGHT_ARGUMENT_7_3)
+    light((ROOM_LIGHT_ARGUMENT_1_X_3, 0, ROOM_LIGHT_ARGUMENT_1_Z_5), (0, 0, ROOM_LIGHT_ARGUMENT_2_Z_3), ROOM_LIGHT_ARGUMENT_3_4, LIGHT_99BFFF, ROOM_LIGHT_ARGUMENT_5_2, LIGHT_AREA, ROOM_LIGHT_ARGUMENT_7_4)
+    light((0, -ROOM_LIGHT_ARGUMENT_1_Y_4, ROOM_LIGHT_ARGUMENT_1_Z_3), (0, 0, 1), ROOM_LIGHT_ARGUMENT_3_4, LIGHT_DCE4FF, ROOM_LIGHT_ARGUMENT_5_5, LIGHT_AREA, ROOM_LIGHT_ARGUMENT_7_4)
+    light((0, 1, ROOM_LIGHT_ARGUMENT_1_Z_6), (0, 0, ROOM_LIGHT_ARGUMENT_2_Z_4), ROOM_LIGHT_ARGUMENT_3_5, LIGHT_FFCFB3, ROOM_LIGHT_ARGUMENT_5_2)
+    box((0, 1, ROOM_BOX_ARGUMENT_1_Z_11), (ROOM_BOX_ARGUMENT_2_X_18, ROOM_BOX_ARGUMENT_2_Y_16, ROOM_BOX_ARGUMENT_2_Z_17), wall)
+    for wall_x in [-ROOM_VALUE_X_3, ROOM_VALUE_Y_3]:
+        for skyline_y in [ROOM_VALUE_X_4, ROOM_VALUE_Y_4]:
+            rod((wall_x, skyline_y, ROOM_ROD_ARGUMENT_1_Z), (wall_x, skyline_y, ROOM_ROD_ARGUMENT_2_Z), ROOM_ROD_ARGUMENT_3, black)
+        box((wall_x, ROOM_BOX_ARGUMENT_1_Y_11, ROOM_BOX_ARGUMENT_1_Z_12), (ROOM_BOX_ARGUMENT_2_X_19, ROOM_BOX_ARGUMENT_2_Y_17, ROOM_BOX_ARGUMENT_2_Z_18), black, ROOM_BOX_ARGUMENT_4_8)
+        box((wall_x, ROOM_BOX_ARGUMENT_1_Y_11, ROOM_BOX_ARGUMENT_1_Z_13), (ROOM_BOX_ARGUMENT_2_X_12, ROOM_BOX_ARGUMENT_2_Y_17, ROOM_BOX_ARGUMENT_2_Z_19), neon)
 
 
 panels = []
 
-def station(x, y, angle):
-    root = obj(None, (x, y, 0), None, (0, 0, radians(angle)))
+def station(station_x, station_y, angle):
+    root = obj(None, (station_x, station_y, 0), None, (0, 0, radians(angle)))
     sign = 1 if angle > 0 else -1
     if mask:
-        # Keep a desktop matte for the two rows of desks.
         first = len(sc.objects)
-    for f in [-1, 1]:
-        for b in [-1.095, -0.36]:
-            box((f * 0.888, b, 0.384), (0.056, 0.056, 0.748), black, 0.009, root)
-        box((f * 0.888, -0.726, 0.035), (0.058, 0.796, 0.055), black, 0.007, root)
-    box((0, -0.727, 0.724), (1.89, 0.826, 0.04), black, 0.009, root)
-    box((0, -0.727, 0.759), (2, 0.858, 0.056), oak, 0.012, root)
-    box((0, -0.703, 0.791), (1.01, 0.596, 0.01), leather, 0.005, root)
-    box((0, -0.505, 0.805), (0.46, 0.152, 0.018), ivory, 0.008, root)
-    for j in range(5):
-        for i in range(15):
+    for side in [-1, 1]:
+        for leg_offset in [-STATION_VALUE_X, -STATION_VALUE_Y]:
+            box((side * STATION_F_FACTOR, leg_offset, STATION_BOX_ARGUMENT_1_Z), (STATION_BOX_ARGUMENT_2_X, STATION_BOX_ARGUMENT_2_Y, STATION_BOX_ARGUMENT_2_Z), black, STATION_BOX_ARGUMENT_4, root)
+        box((side * STATION_F_FACTOR, -STATION_BOX_ARGUMENT_1_Y, STATION_BOX_ARGUMENT_1_Z_2), (STATION_BOX_ARGUMENT_2_X_2, STATION_BOX_ARGUMENT_2_Y_2, STATION_BOX_ARGUMENT_2_Z_2), black, STATION_BOX_ARGUMENT_4_2, root)
+    box((0, -STATION_BOX_ARGUMENT_1_Y_2, STATION_BOX_ARGUMENT_1_Z_3), (STATION_BOX_ARGUMENT_2_X_3, STATION_BOX_ARGUMENT_2_Y_3, STATION_BOX_ARGUMENT_2_Z_3), black, STATION_BOX_ARGUMENT_4, root)
+    box((0, -STATION_BOX_ARGUMENT_1_Y_2, STATION_BOX_ARGUMENT_1_Z_4), (STATION_BOX_ARGUMENT_2_X_4, STATION_BOX_ARGUMENT_2_Y_4, STATION_BOX_ARGUMENT_2_Z_4), oak, STATION_BOX_ARGUMENT_4_3, root)
+    box((0, -STATION_BOX_ARGUMENT_1_Y_3, STATION_BOX_ARGUMENT_1_Z_5), (STATION_BOX_ARGUMENT_2_X_5, STATION_BOX_ARGUMENT_2_Y_5, STATION_BOX_ARGUMENT_2_Z_5), leather, STATION_BOX_ARGUMENT_4_4, root)
+    box((0, -STATION_BOX_ARGUMENT_1_Y_4, STATION_BOX_ARGUMENT_1_Z_6), (STATION_BOX_ARGUMENT_2_X_6, STATION_BOX_ARGUMENT_2_Y_6, STATION_BOX_ARGUMENT_2_Z_6), ivory, STATION_BOX_ARGUMENT_4_5, root)
+    for row_index in range(STATION_RANGE_ARGUMENT_1):
+        for column_index in range(STATION_RANGE_ARGUMENT_1_2):
             box(
-                ((i - 7) * 0.029, -0.56 + j * 0.027, 0.818),
-                (0.024, 0.022, 0.008),
+                ((column_index - STATION_I_OFFSET) * STATION_FACTOR, -STATION_OFFSET + row_index * STATION_J_FACTOR, STATION_BOX_ARGUMENT_1_Z_7),
+                (STATION_BOX_ARGUMENT_2_X_7, STATION_BOX_ARGUMENT_2_Y_7, STATION_BOX_ARGUMENT_2_Z_7),
                 cream,
-                0.002,
+                STATION_BOX_ARGUMENT_4_6,
                 root,
             )
-    ball((0.326, -0.5, 0.814), (0.04, 0.065, 0.026), ivory, root)
-    # Widescreen monitor with a bottom stand. Export the corners
-    # of the engineer-facing glass for the live editor projection in web/.
-    tower = obj(None, (sign * 0.495, -0.913, 0.79), root, (0, 0, radians(sign * 3)))
-    panels.append((tower, -0.41, 0.395, 0.232, 0.031))
-    box((0, 0, 0.011), (0.275, 0.189, 0.013), steel, 0.005, tower)
-    box((0, 0, 0.084), (0.077, 0.049, 0.16), steel, 0.009, tower)
-    box((0, 0, 0.390), (0.86, 0.056, 0.514), black, 0.018, tower)
-    display=mat("629cf3",.34,.4,1.6)
-    box((0, 0.028, 0.395), (0.82, 0.006, 0.464), display, 0.003, tower)
-    box((0,-.029,.35),(.72,.04,.296),steel,.018,tower)
-    box((0,-.052,.204),(.08,.046,.36),black,.008,tower)
-    box((0,-.078,.339),(.10,.012,.126),chrome,.005,tower)
-    for f in (-1,1):
-        box((f*.22,-.051,.421),(.206,.005,.007),display,0,tower)
-        for slot in range(13):
-            box((f*(.104+.02*slot),-.05,.246),(.01,.003,.035),black,0,tower)
-    box((0.364, -0.029, 0.144), (0.022, 0.003, 0.005), neon, 0, tower)
-    # Portrait terminal on an articulated arm.
-    second = obj(None, (sign * 1.132, -0.87, 0.79), root, (0, 0, radians(sign*6)))
-    panels.append((second, -0.159, 0.432, 0.28, 0.031))
-    rod((sign*.826,-1.027,.79), (sign*.826,-1.027,1.2),.022,steel,root)
-    rod((sign*.826,-1.027,1.2), (sign*1.132,-.985,1.2),.022,steel,root)
-    box((0,0,.43), (.353,.056,.6),black,.012,second)
-    box((0,.028,.432), (.318,.006,.56),display,.003,second)
-    box((0,-.033,.431),(.245,.03,.323),steel,.013,second)
-    box((0,-.05,.49),(.012,.004,.122),display,0,second)
-    # Open laptop on the near return, showing the work queue.
-    laptop = obj(None,(-sign*.414,-.86,.806),root,(0,0,pi+radians(-sign*16)))
-    box((0,0,0),(.415,.268,.018),chrome,.008,laptop)
-    box((0,.034,.011),(.366,.133,.006),black,.004,laptop)
-    box((0,-.08,.01),(.136,.072,.004),steel,.002,laptop)
-    for j in range(5):
-        for i in range(13):
-            box((.027*(i-6),.085-.025*j,.015),(.024,.022,.003),steel,0,laptop)
-    lid = obj(None,(0,.125,.008),laptop,(-.26,0,0))
-    box((0,0,.128),(.415,.016,.264),steel,.009,lid)
-    box((0,-.008,.135),(.391,.003,.227),display,.002,lid)
-    box((0,.01,.125),(.036,.004,.036),neon,.002,lid,(0,pi/4,0))
-    panels.append((lid,.1955,.135,.1135,-.0095))
-    # Ceramic mug, a plant, articulated desk lamp
-    u = -sign
-    can((u * 0.667, -0.493, 0.852), 0.061, 0.127, cream, 0.009, root)
-    can((u * 0.667, -0.493, 0.916), 0.052, 0.002, black, 0, root)
-    plant((u * 0.861, -0.953, 0.786), 0.30, root)
-    can((u * 0.80, -0.584, 0.793), 0.092, 0.018, black, 0.005, root)
-    rod((u * 0.8, -0.584, 0.804), (u * 0.819, -0.613, 1.27), 0.014, steel, root)
-    rod((u * 0.819, -0.613, 1.27), (u * 0.609, -0.618, 1.34), 0.017, steel, root)
-    can((u * 0.598, -0.618, 1.308), 0.083, 0.10, black, 0.014, root, (0, u * 0.2, 0))
-    can((u * 0.591, -0.618, 1.255), 0.075, 0.01, glow, 0, root, (0, u * 0.2, 0))
-    v = Vector((u * 0.59, -0.618, 1.22))
-    v.rotate(root.rotation_euler)
-    v += root.location
-    light(v, v - Vector((0, 0, 0.3)), 3.3, "ffaf5d", 0.065, "POINT")
+    ball((STATION_BALL_ARGUMENT_1_X, -STATION_BALL_ARGUMENT_1_Y, STATION_BALL_ARGUMENT_1_Z), (STATION_BALL_ARGUMENT_2_X, STATION_BALL_ARGUMENT_2_Y, STATION_BALL_ARGUMENT_2_Z), ivory, root)
+    tower = obj(None, (sign * STATION_SIGN_FACTOR, -STATION_OBJ_ARGUMENT_2_Y, STATION_OBJ_ARGUMENT_2_Z), root, (0, 0, radians(sign * STATION_SIGN_FACTOR_2)))
+    panels.append((tower, -STATION_APPEND_ARGUMENT_1_2, STATION_APPEND_ARGUMENT_1_3, STATION_APPEND_ARGUMENT_1_4, STATION_APPEND_ARGUMENT_1_5))
+    box((0, 0, STATION_BOX_ARGUMENT_1_Z_8), (STATION_BOX_ARGUMENT_2_X_8, STATION_BOX_ARGUMENT_2_Y_8, STATION_BOX_ARGUMENT_2_Z_8), steel, STATION_BOX_ARGUMENT_4_4, tower)
+    box((0, 0, STATION_BOX_ARGUMENT_1_Z_9), (STATION_BOX_ARGUMENT_2_X_9, STATION_BOX_ARGUMENT_2_Y_9, STATION_BOX_ARGUMENT_2_Z_9), steel, STATION_BOX_ARGUMENT_4, tower)
+    box((0, 0, STATION_BOX_ARGUMENT_1_Z_10), (STATION_BOX_ARGUMENT_2_X_10, STATION_BOX_ARGUMENT_2_Y, STATION_BOX_ARGUMENT_2_Z_10), black, STATION_BOX_ARGUMENT_4_7, tower)
+    display=mat(MAT_629CF3,STATION_MAT_ARGUMENT_2,STATION_MAT_ARGUMENT_3,STATION_MAT_ARGUMENT_4)
+    box((0, STATION_BOX_ARGUMENT_1_Y_5, STATION_BOX_ARGUMENT_1_Z_11), (STATION_BOX_ARGUMENT_2_X_11, STATION_BOX_ARGUMENT_2_Y_10, STATION_BOX_ARGUMENT_2_Z_11), display, STATION_BOX_ARGUMENT_4_8, tower)
+    box((0,-STATION_BOX_ARGUMENT_1_Y_6,STATION_BOX_ARGUMENT_1_Z_12),(STATION_BOX_ARGUMENT_2_X_12,STATION_BOX_ARGUMENT_2_Y_11,STATION_BOX_ARGUMENT_2_Z_12),steel,STATION_BOX_ARGUMENT_4_9,tower)
+    box((0,-STATION_BOX_ARGUMENT_1_Y_7,STATION_BOX_ARGUMENT_1_Z_13),(STATION_BOX_ARGUMENT_2_X_13,STATION_BOX_ARGUMENT_2_Y_12,STATION_BOX_ARGUMENT_2_Z_13),black,STATION_BOX_ARGUMENT_4_10,tower)
+    box((0,-STATION_BOX_ARGUMENT_1_Y_8,STATION_BOX_ARGUMENT_1_Z_14),(STATION_BOX_ARGUMENT_2_X_14,STATION_BOX_ARGUMENT_2_Y_13,STATION_BOX_ARGUMENT_2_Z_14),chrome,STATION_BOX_ARGUMENT_4_11,tower)
+    for side in (-1,1):
+        box((side*STATION_F_FACTOR_2,-STATION_BOX_ARGUMENT_1_Y_9,STATION_BOX_ARGUMENT_1_Z_15),(STATION_BOX_ARGUMENT_2_X_15,STATION_BOX_ARGUMENT_2_Y_14,STATION_BOX_ARGUMENT_2_Z_15),display,0,tower)
+        for slot in range(STATION_RANGE_ARGUMENT_1_3):
+            box((side*(STATION_OFFSET_2+STATION_SLOT_FACTOR*slot),-STATION_BOX_ARGUMENT_1_Y_10,STATION_BOX_ARGUMENT_1_Z_16),(STATION_BOX_ARGUMENT_2_X_16,STATION_BOX_ARGUMENT_2_Y_15,STATION_BOX_ARGUMENT_2_Z_16),black,0,tower)
+    box((STATION_BOX_ARGUMENT_1_X, -STATION_BOX_ARGUMENT_1_Y_11, STATION_BOX_ARGUMENT_1_Z_17), (STATION_BOX_ARGUMENT_2_X_17, STATION_BOX_ARGUMENT_2_Y_16, STATION_BOX_ARGUMENT_2_Z_17), neon, 0, tower)
+    second = obj(None, (sign * STATION_SIGN_FACTOR_3, -STATION_OBJ_ARGUMENT_2_Y_2, STATION_OBJ_ARGUMENT_2_Z), root, (0, 0, radians(sign*STATION_SIGN_FACTOR_4)))
+    panels.append((second, -STATION_APPEND_ARGUMENT_1_2_2, STATION_APPEND_ARGUMENT_1_3_2, STATION_APPEND_ARGUMENT_1_4_2, STATION_APPEND_ARGUMENT_1_5))
+    rod((sign*STATION_SIGN_FACTOR_5,-STATION_ROD_ARGUMENT_1_Y,STATION_ROD_ARGUMENT_1_Z), (sign*STATION_SIGN_FACTOR_5,-STATION_ROD_ARGUMENT_2_Y,STATION_ROD_ARGUMENT_2_Z),STATION_ROD_ARGUMENT_3,steel,root)
+    rod((sign*STATION_SIGN_FACTOR_5,-STATION_ROD_ARGUMENT_1_Y,STATION_ROD_ARGUMENT_1_Z_2), (sign*STATION_SIGN_FACTOR_3,-STATION_ROD_ARGUMENT_2_Y_2,STATION_ROD_ARGUMENT_2_Z),STATION_ROD_ARGUMENT_3,steel,root)
+    box((0,0,STATION_BOX_ARGUMENT_1_Z_18), (STATION_BOX_ARGUMENT_2_X_18,STATION_BOX_ARGUMENT_2_Y_17,STATION_BOX_ARGUMENT_2_Z_18),black,STATION_BOX_ARGUMENT_4_12,second)
+    box((0,STATION_BOX_ARGUMENT_1_Y_12,STATION_BOX_ARGUMENT_1_Z_19), (STATION_BOX_ARGUMENT_2_X_19,STATION_BOX_ARGUMENT_2_Y_18,STATION_BOX_ARGUMENT_2_Z_19),display,STATION_BOX_ARGUMENT_4_13,second)
+    box((0,-STATION_BOX_ARGUMENT_1_Y_13,STATION_BOX_ARGUMENT_1_Z_20),(STATION_BOX_ARGUMENT_2_X_20,STATION_BOX_ARGUMENT_2_Y_19,STATION_BOX_ARGUMENT_2_Z_20),steel,STATION_BOX_ARGUMENT_4_14,second)
+    box((0,-STATION_BOX_ARGUMENT_1_Y_10,STATION_BOX_ARGUMENT_1_Z_21),(STATION_BOX_ARGUMENT_2_X_21,STATION_BOX_ARGUMENT_2_Y_20,STATION_BOX_ARGUMENT_2_Z_21),display,0,second)
+    laptop = obj(None,(-sign*STATION_SIGN_FACTOR_6,-STATION_OBJ_ARGUMENT_2_Y_3,STATION_OBJ_ARGUMENT_2_Z_2),root,(0,0,pi+radians(-sign*STATION_SIGN_FACTOR_7)))
+    box((0,0,0),(STATION_BOX_ARGUMENT_2_X_22,STATION_BOX_ARGUMENT_2_Y_21,STATION_BOX_ARGUMENT_2_Z_22),chrome,STATION_BOX_ARGUMENT_4_10,laptop)
+    box((0,STATION_BOX_ARGUMENT_1_Y_14,STATION_BOX_ARGUMENT_1_Z_22),(STATION_BOX_ARGUMENT_2_X_23,STATION_BOX_ARGUMENT_2_Y_22,STATION_BOX_ARGUMENT_2_Z_23),black,STATION_BOX_ARGUMENT_4_15,laptop)
+    box((0,-STATION_BOX_ARGUMENT_1_Y_15,STATION_BOX_ARGUMENT_1_Z_23),(STATION_BOX_ARGUMENT_2_X_24,STATION_BOX_ARGUMENT_2_Y_23,STATION_BOX_ARGUMENT_2_Z_24),steel,STATION_BOX_ARGUMENT_4_16,laptop)
+    for row_index in range(STATION_RANGE_ARGUMENT_1):
+        for column_index in range(STATION_RANGE_ARGUMENT_1_3):
+            box((STATION_FACTOR_2*(column_index-STATION_I_OFFSET_2),STATION_OFFSET_3-STATION_J_FACTOR_2*row_index,STATION_BOX_ARGUMENT_1_Z_24),(STATION_BOX_ARGUMENT_2_X_25,STATION_BOX_ARGUMENT_2_Y_24,STATION_BOX_ARGUMENT_2_Z_25),steel,0,laptop)
+    lid = obj(None,(0,STATION_OBJ_ARGUMENT_2_Y_4,STATION_OBJ_ARGUMENT_2_Z_3),laptop,(-STATION_OBJ_ARGUMENT_4_X,0,0))
+    box((0,0,STATION_BOX_ARGUMENT_1_Z_25),(STATION_BOX_ARGUMENT_2_X_22,STATION_BOX_ARGUMENT_2_Y_25,STATION_BOX_ARGUMENT_2_Z_26),steel,STATION_BOX_ARGUMENT_4_17,lid)
+    box((0,-STATION_BOX_ARGUMENT_1_Y_16,STATION_BOX_ARGUMENT_1_Z_26),(STATION_BOX_ARGUMENT_2_X_26,STATION_BOX_ARGUMENT_2_Y_15,STATION_BOX_ARGUMENT_2_Z_27),display,STATION_BOX_ARGUMENT_4_16,lid)
+    box((0,STATION_BOX_ARGUMENT_1_Y_17,STATION_BOX_ARGUMENT_1_Z_27),(STATION_BOX_ARGUMENT_2_X_27,STATION_BOX_ARGUMENT_2_Y_20,STATION_BOX_ARGUMENT_2_Z_28),neon,STATION_BOX_ARGUMENT_4_16,lid,(0,pi/STATION_PI_DIVISOR,0))
+    panels.append((lid,STATION_APPEND_ARGUMENT_1_2_3,STATION_APPEND_ARGUMENT_1_3_3,STATION_APPEND_ARGUMENT_1_4_3,-STATION_APPEND_ARGUMENT_1_5_2))
+    mirror = -sign
+    can((mirror * STATION_U_FACTOR, -STATION_CAN_ARGUMENT_1_Y, STATION_CAN_ARGUMENT_1_Z), STATION_CAN_ARGUMENT_2, STATION_CAN_ARGUMENT_3, cream, STATION_CAN_ARGUMENT_5, root)
+    can((mirror * STATION_U_FACTOR, -STATION_CAN_ARGUMENT_1_Y, STATION_CAN_ARGUMENT_1_Z_2), STATION_CAN_ARGUMENT_2_2, STATION_CAN_ARGUMENT_3_2, black, 0, root)
+    plant((mirror * STATION_U_FACTOR_2, -STATION_PLANT_ARGUMENT_1_Y, STATION_PLANT_ARGUMENT_1_Z), STATION_PLANT_ARGUMENT_2, root)
+    can((mirror * STATION_U_FACTOR_3, -STATION_CAN_ARGUMENT_1_Y_2, STATION_CAN_ARGUMENT_1_Z_3), STATION_CAN_ARGUMENT_2_3, STATION_CAN_ARGUMENT_3_3, black, STATION_CAN_ARGUMENT_5_2, root)
+    rod((mirror * STATION_U_FACTOR_4, -STATION_ROD_ARGUMENT_1_Y_2, STATION_ROD_ARGUMENT_1_Z_3), (mirror * STATION_U_FACTOR_5, -STATION_ROD_ARGUMENT_2_Y_3, STATION_ROD_ARGUMENT_2_Z_2), STATION_ROD_ARGUMENT_3_2, steel, root)
+    rod((mirror * STATION_U_FACTOR_5, -STATION_ROD_ARGUMENT_1_Y_3, STATION_ROD_ARGUMENT_1_Z_4), (mirror * STATION_U_FACTOR_6, -STATION_ROD_ARGUMENT_2_Y_4, STATION_ROD_ARGUMENT_2_Z_3), STATION_ROD_ARGUMENT_3_3, steel, root)
+    can((mirror * STATION_U_FACTOR_7, -STATION_CAN_ARGUMENT_1_Y_3, STATION_CAN_ARGUMENT_1_Z_4), STATION_CAN_ARGUMENT_2_4, STATION_CAN_ARGUMENT_3_4, black, STATION_CAN_ARGUMENT_5_3, root, (0, mirror * STATION_U_FACTOR_8, 0))
+    can((mirror * STATION_U_FACTOR_9, -STATION_CAN_ARGUMENT_1_Y_3, STATION_CAN_ARGUMENT_1_Z_5), STATION_CAN_ARGUMENT_2_5, STATION_CAN_ARGUMENT_3_5, glow, 0, root, (0, mirror * STATION_U_FACTOR_8, 0))
+    lamp_offset = Vector((mirror * STATION_U_FACTOR_10, -STATION_VECTOR_ARGUMENT_1_Y, STATION_VECTOR_ARGUMENT_1_Z))
+    lamp_offset.rotate(root.rotation_euler)
+    lamp_offset += root.location
+    light(lamp_offset, lamp_offset - Vector((0, 0, STATION_VECTOR_ARGUMENT_1_Z_2)), STATION_LIGHT_ARGUMENT_3, LIGHT_FFAF5D, STATION_LIGHT_ARGUMENT_5, LIGHT_POINT)
     if mask:
-        layer = maskColors[int(y < 0)]
-        for o in list(sc.objects)[first:]:
-            if o.type == "MESH":
-                o.data.materials[0] = layer
-    return (x, y, 1.732)
+        layer = maskColors[int(station_y < 0)]
+        for placed in list(sc.objects)[first:]:
+            if placed.type == TYPE_MESH:
+                placed.data.materials[0] = layer
+    return (station_x, station_y, STATION_RESULT_Z)
 
 
-cam = D.cameras.new("Camera")
-view = os.getenv("VIEW", "studio")
-meeting = view == "huddle"
-mask = view == "mask"
+cam = blender_data.cameras.new(NEW_CAMERA)
+view = os.getenv(GETENV_VIEW, GETENV_STUDIO)
+meeting = view == VIEW_HUDDLE
+mask = view == VIEW_MASK
 if not mask:
     room()
 else:
     sc.render.film_transparent = True
-    sc.render.image_settings.color_mode = "RGBA"
-    sc.view_settings.view_transform = "Standard"
-    sc.view_settings.look = "None"
+    sc.render.image_settings.color_mode = COLOR_MODE_RGBA
+    sc.view_settings.view_transform = VIEW_TRANSFORM_STANDARD
+    sc.view_settings.look = LOOK_NONE
     sc.cycles.max_bounces = 0
-    maskColors = [mat("ff0000", 0.5, 0, 2), mat("00ff00", 0.5, 0, 2)]
-if view=="shoulder":
-    box((0,-2.79,1.83),(12,.18,3.8),wall)
-    for j in range(54):
-        box((.11*j,-2.67,1.83),(.065,.10,3.8),walnut,.009)
-    box((2.48,-2.61,1.66),(5.2,.035,.022),strip)
-    light((2,-2.54,1.65),(2,-2.75,1.82),32,"ffc895",3,"AREA",.17)
-    plant((4.18,-2.08,0),2.16)
-    box((2.2,-2.28,.47),(3.2,.54,.91),black,.04)
-    box((2.2,-2.28,.958),(3.24,.62,.066),oak,.009)
-    plant((2.09,-2.29,.994),.68)
-    coords=[station(2.23,-.76,-39)]
-    a=radians(-39)
-    def local(x,y,z):
-        return (2.23+x*cos(a)-y*sin(a),-.76+x*sin(a)+y*cos(a),z)
-    place=local(-.57,.85,1.68)
-    target=local(-.35,-.85,1.12)
-    cam.lens=25.5
+    maskColors = [mat(MAT_FF0000, MAT_ARGUMENT_2_14, 0, MAT_ARGUMENT_4_3), mat(MAT_00FF00, MAT_ARGUMENT_2_14, 0, MAT_ARGUMENT_4_3)]
+if view==VIEW_SHOULDER:
+    box((0,-BOX_ARGUMENT_1_Y,BOX_ARGUMENT_1_Z),(BOX_ARGUMENT_2_X,BOX_ARGUMENT_2_Y,BOX_ARGUMENT_2_Z),wall)
+    for station_index in range(RANGE_ARGUMENT_1):
+        box((J_FACTOR*station_index,-BOX_ARGUMENT_1_Y_2,BOX_ARGUMENT_1_Z),(BOX_ARGUMENT_2_X_2,BOX_ARGUMENT_2_Y_2,BOX_ARGUMENT_2_Z),walnut,BOX_ARGUMENT_4)
+    box((BOX_ARGUMENT_1_X,-BOX_ARGUMENT_1_Y_3,BOX_ARGUMENT_1_Z_2),(BOX_ARGUMENT_2_X_3,BOX_ARGUMENT_2_Y_3,BOX_ARGUMENT_2_Z_2),strip)
+    light((LIGHT_ARGUMENT_1_X,-LIGHT_ARGUMENT_1_Y,LIGHT_ARGUMENT_1_Z),(LIGHT_ARGUMENT_2_X,-LIGHT_ARGUMENT_2_Y,LIGHT_ARGUMENT_2_Z),LIGHT_ARGUMENT_3,LIGHT_FFC895,LIGHT_ARGUMENT_5,LIGHT_AREA,LIGHT_ARGUMENT_7)
+    plant((PLANT_ARGUMENT_1_X,-PLANT_ARGUMENT_1_Y,0),PLANT_ARGUMENT_2)
+    box((BOX_ARGUMENT_1_X_2,-BOX_ARGUMENT_1_Y_4,BOX_ARGUMENT_1_Z_3),(BOX_ARGUMENT_2_X_4,BOX_ARGUMENT_2_Y_4,BOX_ARGUMENT_2_Z_3),black,BOX_ARGUMENT_4_2)
+    box((BOX_ARGUMENT_1_X_2,-BOX_ARGUMENT_1_Y_4,BOX_ARGUMENT_1_Z_4),(BOX_ARGUMENT_2_X_5,BOX_ARGUMENT_2_Y_5,BOX_ARGUMENT_2_Z_4),oak,BOX_ARGUMENT_4)
+    plant((PLANT_ARGUMENT_1_X_2,-PLANT_ARGUMENT_1_Y_2,PLANT_ARGUMENT_1_Z),PLANT_ARGUMENT_2_2)
+    coords=[station(STATION_ARGUMENT_1,-STATION_ARGUMENT_2,-STATION_ARGUMENT_3)]
+    camera_angle=radians(-RADIANS_ARGUMENT_1)
+    def local(local_x,local_y,local_z):
+        return (LOCAL_OFFSET+local_x*cos(camera_angle)-local_y*sin(camera_angle),-LOCAL_OFFSET_2+local_x*sin(camera_angle)+local_y*cos(camera_angle),local_z)
+    place=local(-LOCAL_ARGUMENT_1,LOCAL_ARGUMENT_2,LOCAL_ARGUMENT_3)
+    target=local(-LOCAL_ARGUMENT_1_2,-LOCAL_ARGUMENT_2,LOCAL_ARGUMENT_3_2)
+    cam.lens=LENS
 elif meeting:
-    place = (0, -6.4, 2.32)
-    target = (0, 1.9, 1.13)
-    cam.lens = 41
-    coords = [(x, 0.04, 1.8) for x in (-1.97, -1.23, 1.23, 1.97)]
+    place = (0, -PLACE_Y, PLACE_Z)
+    target = (0, TARGET_Y, TARGET_Z)
+    cam.lens = LENS_2
+    coords = [(corner_x, VALUE_Y, VALUE_Z) for corner_x in (-VALUE_X, -VALUE_Y_2, VALUE_Z_2, VALUE_W)]
 else:
-    place = (0, -8.00, 4.88)
-    target = (0, 0.06, 0.89)
-    cam.lens = 33.3
+    place = (0, -PLACE_Y_2, PLACE_Z_2)
+    target = (0, TARGET_Y_2, TARGET_Z_2)
+    cam.lens = LENS_3
     coords = [
         station(*seat)
         for seat in (
-            (-1.72, 1.80, 34),
-            (1.72, 1.80, -34),
-            (-2.23, -0.76, 39),
-            (2.23, -0.76, -39),
+            (-VALUE_X_X, VALUE_X_Y, VALUE_X_Z),
+            (VALUE_Y_X, VALUE_Y_Y, -VALUE_Y_Z),
+            (-VALUE_Z_X, -VALUE_Z_Y, VALUE_Z_Z),
+            (VALUE_W_X, -VALUE_W_Y, -VALUE_W_Z),
         )
     ]
 sc.camera = obj(
     cam,
     place,
     None,
-    (Vector(target) - Vector(place)).to_track_quat("-Z", "Y").to_euler(),
+    (Vector(target) - Vector(place)).to_track_quat(TO_TRACK_QUAT_Z_2, TO_TRACK_QUAT_Y).to_euler(),
 )
-sc.camera.data.clip_end = 200
+sc.camera.data.clip_end = CLIP_END
 bpy.context.view_layer.update()
-for panel, w, center, h, depth in panels:
+for panel, panel_width, center, panel_height, depth in panels:
     corners = []
-    for u, v in ((-1,1), (1,1), (1,-1), (-1,-1)):
-        point = panel.matrix_world @ Vector((u*w,depth,center+v*h))
-        q = world_to_camera_view(sc, sc.camera, point)
-        corners.append([round(q.x * 1600, 1), round((1 - q.y) * 800, 1)])
-    print("PANEL", corners, flush=True)
-for x, y, z in coords:
+    for corner_u, corner_v in ((-1,1), (1,1), (1,-1), (-1,-1)):
+        point = panel.matrix_world @ Vector((corner_u*panel_width,depth,center+corner_v*panel_height))
+        projected = world_to_camera_view(sc, sc.camera, point)
+        corners.append([round(projected.x * X_FACTOR, 1), round((1 - projected.y) * FACTOR, 1)])
+    print(PRINT_PANEL, corners, flush=True)
+for coord_x, coord_y, coord_z in coords:
     print(
-        "POSITION",
+        PRINT_POSITION,
         [
             tuple(
-                round(v, 4)
-                for v in world_to_camera_view(sc, sc.camera, Vector((x, y, h)))
+                round(component, ROUND_ARGUMENT_2)
+                for component in world_to_camera_view(sc, sc.camera, Vector((coord_x, coord_y, sample_height)))
             )
-            for h in (z, 1.32, 0.79, 0)
+            for sample_height in (coord_z, VALUE_Y_3, VALUE_Z_3, 0)
         ],
         flush=True,
     )
-name = os.getenv("NAME", "draft")
+name = os.getenv(GETENV_NAME, GETENV_DRAFT)
 sc.render.filepath = str(dst / (name + ".png"))
-if not os.getenv("RESUME"):
+if not os.getenv(GETENV_RESUME):
     bpy.ops.render.render(write_still=True)
-# Render denoising on systems where the bundled Cycles build omits OIDN.
-if os.getenv("OIDN") and not mask:
+if os.getenv(GETENV_OIDN) and not mask:
     import numpy as np
     import subprocess
 
-    a = D.images.load(sc.render.filepath)
-    w, h = a.size[:]
-    raw = np.empty(w * h * 4, dtype=np.float32)
-    a.pixels.foreach_get(raw)
-    rgb = raw.reshape(h, w, 4)[:, :, :3].copy()
+    camera_angle = blender_data.images.load(sc.render.filepath)
+    panel_width, panel_height = camera_angle.size[:]
+    raw = np.empty(panel_width * panel_height * FACTOR_2, dtype=np.float32)
+    camera_angle.pixels.foreach_get(raw)
+    rgb = raw.reshape(panel_height, panel_width, RESHAPE_ARGUMENT_3)[:, :, :BOUND].copy()
     go = subprocess.run(
-        ["python3", str(Path(__file__).with_name("denoise.py")), str(w), str(h)],
+        [RUN_PYTHON3, str(Path(__file__).with_name(WITH_NAME_DENOISE_PY)), str(panel_width), str(panel_height)],
         input=rgb.tobytes(),
         stdout=subprocess.PIPE,
         check=True,
     )
-    out = np.frombuffer(go.stdout, dtype=np.float32).reshape(h, w, 3)
-    raw.reshape(h, w, 4)[:, :, :3] = out * 0.93 + rgb * 0.07
-    a.pixels.foreach_set(raw)
-    a.filepath_raw = str(dst / (name + "-rt.png"))
-    a.file_format = "PNG"
-    a.save()
+    out = np.frombuffer(go.stdout, dtype=np.float32).reshape(panel_height, panel_width, RESHAPE_ARGUMENT_3_2)
+    raw.reshape(panel_height, panel_width, RESHAPE_ARGUMENT_3)[:, :, :BOUND] = out * OUT_FACTOR + rgb * RGB_FACTOR
+    camera_angle.pixels.foreach_set(raw)
+    camera_angle.filepath_raw = str(dst / (name + NAME_RT_PNG))
+    camera_angle.file_format = FILE_FORMAT_PNG
+    camera_angle.save()

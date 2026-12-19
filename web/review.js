@@ -7,36 +7,36 @@ const Review = (() => {
     syncTimer,
     issue = "",
     syncing = false;
-  const count = (key) => state.tasks.filter((t) => t.state === key).length;
-  const tool = () => state.workflow.reviewer || "You";
+  const count = (key) => state.tasks.filter((task) => task.state === key).length;
+  const tool = () => state.workflow.reviewer || textYou;
   const todos = () =>
-    state.tasks.filter((t) => t.state === "review" || t.state === "failed" || t.state === "blocked");
-  const plans = () => state.messages.filter((m) => m.plan?.length && !m.decision);
+    state.tasks.filter((task) => task.state === stateReview || task.state === stateFailed || task.state === stateBlocked);
+  const plans = () => state.messages.filter((message) => message.plan?.length && !message.decision);
   const flags = ["queued", "running", "review", "done"];
   async function sync(manual = false) {
     if (syncing || document.hidden || !state.workflow.github) return;
     syncing = true;
     try {
-      await api("action", { action: "sync" });
+      await api(pathAction, { action: actionSync });
       issue = "";
       if (manual) toast("Pull requests synced.");
-    } catch (e) {
-      issue = e.message;
+    } catch (error) {
+      issue = error.message;
       if (manual) toast(issue);
     } finally {
       syncing = false;
       indicators();
-      if (view === "review") page();
+      if (view === viewReview) page();
     }
   }
   function indicators() {
     const items = todos().length + plans().length + (issue ? 1 : 0);
-    $("#npending").textContent = count("review") || "";
-    $("#attention span").textContent = items;
-    $("#attention").classList.toggle("hot", !!items);
-    $("#attention").title = items + " action items";
+    queryElement("#npending").textContent = count(keyReview) || "";
+    queryElement("#attention span").textContent = items;
+    queryElement("#attention").classList.toggle(classNameHot, !!items);
+    queryElement("#attention").title = items + " action items";
     if (state.workflow.github && !syncTimer) {
-      syncTimer = setInterval(sync, 20000);
+      syncTimer = setInterval(sync, indicatorsSetIntervalInterval);
       sync();
     }
     if (!state.workflow.github) {
@@ -44,20 +44,20 @@ const Review = (() => {
       syncTimer = 0;
       issue = "";
     }
-    const area = $("#conveyor");
+    const area = queryElement("#conveyor");
     area.hidden = !state.agents.length;
     const row = flags
-      .map((key, i) => {
-        const label = ["Queue", "Code", "Review", "Done"][i];
+      .map((key, index) => {
+        const label = [textQueue, textCode, textReview2, textDoneValue][index];
         return (
           '<button class="plain ' +
           key +
           '" data-stage="' +
           key +
           '" title="' +
-          (i === 2 ? "Code review · " + esc(tool()) : label) +
+          (index === indicatorsIndex ? "Code review · " + esc(tool()) : label) +
           '">' +
-          icon(["board", "terminal", "branch", "done"][i]) +
+          icon([textBoard, textTerminal, textBranch, textDone][index]) +
           "<span>" +
           label +
           "</span><b>" +
@@ -67,14 +67,14 @@ const Review = (() => {
       })
       .join('<i class="track"></i>');
     if (area.innerHTML !== row) area.innerHTML = row;
-    area.classList.toggle("moving", !!count("running") && !state.paused);
-    area.onclick = (e) => {
-      const key = e.target.closest("[data-stage]")?.dataset.stage;
+    area.classList.toggle(classNameMoving, !!count(keyRunning) && !state.paused);
+    area.onclick = (event) => {
+      const key = event.target.closest("[data-stage]")?.dataset.stage;
       if (!key) return;
-      if (key === "review") return go();
+      if (key === keyReview) return go();
       agentFilter = "";
       taskFilter = key;
-      navigate("tasks");
+      navigate(whichTasks);
     };
   }
   function actions() {
@@ -83,44 +83,45 @@ const Review = (() => {
       "Action items",
       (issue ? '<div class="note bad">' + esc(issue) + "</div>" : "") +
         plans()
-          .map((m) => action("proposal", "Review plan · " + esc(who(m.agent)), "", m.id))
+          .map((plan) => action(keyProposal, "Review plan · " + esc(who(plan.agent)), "", plan.id))
           .join("") +
         list
           .map(
-            (t) =>
+            (task) =>
               '<div class="line action-row"><div>' +
-              esc(t.title) +
+              esc(task.title) +
               '<small class="minor">' +
-              esc(who(t.agent)) +
+              esc(who(task.agent)) +
               " · " +
-              (t.state === "blocked"
+              (task.state === stateBlocked
                 ? "Needs input"
-                : t.state === "failed"
-                  ? "Failed"
-                  : t.pr?.conflict
-                    ? "Conflict"
-                    : t.pr?.decision || "Waiting for review") +
+                : task.state === stateFailed
+                  ? stateFailedValue
+                  : task.pr?.conflict
+                    ? conflictConflict
+                    : task.pr?.decision || "Waiting for review") +
               "</small></div>" +
-              (["failed", "blocked"].includes(t.state)
-                ? '<button data-task="' + t.id + '">Inspect</button>'
-                : action("review", "Review", "", t.id)) +
+              ([stateFailed, stateBlocked].includes(task.state)
+                ? '<button data-task="' + task.id + '">Inspect</button>'
+                : action(keyReview, txtReview, "", task.id)) +
               "</div>",
           )
           .join("") +
         (list.length || plans().length || issue ? "" : empty("You’re all caught up.")),
     );
   }
+  const reviewerNamed = (name) => (state.reviewers || []).find((reviewer) => reviewer.name === name);
   function workflow() {
-    const known = ["You", "CodeRabbit", "Greptile", "Copilot"],
+    const known = (state.reviewers || []).map((reviewer) => reviewer.name),
       custom = !known.includes(tool());
     form(
       "Review workflow",
-      "workflow-form",
+      nameWorkflowForm,
       "<label>Code review tool" +
         field(
-          "reviewer",
-          Object.fromEntries([...known, "Custom"].map((x) => [x, x])),
-          custom ? "Custom" : tool(),
+          nameReviewer,
+          Object.fromEntries([...known, textCustom].map((name) => [name, name])),
+          custom ? currentCustom : tool(),
         ) +
         "</label>" +
         '<label id="custom-review">Reviewer account<input maxlength="64" name="custom" value="' +
@@ -128,44 +129,44 @@ const Review = (() => {
         '"></label>' +
         '<label class="check"><input type="checkbox" name="github" ' +
         (state.workflow.github ? "checked " : "") +
-        (state.demo ? "disabled" : "") +
+        (state.demo ? demoDisabled : "") +
         ">Sync GitHub pull requests</label>" +
         '<p class="muted">' +
         (state.demo
           ? "The demo uses sample reviews. GitHub connections are available in the downloaded CLI."
-          : "Uses your signed-in gh CLI. Publish a branch from Code review. Bitcrew checks PRs every 20 seconds while this page is visible. You merge on GitHub.") +
+          : "Uses your signed-in gh CLI. Publish a branch from Code review. Openet checks PRs every 20 seconds while this page is visible. You merge on GitHub.") +
         "</p>" +
-        '<p class="muted">Choose CodeRabbit to review the submitted commit with its signed-in CLI or request a review on a GitHub PR with the CodeRabbit app installed. Other reviewers are tracked by account. GitHub PR requests require confirmation.</p>' +
+        '<p class="muted">A reviewer with a local CLI can review the submitted commit with that signed-in CLI, and one with a GitHub app can be asked for a review on a GitHub PR. Other reviewers are tracked by account. GitHub PR requests require confirmation.</p>' +
         (state.demo
           ? ""
           : '<div id="auto-review"><label class="check"><input type="checkbox" name="reviewNew" ' +
-            (state.workflow.reviewNew ? "checked" : "") +
-            '>Review new commits automatically</label><p class="muted">This lets the local CodeRabbit CLI send future changes for review. Usage may incur fees.</p><label class="check"><input type="checkbox" name="correct" ' +
-            (state.workflow.correct ? "checked" : "") +
+            (state.workflow.reviewNew ? reviewNewChecked : "") +
+            '>Review new commits automatically</label><p class="muted">This lets the local CLI of the reviewer send future changes for review. Usage may incur fees.</p><label class="check"><input type="checkbox" name="correct" ' +
+            (state.workflow.correct ? correctChecked : "") +
             '>Allow one SBX correction per submission</label><p class="muted">Completed CLI findings can trigger one follow-up edit and another review. Publishing stays manual.</p></div>'),
       "Save workflow",
     );
-    const f = $("#workflow-form");
+    const formElement = queryElement("#workflow-form");
     function showCustom() {
-      $("#custom-review").hidden = f.elements.reviewer.value !== "Custom";
-      if ($("#auto-review")) {
-        $("#auto-review").hidden = f.elements.reviewer.value !== "CodeRabbit";
-        f.elements.correct.disabled = !f.elements.reviewNew.checked;
+      queryElement("#custom-review").hidden = formElement.elements.reviewer.value !== valueCustomValue;
+      if (queryElement("#auto-review")) {
+        queryElement("#auto-review").hidden = !reviewerNamed(formElement.elements.reviewer.value)?.local;
+        formElement.elements.correct.disabled = !formElement.elements.reviewNew.checked;
       }
     }
-    f.onchange = showCustom;
+    formElement.onchange = showCustom;
     showCustom();
-    f.onsubmit = (e) => {
-      e.preventDefault();
-      e.stopPropagation();
-      const r = f.elements.reviewer.value;
+    formElement.onsubmit = (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      const reviewer = formElement.elements.reviewer.value;
       mutate({
-        action: "workflow",
+        action: actionWorkflow,
         workflow: {
-          github: f.elements.github.checked,
-          reviewNew: r === "CodeRabbit" && !!f.elements.reviewNew?.checked,
-          correct: r === "CodeRabbit" && !!f.elements.reviewNew?.checked && !!f.elements.correct?.checked,
-          reviewer: r === "Custom" ? f.elements.custom.value.trim() : r,
+          github: formElement.elements.github.checked,
+          reviewNew: !!reviewerNamed(reviewer)?.local && !!formElement.elements.reviewNew?.checked,
+          correct: !!reviewerNamed(reviewer)?.local && !!formElement.elements.reviewNew?.checked && !!formElement.elements.correct?.checked,
+          reviewer: reviewer === reviewerCustom ? formElement.elements.custom.value.trim() : reviewer,
         },
       });
     };
@@ -179,58 +180,57 @@ const Review = (() => {
   function go(id) {
     closeDialog();
     leave();
-    if (view !== "review") {
-      view = "review";
+    if (view !== viewReview) {
+      view = viewReview;
     }
     current = id;
-    navigate("review");
+    navigate(whichReview);
   }
-  // Read unified diffs including add/delete-only hunks and paths with spaces.
   function parse(raw, findings) {
     return raw
       ? raw.split(/(?=^diff --git )/m).map((chunk) => {
           const rows = chunk.trimEnd().split("\n");
           const name =
-            rows.find((l) => l.startsWith("+++ b/"))?.slice(6) ||
-            rows.find((l) => l.startsWith("--- a/"))?.slice(6) ||
+            rows.find((row) => row.startsWith("+++ b/"))?.slice(parseSliceStart) ||
+            rows.find((row) => row.startsWith("--- a/"))?.slice(parseSliceStart) ||
             rows[0].split(" b/").slice(-1)[0] ||
-            "Changes";
+            nameChanges;
           let left = 0,
             right = 0,
             plus = 0,
             minus = 0,
             inHunk = false;
           const html = rows
-            .map((l) => {
-              const match = l.match(/^@@ -(\d+)(?:,\d+)? \+(\d+)/);
+            .map((row) => {
+              const match = row.match(/^@@ -(\d+)(?:,\d+)? \+(\d+)/);
               if (match) {
                 left = Number(match[1]);
-                right = Number(match[2]);
+                right = Number(match[parseMatchIndex]);
                 inHunk = true;
               }
-              if (!inHunk && /^(diff --git |index |--- |\+\+\+ )/.test(l)) return "";
-              const line = inHunk && !match && !l.startsWith("\\");
-              const add = line && l[0] === "+",
-                del = line && l[0] === "-";
+              if (!inHunk && /^(diff --git |index |--- |\+\+\+ )/.test(row)) return "";
+              const line = inHunk && !match && !row.startsWith("\\");
+              const add = line && row[0] === "+",
+                del = line && row[0] === "-";
               if (add) plus++;
               if (del) minus++;
               const linked = line
                 ? findings.filter(
-                    (x) =>
-                      x.path === name &&
-                      (x.side === "LEFT" ? !add && x.line === left : !del && x.line === right),
+                    (finding) =>
+                      finding.path === name &&
+                      (finding.side === sideLEFT ? !add && finding.line === left : !del && finding.line === right),
                   )
                 : [];
 
               return (
                 '<div class="patch-row ' +
-                (add ? "added" : del ? "removed" : !line ? "chunk" : "") +
+                (add ? addAdded : del ? delRemoved : !line ? lineChunk : "") +
                 '"><i>' +
                 (line && !add ? left++ : "") +
                 "</i><i>" +
                 (line && !del ? right++ : "") +
                 "</i><code>" +
-                esc(l) +
+                esc(row) +
                 "</code></div>" +
                 linked.map(note).join("")
               );
@@ -243,16 +243,16 @@ const Review = (() => {
   function diff(raw, findings) {
     const files = parse(raw, findings);
     if (!files.length) return empty("No file changes. Review the agent’s findings above.");
-    const total = (k) => files.reduce((n, f) => n + f[k], 0);
+    const total = (field) => files.reduce((total, file) => total + file[field], 0);
     return (
       '<div class="line diff-heading"><b>' +
       files.length +
       " file" +
-      (files.length === 1 ? "" : "s") +
+      (files.length === 1 ? "" : textS) +
       ' changed</b><span class="plus">+' +
-      total("plus") +
+      total(fieldPlus) +
       '</span><span class="minus">−' +
-      total("minus") +
+      total(fieldMinus) +
       "</span></div>" +
       files
         .map(
@@ -270,57 +270,58 @@ const Review = (() => {
         .join("")
     );
   }
-  function note(n) {
+  function note(finding) {
     return (
       '<article class="finding"><strong>' +
-      esc(n.author) +
-      (n.severity ? " · " + esc(n.severity) : "") +
+      esc(finding.author) +
+      (finding.severity ? " · " + esc(finding.severity) : "") +
       "</strong><small>" +
-      esc(n.path) +
-      (n.line ? " L" + Number(n.line) : "") +
+      esc(finding.path) +
+      (finding.line ? " L" + Number(finding.line) : "") +
       "</small><p>" +
-      esc(n.body) +
+      esc(finding.body) +
       "</p></article>"
     );
   }
-  function findings(t) {
-    return [...(t.report?.items || []), ...(t.pr?.inline || [])];
+  function findings(task) {
+    return [...(task.report?.items || []), ...(task.pr?.inline || [])];
   }
-  function reviewer(t) {
-    const r = t.report,
-      pr = t.pr,
-      all = findings(t);
-    const active = t.state === "review" && tool() === "CodeRabbit";
-    const cli = active && !state.demo && t.commit && t.commit !== t.base;
-    const github = active && state.workflow.github && pr?.state === "OPEN" && !pr.stale;
+  function reviewer(task) {
+    const report = task.report,
+      pr = task.pr,
+      all = findings(task);
+    const chosen = reviewerNamed(tool());
+    const active = task.state === stateReview && !!(chosen?.local || chosen?.requestComment);
+    const cli = active && chosen.local && !state.demo && task.commit && task.commit !== task.base;
+    const github = active && chosen.requestComment && state.workflow.github && pr?.state === stateOPEN && !pr.stale;
     return (
-      (active || r
-        ? '<div class="rabbit-panel"><div class="wrap"><h3>CodeRabbit</h3>' +
-          (r
+      (active || report
+        ? '<div class="rabbit-panel"><div class="wrap"><h3>' + esc(tool()) + "</h3>" +
+          (report
             ? '<span class="minor">' +
-              esc(r.status) +
-              (r.items?.length
-                ? " · " + r.items.length + (r.items.length === 1 ? " finding" : " findings")
+              esc(report.status) +
+              (report.items?.length
+                ? " · " + report.items.length + (report.items.length === 1 ? " finding" : " findings")
                 : "") +
               "</span>"
             : "") +
-          (cli || r?.status === "Running"
-            ? r?.status === "Running"
+          (cli || report?.status === statusRunning
+            ? report?.status === statusRunning
               ? '<button id="stop-cli">Cancel review</button>'
-              : '<button id="review-cli">' + (r ? "Review again" : "Review with CLI") + "</button>"
+              : '<button id="review-cli">' + (report ? "Review again" : "Review with CLI") + "</button>"
             : "") +
           (github
-            ? t.requested
+            ? task.requested
               ? '<span class="minor">PR review requested</span>'
               : '<button id="rabbit-pr">Request PR review</button>'
             : "") +
           "</div>" +
-          (r?.message ? '<p class="minor">' + esc(r.message) + "</p>" : "") +
+          (report?.message ? '<p class="minor">' + esc(report.message) + "</p>" : "") +
           (active && state.demo
             ? '<p class="minor">Example feedback only. Live review is available in the local CLI.</p>'
             : "") +
-          (cli && !state.providers.coderabbit
-            ? '<p class="minor">For local review install the CodeRabbit CLI and run coderabbit auth login.</p>'
+          (cli && !state.providers[chosen.executable]
+            ? '<p class="minor">For local review, ' + esc(chosen.setupHint) + ".</p>"
             : "") +
           "</div>"
         : "") +
@@ -335,31 +336,31 @@ const Review = (() => {
         : "")
     );
   }
-  function confirmReview(t, remote) {
+  function confirmReview(task, remote) {
     form(
-      remote ? "Request CodeRabbit on GitHub" : "Review with CodeRabbit CLI",
-      "confirm-rabbit",
+      remote ? "Request " + esc(tool()) + " on GitHub" : "Review with " + esc(tool()) + " CLI",
+      nameConfirmRabbit,
       "<p>" +
-        esc(t.title) +
+        esc(task.title) +
         '</p><p class="muted">' +
         (remote
-          ? "Post @coderabbitai review on " + esc(t.pr.url) + "? The CodeRabbit GitHub app must be installed."
-          : "Run the local CodeRabbit CLI on " +
-            esc(t.commit.slice(0, 12)) +
+          ? "Post " + esc(reviewerNamed(tool())?.requestComment) + " on " + esc(task.pr.url) + "? The " + esc(tool()) + " GitHub app must be installed."
+          : "Run the local " + esc(tool()) + " CLI on " +
+            esc(task.commit.slice(0, confirmReviewSliceEnd)) +
             " against " +
-            esc(t.base.slice(0, 12)) +
-            "? CodeRabbit receives the change and relevant context. This runs on the host outside the coding agent sandbox.") +
+            esc(task.base.slice(0, confirmReviewSliceEnd)) +
+            "? " + esc(tool()) + " receives the change and relevant context. This runs on the host outside the coding agent sandbox.") +
         " Provider usage may apply. Findings are for you to review.</p>",
       remote ? "Post review request" : "Run review",
     );
-    $("#confirm-rabbit").onsubmit = async (e) => {
-      e.preventDefault();
-      e.stopPropagation();
-      await mutate({ action: remote ? "rabbit-pr" : "review-cli", id: t.id });
+    queryElement("#confirm-rabbit").onsubmit = async (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      await mutate({ action: remote ? actionRabbitPr : actionReviewCli, id: task.id });
     };
   }
-  function pull(t) {
-    const pr = t.pr;
+  function pull(task) {
+    const pr = task.pr;
     if (!pr) return "";
     const safe = /^https:\/\/github\.com\//.test(pr.url);
     return (
@@ -367,16 +368,16 @@ const Review = (() => {
       (safe ? '<a href="' + esc(pr.url) + '" target="_blank" rel="noopener noreferrer">' : "<b>") +
       "PR #" +
       pr.number +
-      (safe ? " " + icon("arrow") + "</a>" : "</b>") +
+      (safe ? " " + icon(nameArrow) + "</a>" : "</b>") +
       [
         pr.state,
         pr.decision,
         "CI · " + pr.checks,
         pr.conflict ? "Merge conflict" : "",
-        tool() !== "You" ? (pr.matched ? "Feedback · " : "Waiting for · ") + tool() : "",
+        tool() !== toolYou ? (pr.matched ? "Feedback · " : "Waiting for · ") + tool() : "",
       ]
         .filter(Boolean)
-        .map((k) => "<span>" + esc(k) + "</span>")
+        .map((label) => "<span>" + esc(label) + "</span>")
         .join("") +
       "</div>" +
       (pr.notes
@@ -384,49 +385,49 @@ const Review = (() => {
         : "")
     );
   }
-  function details(t) {
-    const pending = t.state === "review";
+  function details(task) {
+    const pending = task.state === stateReview;
     const publishing = state.workflow.github && !state.demo;
-    const open = publishing && t.pr?.state === "OPEN";
+    const open = publishing && task.pr?.state === stateOPEN;
     return (
       '<div class="wrap"><span class="minor">' +
-      esc(t.id) +
+      esc(task.id) +
       '</span><span class="status ' +
-      t.state +
+      task.state +
       '">' +
-      (t.next ? "Changes requested" : statuses[t.state]) +
+      (task.next ? "Changes requested" : statuses[task.state]) +
       "</span>" +
-      avatar(agent(t.agent), "xs") +
-      esc(who(t.agent)) +
+      avatar(agent(task.agent), sizeXs) +
+      esc(who(task.agent)) +
       '<button class="plain link" data-task="' +
-      t.id +
+      task.id +
       '">Task & log ' +
-      icon("arrow") +
+      icon(nameArrow) +
       "</button></div><h2>" +
-      esc(t.title) +
+      esc(task.title) +
       "</h2>" +
-      (t.branch
+      (task.branch
         ? '<div class="line branch-name">' +
-          icon("branch") +
+          icon(nameBranch) +
           "<code>" +
-          esc(t.branch) +
+          esc(task.branch) +
           "  " +
-          esc(t.commit?.slice(0, 10)) +
+          esc(task.commit?.slice(0, detailsSliceEnd)) +
           "</code></div>"
         : "") +
-      pull(t) +
-      reviewer(t) +
-      (t.result ? "<p>" + esc(t.result) + "</p>" : "") +
-      (t.feedback ? '<div class="note">' + esc(t.feedback) + " · " + esc(t.next) + "</div>" : "") +
+      pull(task) +
+      reviewer(task) +
+      (task.result ? "<p>" + esc(task.result) + "</p>" : "") +
+      (task.feedback ? '<div class="note">' + esc(task.feedback) + " · " + esc(task.next) + "</div>" : "") +
       (pending
         ? '<div class="wrap decision">' +
-          (publishing && !t.pr && t.commit && t.commit !== t.base
-            ? '<button id="publish">' + icon("branch") + "Publish PR</button>"
+          (publishing && !task.pr && task.commit && task.commit !== task.base
+            ? '<button id="publish">' + icon(nameBranch) + "Publish PR</button>"
             : "") +
           '<button id="revise">Request changes</button>' +
           (open
             ? '<span class="minor">Merge on GitHub</span>'
-            : action("done", icon("done") + "Approve & mark done", "primary", t.id)) +
+            : action(keyDone, icon(nameDone) + "Approve & mark done", cssPrimary, task.id)) +
           '</div><small class="minor">' +
           (state.demo
             ? "Sample review · No remote changes."
@@ -435,120 +436,120 @@ const Review = (() => {
               : "Approval records your decision. Merge the branch manually.") +
           "</small>"
         : "") +
-      diff(t.diff, findings(t))
+      diff(task.diff, findings(task))
     );
   }
   async function page() {
     const list = state.tasks
-      .filter((t) => t.state === "review")
+      .filter((task) => task.state === stateReview)
       .reverse()
-      .concat(state.tasks.filter((t) => t.state === "done" || t.next).reverse());
-    if (!list.some((t) => t.id === current)) current = list[0]?.id;
+      .concat(state.tasks.filter((task) => task.state === stateDone || task.next).reverse());
+    if (!list.some((task) => task.id === current)) current = list[0]?.id;
     const nextStamp = JSON.stringify([list, current, issue, state.workflow]);
     if (nextStamp === stamp) return;
     stamp = nextStamp;
-    const n = ++request;
-    const root = $("#alternate");
+    const ticket = ++request;
+    const root = queryElement("#alternate");
     root.innerHTML =
       '<div class="toolbar"><div class="line"><h1>Code review</h1><span class="count">' +
-      count("review") +
+      count(keyReview) +
       ' pending</span></div><div class="wrap">' +
       (state.workflow.github ? '<button id="sync">Sync PRs</button>' : "") +
-      action("workflow", icon("settings") + "Reviewer · " + esc(tool())) +
+      action(keyWorkflow, icon(nameSettings) + "Reviewer · " + esc(tool())) +
       "</div></div>" +
       (issue ? '<div class="note bad">' + esc(issue) + "</div>" : "") +
       '<div class="review-grid"><aside class="panel"><h2>Changes & pull requests</h2>' +
       (list
         .map(
-          (t) =>
+          (task) =>
             '<button class="review-choice" data-review-id="' +
-            t.id +
+            task.id +
             '" aria-pressed="' +
-            (t.id === current) +
+            (task.id === current) +
             '"><div class="line">' +
-            indicator(t) +
+            indicator(task) +
             "<b>" +
-            t.id +
+            task.id +
             "</b> · " +
-            esc(who(t.agent)) +
+            esc(who(task.agent)) +
             "</div><span>" +
-            esc(t.title) +
+            esc(task.title) +
             "</span><small>" +
-            (t.pr ? "PR #" + t.pr.number + " · " : "") +
-            (t.next
+            (task.pr ? "PR #" + task.pr.number + " · " : "") +
+            (task.next
               ? "Changes requested"
-              : t.reportStatus === "Running"
-                ? "Reviewing with CodeRabbit"
-                : t.state === "review"
+              : task.reportStatus === reportStatusRunning
+                ? "Reviewing with " + esc(tool())
+                : task.state === stateReview
                   ? "Awaiting review"
-                  : "Completed") +
+                  : textCompleted) +
             "</small></button>",
         )
         .join("") || empty("No submissions yet.")) +
       '</aside><section class="panel" id="change">' +
       (list.length
         ? empty("Loading patch…")
-        : empty("Completed agent work will appear here.") + action("new", "New task", "primary")) +
+        : empty("Completed agent work will appear here.") + action(keyNew, "New task", cssPrimary)) +
       "</section></div>";
-    root.querySelectorAll("[data-review-id]").forEach((b) => (b.onclick = () => go(b.dataset.reviewId)));
-    if ($("#sync")) $("#sync").onclick = () => sync(true);
+    root.querySelectorAll("[data-review-id]").forEach((button) => (button.onclick = () => go(button.dataset.reviewId)));
+    if (queryElement("#sync")) queryElement("#sync").onclick = () => sync(true);
     if (!current) return;
     try {
-      const t = await api("tasks/" + current);
-      if (n !== request || view !== "review") return;
-      shown = t;
-      $("#change").innerHTML = details(t);
-      if ($("#review-cli")) $("#review-cli").onclick = () => confirmReview(t, false);
-      if ($("#rabbit-pr")) $("#rabbit-pr").onclick = () => confirmReview(t, true);
-      if ($("#stop-cli")) $("#stop-cli").onclick = () => mutate({ action: "stop-review", id: t.id });
-      if ($("#revise")) $("#revise").onclick = () => revise(t);
-      if ($("#publish")) $("#publish").onclick = () => publish(t);
-    } catch (e) {
-      if (n === request) {
+      const task = await api(currentTasks + current);
+      if (ticket !== request || view !== viewReview) return;
+      shown = task;
+      queryElement("#change").innerHTML = details(task);
+      if (queryElement("#review-cli")) queryElement("#review-cli").onclick = () => confirmReview(task, false);
+      if (queryElement("#rabbit-pr")) queryElement("#rabbit-pr").onclick = () => confirmReview(task, true);
+      if (queryElement("#stop-cli")) queryElement("#stop-cli").onclick = () => mutate({ action: actionStopReview, id: task.id });
+      if (queryElement("#revise")) queryElement("#revise").onclick = () => revise(task);
+      if (queryElement("#publish")) queryElement("#publish").onclick = () => publish(task);
+    } catch (error) {
+      if (ticket === request) {
         stamp = "";
-        $("#change").textContent = e.message;
+        queryElement("#change").textContent = error.message;
       }
     }
   }
-  function revise(t) {
+  function revise(task) {
     form(
       "Request changes",
-      "changes",
+      nameChangesValue,
       "<p>" +
-        esc(t.title) +
+        esc(task.title) +
         "</p><label>Feedback for " +
-        esc(who(t.agent)) +
+        esc(who(task.agent)) +
         '<textarea name="notes" maxlength="3000" required autofocus placeholder="What should change before approval?"></textarea></label><p class="muted">Queues a new run for the same agent starting from the submitted commit when available. ' +
         (state.demo ? "Demo only." : "This can use provider credits.") +
         "</p>",
       "Send for revision",
     );
-    $("#changes").onsubmit = async (e) => {
-      e.preventDefault();
-      e.stopPropagation();
-      const out = await mutate({ action: "revise", id: t.id, body: e.target.elements.notes.value });
+    queryElement("#changes").onsubmit = async (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      const out = await mutate({ action: actionRevise, id: task.id, body: event.target.elements.notes.value });
       if (out) {
-        navigate("office");
-        Office.focus(t.agent);
+        navigate(whichOffice);
+        Office.focus(task.agent);
         toast(out.id + " queued for revision.");
       }
     };
   }
-  function publish(t) {
+  function publish(task) {
     form(
       "Publish pull request",
-      "publish-confirm",
+      namePublishConfirm,
       "<p>Push " +
-        esc(t.commit.slice(0, 12)) +
+        esc(task.commit.slice(0, publishSliceEnd)) +
         " to GitHub origin and open or update the pull request for " +
-        esc(t.title) +
+        esc(task.title) +
         '?</p><p class="muted">The commit and its history will leave this computer. Check the repository and patch first. You control merging.</p>',
       "Push & publish",
     );
-    $("#publish-confirm").onsubmit = (e) => {
-      e.preventDefault();
-      e.stopPropagation();
-      mutate({ action: "publish", id: t.id });
+    queryElement("#publish-confirm").onsubmit = (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      mutate({ action: actionPublish, id: task.id });
     };
   }
   return { page, goto: go, leave, actions, workflow, indicators };

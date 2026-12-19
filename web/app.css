@@ -1979,7 +1979,6 @@ canvas,
   }
 }
 
-/* Project identity */
 :root {
   --brand: #9264f6;
   --panel: color-mix(in srgb, var(--brand) 5%, #111217);
@@ -3100,7 +3099,6 @@ nav {
   color: var(--accent);
 }
 
-/* Only the current page of a large team is mounted. */
 #agent-search {
   margin: 9px 16px 2px;
   padding: 7px 10px;
@@ -3278,7 +3276,6 @@ nav {
   height: 15px;
 }
 
-/* Project stack and team coordination */
 #registry,
 #tech-form,
 .tech-section,

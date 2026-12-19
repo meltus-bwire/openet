@@ -1,21 +1,26 @@
-"""Denoiser for the standalone Blender rendering pipeline."""
-
 import os, sys
 
-sys.path.insert(0, os.environ["OIDN"])
+sys.path.insert(0, os.environ[ENVIRON_OIDN])
 import numpy as np
 import oidn
 
-w, h = map(int, sys.argv[1:])
-rgb = np.frombuffer(sys.stdin.buffer.read(), dtype=np.float32).reshape(h, w, 3).copy()
+ENVIRON_OIDN = "OIDN"
+NEW_FILTER_RT = "RT"
+RESHAPE_ARGUMENT_3 = 3
+SET_SHARED_FILTER_IMAGE_COLOR = "color"
+SET_SHARED_FILTER_IMAGE_OUTPUT = "output"
+
+
+width, height = map(int, sys.argv[1:])
+rgb = np.frombuffer(sys.stdin.buffer.read(), dtype=np.float32).reshape(height, width, RESHAPE_ARGUMENT_3).copy()
 out = rgb.copy()
-d = oidn.NewDevice()
-oidn.CommitDevice(d)
-f = oidn.NewFilter(d, "RT")
-oidn.SetSharedFilterImage(f, "color", rgb, oidn.FORMAT_FLOAT3, w, h)
-oidn.SetSharedFilterImage(f, "output", out, oidn.FORMAT_FLOAT3, w, h)
-oidn.CommitFilter(f)
-oidn.ExecuteFilter(f)
-oidn.ReleaseFilter(f)
-oidn.ReleaseDevice(d)
+device = oidn.NewDevice()
+oidn.CommitDevice(device)
+denoiser = oidn.NewFilter(device, NEW_FILTER_RT)
+oidn.SetSharedFilterImage(denoiser, SET_SHARED_FILTER_IMAGE_COLOR, rgb, oidn.FORMAT_FLOAT3, width, height)
+oidn.SetSharedFilterImage(denoiser, SET_SHARED_FILTER_IMAGE_OUTPUT, out, oidn.FORMAT_FLOAT3, width, height)
+oidn.CommitFilter(denoiser)
+oidn.ExecuteFilter(denoiser)
+oidn.ReleaseFilter(denoiser)
+oidn.ReleaseDevice(device)
 sys.stdout.buffer.write(out.tobytes())

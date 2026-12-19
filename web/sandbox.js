@@ -1,116 +1,139 @@
 "use strict";
 const Isolation = (() => {
-  const labels = { native: "Native", docker: "Docker container", sbx: "Docker Sandboxes · SBX" };
-  const claudeModes = { full: "Full permissions in SBX", acceptEdits: "Accept edits (acceptEdits)" };
-  function summary(s) {
-    if (s?.mode?.startsWith("ext-")) return "Trusted runtime · " + s.mode;
-    if (!s?.mode || s.mode === "native") return "Native · Host permissions";
+  const minimumMemory = 512;
+  const maximumMemory = 65536;
+  const maximumProcessors = 64;
+  const suggestedMemory = 1024;
+  const suggestedProcessors = 1;
+  const editAccess = "edit";
+  const readAccess = "read";
+  const environments = () => state.environments || [];
+  const environmentOf = (mode) => environments().find((environment) => environment.id === (mode || environments()[0]?.id));
+  const definitionOf = (provider) => (state.catalog || []).find((definition) => definition.id === provider);
+  const isAdapter = (identifier) => !!state.extensions?.[identifier];
+  const permissionLabel = (mode) => {
+    const owner = (state.catalog || []).find((definition) => definition.permissionLabels?.[mode]);
+    return owner ? owner.permissionLabels[mode] : mode;
+  };
+  function summary(sandbox) {
+    const environment = environmentOf(sandbox?.mode);
+    if (!environment) return "Trusted runtime · " + sandbox.mode;
+    if (!environment.isolated) return environment.summary || environment.label;
+    const network = environment.networks.find((offered) => offered.id === sandbox.network);
     return [
-      labels[s.mode],
-      ...(s.mode === "sbx" && s.claudePermissions ? [claudeModes[s.claudePermissions]] : []),
-      s.network === "policy" ? "SBX policy" : s.network === "offline" ? "Offline" : "Provider only",
-      s.cpus ? s.cpus + " CPU" : "Default CPU",
-      s.memory ? s.memory + " MiB" : "Default memory",
-      s.reuse ? "Dedicated VM · Stop when idle" : s.keep ? "Keep stopped" : "Auto-remove",
+      environment.label,
+      ...(sandbox.permissions ? [permissionLabel(sandbox.permissions)] : []),
+      network ? network.label : sandbox.network,
+      sandbox.cpus ? sandbox.cpus + " CPU" : "Default CPU",
+      sandbox.memory ? sandbox.memory + " MiB" : "Default memory",
+      sandbox.reuse ? "Dedicated VM · Stop when idle" : sandbox.keep ? "Keep stopped" : textAutoRemove,
     ].join(" · ");
   }
-  function fields(a) {
-    const s = a.sandbox || {};
+  function fields(agent) {
+    const sandbox = agent.sandbox || {};
+    const configured = !!environmentOf(sandbox.mode)?.isolated;
+    const labels = Object.fromEntries(environments().map((environment) => [environment.id, environment.label]));
     return (
       '<div id="isolation"><label>Execution environment' +
-      field("runtime", { ...labels, ...Stack.extras("runtime") }, s.mode || "native") +
+      field(nameRuntime, { ...labels, ...Stack.extras(argument1Runtime) }, sandbox.mode || environments()[0]?.id) +
       "</label>" +
-      '<div id="box-options"><label hidden id="claude-permissions">Claude permissions' +
-      field("claudePermissions", claudeModes, s.claudePermissions || "full") +
+      '<div id="box-options"><label hidden id="permission-mode">Provider permissions' +
+      '<select name="permissions"></select>' +
       '<small class="minor" id="permission-info"></small></label>' +
-      '<div class="row"><label>Network<select name="network"></select></label><label>CPUs<input name="cpus" type="number" required min="0" max="64" value="' +
-      (s.mode && s.mode !== "native" ? s.cpus : 1) +
-      '"></label><label>Memory (MiB)<input name="memory" type="number" required min="0" max="65536" value="' +
-      (s.mode && s.mode !== "native" ? s.memory : 1024) +
+      '<div class="row"><label>Network<select name="network"></select></label><label>CPUs<input name="cpus" type="number" required min="0" max="' +
+      maximumProcessors +
+      '" value="' +
+      (configured ? sandbox.cpus : suggestedProcessors) +
+      '"></label><label>Memory (MiB)<input name="memory" type="number" required min="0" max="' +
+      maximumMemory +
+      '" value="' +
+      (configured ? sandbox.memory : suggestedMemory) +
       '"></label></div>' +
-      '<small class="minor">Use 512 MiB or more. Zero uses the runtime default and can be unlimited.</small>' +
+      '<small class="minor">Use ' +
+      minimumMemory +
+      " MiB or more. Zero uses the runtime default and can be unlimited.</small>" +
       '<label class="check"><input name="reuse" type="checkbox" ' +
-      (s.reuse ? "checked" : "") +
+      (sandbox.reuse ? reuseChecked : "") +
       ">Reuse a dedicated microVM for edit tasks</label>" +
       '<label class="check"><input name="destroy" type="checkbox" ' +
-      (s.keep ? "" : "checked") +
+      (sandbox.keep ? "" : textChecked) +
       '>Remove the edit sandbox after each run</label></div><p class="muted" id="isolation-info"></p></div>'
     );
   }
-  function bind(f, a) {
-    const d = f.elements;
+  function bind(form, agent) {
+    const fields = form.elements;
     function update() {
-      const mode = d.runtime.value,
-        native = mode === "native" || mode.startsWith("ext-");
-      $("#box-options").hidden = native;
-      for (const input of $("#box-options").querySelectorAll("input, select")) input.disabled = native;
-      const claudeEdit = mode === "sbx" && d.provider.value === "claude" && d.access.value === "edit";
-      $("#claude-permissions").hidden = d.claudePermissions.disabled = !claudeEdit;
-      $("#permission-info").textContent =
-        d.claudePermissions.value === "full"
-          ? "Claude can run commands and tests without approval inside the microVM. SBX network policy and configured credentials still apply."
-          : "Claude can edit files automatically. Commands that need approval may be blocked in unattended runs.";
-      d.reuse.closest("label").hidden = d.reuse.disabled = mode !== "sbx" || d.access.value !== "edit";
-      const dedicated = !d.reuse.disabled && d.reuse.checked;
-      d.destroy.closest("label").hidden = d.access.value === "read" || dedicated;
-      if (d.network.dataset.mode !== mode) {
-        d.network.dataset.mode = mode;
-        d.network.innerHTML =
-          mode === "docker"
-            ? '<option value="restricted">Provider only</option><option value="offline">Offline</option>'
-            : '<option value="policy">SBX policy</option>';
-        if (mode === a.sandbox?.mode && a.sandbox.network) d.network.value = a.sandbox.network;
+      const mode = fields.runtime.value,
+        environment = environmentOf(mode),
+        unconfined = !environment?.isolated;
+      queryElement("#box-options").hidden = unconfined;
+      for (const input of queryElement("#box-options").querySelectorAll("input, select")) input.disabled = unconfined;
+      const definition = definitionOf(fields.provider.value);
+      const modes =
+        definition && mode === definition.permissionRuntime && fields.access.value === editAccess
+          ? definition.permissionModes || []
+          : [];
+      const offered = fields.provider.value + ":" + modes.join(",");
+      if (fields.permissions.dataset.offered !== offered) {
+        fields.permissions.dataset.offered = offered;
+        fields.permissions.innerHTML = modes
+          .map((entry) => '<option value="' + esc(entry) + '">' + esc(definition.permissionLabels?.[entry] || entry) + "</option>")
+          .join("");
+        const saved = agent.sandbox?.permissions;
+        fields.permissions.value = modes.includes(saved) ? saved : definition?.defaultPermission || "";
       }
-      d.memory.setCustomValidity(
-        !native && Number(d.memory.value) > 0 && Number(d.memory.value) < 512
-          ? "Use at least 512 MiB or zero."
+      queryElement("#permission-mode").hidden = fields.permissions.disabled = !modes.length;
+      queryElement("#permission-info").textContent = definition?.permissionNotes?.[fields.permissions.value] || "";
+      fields.reuse.closest(selectorLabel).hidden = fields.reuse.disabled = !environment?.reuse || fields.access.value !== editAccess;
+      const dedicated = !fields.reuse.disabled && fields.reuse.checked;
+      fields.destroy.closest(selectorLabel).hidden = fields.access.value === readAccess || dedicated;
+      if (fields.network.dataset.mode !== mode) {
+        fields.network.dataset.mode = mode;
+        fields.network.innerHTML = (environment?.networks || [])
+          .map((network) => '<option value="' + esc(network.id) + '">' + esc(network.label) + "</option>")
+          .join("");
+        if (mode === agent.sandbox?.mode && agent.sandbox.network) fields.network.value = agent.sandbox.network;
+      }
+      fields.memory.setCustomValidity(
+        !unconfined && Number(fields.memory.value) > 0 && Number(fields.memory.value) < minimumMemory
+          ? "Use at least " + minimumMemory + " MiB or zero."
           : "",
       );
-      const available =
-        state.demo ||
-        mode.startsWith("ext-") ||
-        d.provider.value.startsWith("ext-") ||
-        state.providers[native ? d.provider.value : mode];
+      const required = unconfined ? definition?.executable || fields.provider.value : environment.executable;
+      const available = state.demo || isAdapter(mode) || isAdapter(fields.provider.value) || state.providers[required];
+      const network = (environment?.networks || []).find((candidate) => candidate.id === fields.network.value);
       const help = dedicated
         ? "The VM keeps tools and home files. New tasks receive fresh project files. The VM stops between tasks. Stack service grants require disposable runs."
-        : mode.startsWith("ext-")
+        : !environment
           ? "Trusted runtime adapter. The adapter controls process isolation and networking."
-          : native
-            ? "Runs with your host permissions. Git worktrees separate changes but do not restrict access."
-            : mode === "sbx"
-              ? "Local microVM for each call. Configure credentials and network policy in sbx. Requires virtualization."
-              : d.network.value === "offline"
-                ? "No networking. Cloud models cannot respond in this mode."
-                : "Build with bitcrew --build-runner. A private gateway uses " +
-                  (d.provider.value === "claude" ? "ANTHROPIC_API_KEY" : "CODEX_API_KEY or OPENAI_API_KEY") +
-                  " from the Bitcrew process.";
-      $("#isolation-info").textContent =
-        (a.sandbox?.reuse
-          ? "Changing provider, CPU, memory, Claude permissions or disabling reuse detaches the old machine for manual removal. "
+          : network?.help || environment.help;
+      queryElement("#isolation-info").textContent =
+        (agent.sandbox?.reuse
+          ? "Changing provider, CPU, memory, provider permissions or disabling reuse detaches the old machine for manual removal. "
           : "") +
-        (available ? "" : "Missing " + (native ? d.provider.value : mode) + " CLI. ") +
+        (available ? "" : "Missing " + required + " CLI. ") +
         help +
-        (native
+        (unconfined
           ? ""
           : " Only committed files are mounted. Read-only calls always use a disposable copy. No native fallback.") +
-        (!native && !dedicated && d.access.value === "edit" && !d.destroy.checked
+        (!unconfined && !dedicated && fields.access.value === editAccess && !fields.destroy.checked
           ? " You keep the stopped runtime and its files. Remove them manually."
           : "");
     }
-    f.addEventListener("input", update);
-    f.addEventListener("change", update);
+    form.addEventListener(eventInput, update);
+    form.addEventListener(eventChange, update);
     update();
   }
-  function read(d) {
-    if (d.runtime === "native" || d.runtime.startsWith("ext-")) return { mode: d.runtime };
+  function read(fields) {
+    if (!environmentOf(fields.runtime)?.isolated) return { mode: fields.runtime };
     return {
-      mode: d.runtime,
-      ...(d.claudePermissions ? { claudePermissions: d.claudePermissions } : {}),
-      network: d.network,
-      cpus: Number(d.cpus),
-      memory: Number(d.memory),
-      reuse: !!d.reuse,
-      keep: !d.reuse && d.access === "edit" && !d.destroy,
+      mode: fields.runtime,
+      ...(fields.permissions ? { permissions: fields.permissions } : {}),
+      network: fields.network,
+      cpus: Number(fields.cpus),
+      memory: Number(fields.memory),
+      reuse: !!fields.reuse,
+      keep: !fields.reuse && fields.access === editAccess && !fields.destroy,
     };
   }
   return { summary, fields, bind, read };
