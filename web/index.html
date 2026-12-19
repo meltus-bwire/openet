@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#101015" />
+    <title>Bitcrew · Office</title>
+    <link rel="icon" href="/icon.svg" />
+    <link rel="stylesheet" href="/app.css" />
+    <script defer src="/interior.js"></script>
+    <script defer src="/brand.js"></script>
+    <script defer src="/actors.js"></script>
+    <script defer src="/monitors.js"></script>
+    <script defer src="/projects.js"></script>
+    <script defer src="/review.js"></script>
+    <script defer src="/roster.js"></script>
+    <script defer src="/lines.js"></script>
+    <script defer src="/speech.js"></script>
+    <script defer src="/office.js"></script>
+    <script defer src="/sandbox.js"></script>
+    <script defer src="/stack.js"></script>
+    <script defer src="/team.js"></script>
+    <script defer src="/app.js"></script>
+  </head>
+  <body>
+    <header>
+      <div class="bar">
+        <div class="brand-group">
+          <button class="brand plain" data-view="office" aria-label="Bitcrew home">
+            <img src="/icon.svg" alt="" /><span id="brand-name">Bitcrew</span>
+          </button>
+          <div class="separator"></div>
+          <button class="plain project" data-view="projects">
+            <i data-icon="folder"></i><span id="repo"></span><i data-icon="down"></i>
+          </button>
+        </div>
+        <nav>
+          <button data-view="office" class="plain active"><i data-icon="office"></i>Office</button>
+          <button data-view="projects" class="plain">
+            <i data-icon="folder"></i>Projects<span id="pcount" hidden class="count"></span>
+          </button>
+          <button data-view="tasks" class="plain">
+            <i data-icon="board"></i>Tasks<span class="count" id="ntasks"></span>
+          </button>
+          <button data-view="review" class="plain">
+            <i data-icon="branch"></i>Code review<span class="count" id="npending"></span>
+          </button>
+          <button data-view="activity" class="plain"><i data-icon="activity"></i>Activity</button>
+        </nav>
+        <div class="tools">
+          <button
+            class="plain"
+            id="attention"
+            data-do="actions"
+            title="Action items"
+            aria-label="Action items"
+          >
+            <i data-icon="tasks"></i><span>0</span>
+          </button>
+          <button
+            id="download"
+            class="plain icon"
+            data-do="download"
+            title="Download Bitcrew and source"
+            aria-label="Downloads"
+            hidden
+          >
+            <i data-icon="download"></i><span>Downloads</span></button
+          ><button id="mode" class="plain minor" data-do="project"></button>
+          <button class="plain icon" title="Settings" aria-label="Settings" data-do="settings">
+            <i data-icon="settings"></i>
+          </button>
+          <button class="primary new" data-do="new"><i data-icon="plus"></i>New task</button>
+        </div>
+      </div>
+    </header>
+    <main>
+      <div id="office">
+        <section id="room" class="panel" aria-label="Interactive office">
+          <div class="stage">
+            <canvas width="1600" height="800" id="scene"></canvas>
+            <div id="wall" aria-hidden="true">
+              <img id="wall-logo" alt="" hidden /><span id="wall-name"></span>
+            </div>
+            <div id="tags"></div>
+            <div id="progress" hidden></div>
+          </div>
+          <div id="shoulder" hidden></div>
+          <div class="hud" id="focus-bar" hidden></div>
+          <div class="hud" id="conveyor" aria-label="Code flow"></div>
+          <div class="hud top-left">
+            <span id="live"><i class="dot Working"></i>Live</span>
+            <div id="floor-picker" hidden>
+              <button id="floor-prev" title="Previous occupied floor" aria-label="Previous occupied floor">
+                <i data-icon="right"></i>
+              </button>
+              <button id="floor" title="Jump to floor">
+                <span id="level"></span><i data-icon="down"></i>
+              </button>
+              <button id="floor-next" title="Next occupied floor" aria-label="Next occupied floor">
+                <i data-icon="right"></i>
+              </button>
+            </div>
+          </div>
+          <div class="hud top-right">
+            <button id="speed" title="Animation speed" aria-label="Animation speed">1×</button>
+            <button id="motion" title="Pause motion" aria-label="Pause motion">
+              <i data-icon="pause"></i>
+            </button>
+            <button id="sound" title="Turn on office music" aria-label="Turn on office music">
+              <i data-icon="mute"></i>
+            </button>
+            <button id="expand" title="Expand office" aria-label="Expand office">
+              <i data-icon="expand"></i>
+            </button>
+          </div>
+          <div class="hud" id="scene-controls" hidden>
+            <button data-scene="desk" aria-pressed="true"><i data-icon="office"></i>Desks</button>
+            <button data-scene="coffee"><i data-icon="coffee"></i>Coffee</button>
+            <button data-scene="talk"><i data-icon="chat"></i>Side chat</button>
+            <button data-scene="stand"><i data-icon="team"></i>Stand-up</button>
+          </div>
+          <div class="hud bottom-right">
+            <button id="less" title="Zoom out" aria-label="Zoom out"><i data-icon="minus"></i></button>
+            <button id="zoom" title="Reset zoom">100%</button>
+            <button id="more" title="Zoom in" aria-label="Zoom in"><i data-icon="plus"></i></button>
+          </div>
+        </section>
+        <section class="panel team">
+          <div class="panel-title">
+            <h2><i data-icon="team"></i>Agents<span class="count" id="nagents"></span></h2>
+            <button class="tiny" data-do="add"><i data-icon="plus"></i>Add agent</button>
+          </div>
+          <input
+            id="agent-search"
+            type="search"
+            placeholder="Find by name, role, floor or desk"
+            aria-label="Search agents"
+            hidden
+          />
+          <div id="agents"></div>
+          <div id="agent-pages" hidden>
+            <button id="agent-back" class="plain" aria-label="Previous agents">
+              <i data-icon="right"></i>
+            </button>
+            <span id="agent-range" aria-live="polite"></span>
+            <button id="agent-next" class="plain" aria-label="Next agents"><i data-icon="right"></i></button>
+          </div>
+          <div class="team-footer">
+            <button id="switch-team" class="tiny" data-do="toggle-team" hidden>My team</button
+            ><button class="plain" id="pause" data-do="pause"></button>
+          </div>
+        </section>
+        <section class="panel chat" id="chat">
+          <div class="panel-title">
+            <h2><i data-icon="chat"></i>Team chat</h2><button class="tiny" id="team-talk" data-do="talk">Discuss</button><button id="stop-talk" hidden class="plain icon danger" data-do="end-talk" aria-label="End conversation"><i data-icon="close"></i></button>
+            <button
+              class="plain icon"
+              id="expand-chat"
+              title="Expand team chat"
+              aria-label="Expand team chat"
+            >
+              <i data-icon="expand"></i>
+            </button>
+          </div>
+          <div id="messages" aria-live="polite"></div>
+          <form id="composer">
+            <button
+              class="plain target"
+              type="button"
+              data-do="target"
+              title="Choose recipient"
+              id="recipient"
+            ></button>
+            <textarea
+              rows="1"
+              maxlength="6000"
+              id="body"
+              required
+              placeholder="Message your team…"
+              aria-label="Message your team"
+            ></textarea>
+            <button
+              type="submit"
+              class="primary icon"
+              title="Send message"
+              aria-label="Send message"
+              id="send"
+            >
+              <i data-icon="up"></i>
+            </button>
+          </form>
+        </section>
+        <section class="panel queue">
+          <div class="panel-title">
+            <h2><i data-icon="tasks"></i>Task queue</h2>
+            <button class="plain link" data-view="tasks">View all <i data-icon="arrow"></i></button>
+          </div>
+          <div id="queue"></div>
+        </section>
+      </div>
+      <div id="alternate" hidden></div>
+    </main>
+    <dialog id="detail"></dialog>
+    <div id="toast" role="status" hidden></div>
+  </body>
+</html>
