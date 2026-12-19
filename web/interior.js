@@ -1,137 +1,133 @@
-// The still plates use the same camera coordinates as the exported desks.
-// Repaint materials once per brand change, before actors and the depth matte.
 "use strict";
 const Interior = (() => {
   let revision,
     rooms = new Map();
-  function plate(base, view, brand, logo, width = 1600) {
-    const c = document.createElement("canvas");
-    c.width = width;
-    c.height = width / 2;
-    const g = c.getContext("2d", { alpha: false });
-    g.scale(width / 1600, width / 1600);
-    g.drawImage(base, 0, 0, 1600, 800);
+  function plate(base, view, brand, logo, width = plateWidthDefault) {
+    const canvas = document.createElement(tagCanvas);
+    canvas.width = width;
+    canvas.height = width / plateWidthDivisor;
+    const graphics = canvas.getContext(contextKind2d, { alpha: false });
+    graphics.scale(width / plateWidthDivisorValue, width / plateWidthDivisor2);
+    graphics.drawImage(base, 0, 0, plateDrawImageThird, plateDrawImageFourth);
     const { color, finish } = brand;
-    const glass = finish === "graphite" ? "#343947" : color;
-    function material(path, paint, amount, blend = "color") {
-      g.save();
-      g.globalCompositeOperation = blend;
-      g.globalAlpha = amount;
-      g.fillStyle = paint;
-      g.fill(new Path2D(path), "evenodd");
-      g.restore();
+    const glass = finish === finishGraphite ? "#343947" : color;
+    function material(path, paint, amount, blend = blendColor) {
+      graphics.save();
+      graphics.globalCompositeOperation = blend;
+      graphics.globalAlpha = amount;
+      graphics.fillStyle = paint;
+      graphics.fill(new Path2D(path), argument2Evenodd);
+      graphics.restore();
     }
-    function lit(x, y, w, h, strength) {
-      g.save();
-      g.translate(x, y);
-      g.scale(w, h);
-      g.globalCompositeOperation = "screen";
-      const light = g.createRadialGradient(0, 0, 0, 0, 0, 1);
+    function lit(left, top, width, height, strength) {
+      graphics.save();
+      graphics.translate(left, top);
+      graphics.scale(width, height);
+      graphics.globalCompositeOperation = globalCompositeOperationScreen;
+      const light = graphics.createRadialGradient(0, 0, 0, 0, 0, 1);
       light.addColorStop(0, color);
-      light.addColorStop(1, color + "00");
-      g.globalAlpha = strength;
-      g.fillStyle = light;
-      g.fillRect(-1, -1, 2, 2);
-      g.restore();
+      light.addColorStop(1, color + color00);
+      graphics.globalAlpha = strength;
+      graphics.fillStyle = light;
+      graphics.fillRect(-1, -1, litFillRectWidth, litFillRectHeight);
+      graphics.restore();
     }
     function strip(path, weight) {
-      g.save();
-      g.strokeStyle = g.shadowColor = color;
-      g.shadowBlur = weight * 3;
-      g.lineCap = "round";
-      g.lineWidth = weight;
-      g.stroke(new Path2D(path));
-      g.strokeStyle = "rgba(255,255,255,0.65)";
-      g.lineWidth = weight * 0.32;
-      g.stroke(new Path2D(path));
-      g.restore();
+      graphics.save();
+      graphics.strokeStyle = graphics.shadowColor = color;
+      graphics.shadowBlur = weight * stripWeightFactor;
+      graphics.lineCap = lineCapRound;
+      graphics.lineWidth = weight;
+      graphics.stroke(new Path2D(path));
+      graphics.strokeStyle = "rgba(255,255,255,0.65)";
+      graphics.lineWidth = weight * stripWeightFactorValue;
+      graphics.stroke(new Path2D(path));
+      graphics.restore();
     }
     function wall(path) {
-      if (finish === "oak") return;
-      material(path, glass, 0.92);
-      material(path, glass, finish === "graphite" ? 0.57 : 0.34, "multiply");
+      if (finish === finishOak) return;
+      material(path, glass, wallMaterialAmount);
+      material(path, glass, finish === finishGraphite ? wallMaterialAmountWhenFinish : wallMaterialAmountOtherwise, blendMultiply);
     }
-    function stamp(x, y, size, tilt = 0) {
+    function stamp(centerX, centerY, size, tilt = 0) {
       if (!logo?.naturalWidth) return;
-      const k = size / Math.max(logo.naturalWidth, logo.naturalHeight);
-      g.save();
-      g.translate(x, y);
-      g.transform(1, tilt, -tilt * 0.46, 0.94, 0, 0);
-      g.shadowBlur = 2;
-      g.shadowColor = "#0009";
-      g.drawImage(
+      const scale = size / Math.max(logo.naturalWidth, logo.naturalHeight);
+      graphics.save();
+      graphics.translate(centerX, centerY);
+      graphics.transform(1, tilt, -tilt * stampTiltFactor, stampTransformArgument4, 0, 0);
+      graphics.shadowBlur = stampShadowBlur;
+      graphics.shadowColor = "#0009";
+      graphics.drawImage(
         logo,
-        (-logo.naturalWidth * k) / 2,
-        (-logo.naturalHeight * k) / 2,
-        logo.naturalWidth * k,
-        logo.naturalHeight * k,
+        (-logo.naturalWidth * scale) / stampDivisor,
+        (-logo.naturalHeight * scale) / stampDivisor,
+        logo.naturalWidth * scale,
+        logo.naturalHeight * scale,
       );
-      g.restore();
+      graphics.restore();
     }
-    if (view === "studio") {
+    if (view === viewStudio) {
       wall(
         "M567 0H1033L1016 229H964V210H944V226H929L918 213H861L822 205V226H781L778 205L733 216V226H663V194L685 163L610 155L606 218H634V226H584Z",
       );
-      lit(800, 72, 244, 138, 0.29);
-      lit(800, 714, 685, 260, 0.105);
-      strip("M569 0L585 228M1031 0L1015 228M593 228H632M664 228H732M781 228H819M965 228H1004", 4);
-      // The back of each laptop carries the company mark. No editor
-      // content is visible from this camera.
+      lit(plateLitLeft, plateLitTop, plateLitWidth, plateLitHeight, plateLitStrength);
+      lit(plateLitLeft, plateLitTopValue, plateLitWidthValue, plateLitHeightValue, plateLitStrengthValue);
+      strip("M569 0L585 228M1031 0L1015 228M593 228H632M664 228H732M781 228H819M965 228H1004", plateStripWeight);
       for (const side of [1, -1]) {
-        g.save();
+        graphics.save();
         if (side < 0) {
-          g.translate(1600, 0);
-          g.scale(-1, 1);
+          graphics.translate(plateTranslateX, 0);
+          graphics.scale(-1, 1);
         }
-        strip("M509 472L544 459M582 445L614 433M659 393V412M645 287L669 280M701 273L726 265M762 238V254", 3);
+        strip("M509 472L544 459M582 445L614 433M659 393V412M645 287L669 280M701 273L726 265M762 238V254", plateStripWeightValue);
         material(
           "M348 539L399 521L410 536L487 509L492 524L532 510L547 527L446 565L445 535L356 552ZM522 338L555 328L564 335L529 339Z",
           color,
-          0.68,
+          plateMaterialAmount,
         );
-        g.fillStyle = "#241e23";
-        g.fillRect(396, 558, 16, 12);
-        g.fillRect(556, 344, 13, 12);
-        g.restore();
-        stamp(800 - side * 396, 564, 22, -side * 0.19);
-        stamp(800 - side * 238, 350, 16, -side * 0.12);
+        graphics.fillStyle = "#241e23";
+        graphics.fillRect(plateFillRectLeft, plateFillRectTop, plateFillRectWidth, plateFillRectHeight);
+        graphics.fillRect(plateFillRectLeftValue, plateFillRectTopValue, plateFillRectWidthValue, plateFillRectHeight);
+        graphics.restore();
+        stamp(plateOffset - side * plateSideFactor, plateStampCenterY, plateStampSize, -side * plateSideFactorValue);
+        stamp(plateOffset - side * plateSideFactor2, plateStampCenterYValue, plateStampSizeValue, -side * plateSideFactor3);
       }
-    } else if (view === "huddle") {
-      g.scale(1600 / 1400, 1600 / 1400);
+    } else if (view === viewHuddle) {
+      graphics.scale(plateNumerator / plateDivisor, plateNumerator / plateDivisor);
       wall(
         "M410 0H990L982 372H914V336H887V370H869L866 350H769V370H520L525 337L547 286L536 269L452 269L440 340L480 354V370H418Z",
       );
-      lit(700, 156, 311, 240, 0.36);
-      lit(700, 613, 532, 178, 0.12);
-      strip("M410 0L418 379M989 0L980 379M434 373H479M521 373H769M870 373H886M916 373H968", 6);
-      strip("M411 510H987", 3);
+      lit(plateLitLeftValue, plateLitTop2, plateLitWidth2, plateLitHeight2, plateLitStrength2);
+      lit(plateLitLeft2, plateLitTop3, plateLitWidth3, plateLitHeight3, plateLitStrength3);
+      strip("M410 0L418 379M989 0L980 379M434 373H479M521 373H769M870 373H886M916 373H968", plateStripWeight2);
+      strip("M411 510H987", plateStripWeight3);
     } else {
       wall(
         "M0 0H960L952 196L638 189L630 193L634 294L369 323L370 229L341 216L337 87L265 70L216 101L161 79L133 92L58 123L81 191L159 196L177 254L6 306L0 305Z",
       );
-      material("M960 0H1600V294L1525 364L1451 376L1491 150L1219 144L1187 210L955 196Z", color, 0.5);
+      material("M960 0H1600V294L1525 364L1451 376L1491 150L1219 144L1187 210L955 196Z", color, plateMaterialAmountValue);
       material(
         "M157 696L280 597L488 581L499 528L817 547L800 588L889 597L873 752Z M273 654L303 625L337 623L350 638L315 688L273 684Z M350 696L410 626L694 652L670 721Z",
         color,
-        0.44,
+        plateMaterialAmount2,
       );
-      lit(540, 50, 573, 164, 0.33);
-      strip("M0 40L985 37", 8);
-      strip("M161 696L872 753", 3);
-      stamp(83, 632, 50, -0.13);
-      g.save();
-      g.translate(679, 149);
-      g.shadowColor = color;
-      g.shadowBlur = 17;
-      g.font = "760 39px Geist, sans-serif";
-      g.textBaseline = "middle";
-      g.fillStyle = "#fff";
-      const w = Math.min(423, g.measureText(brand.name).width);
-      stamp(-w / 2 - 35, 0, 45);
-      g.fillText(brand.name, -w / 2, 0, 423);
-      g.restore();
+      lit(plateLitLeft3, plateLitTop4, plateLitWidth4, plateLitHeight4, plateLitStrength4);
+      strip("M0 40L985 37", plateStripWeight4);
+      strip("M161 696L872 753", plateStripWeight3);
+      stamp(plateStampCenterX, plateStampCenterY2, plateStampSize2, -plateStampTilt);
+      graphics.save();
+      graphics.translate(plateTranslateXValue, plateTranslateY);
+      graphics.shadowColor = color;
+      graphics.shadowBlur = plateShadowBlur;
+      graphics.font = "760 39px Geist, sans-serif";
+      graphics.textBaseline = textBaselineMiddle;
+      graphics.fillStyle = "#fff";
+      const nameWidth = Math.min(plateMinArgument1, graphics.measureText(brand.name).width);
+      stamp(-nameWidth / plateNameWidthDivisor - plateOffsetValue, 0, plateStampSize3);
+      graphics.fillText(brand.name, -nameWidth / plateNameWidthDivisor, 0, plateFillTextMaximumWidth);
+      graphics.restore();
     }
-    return c;
+    return canvas;
   }
   function room(base, view) {
     if (revision !== state.brandID) {
@@ -139,7 +135,7 @@ const Interior = (() => {
       revision = state.brandID;
     }
     if (!rooms.has(view))
-      rooms.set(view, plate(base, view, Branding.theme, document.getElementById("wall-logo")));
+      rooms.set(view, plate(base, view, Branding.theme, document.getElementById(argument1WallLogo)));
     return rooms.get(view);
   }
   return { room, plate };
