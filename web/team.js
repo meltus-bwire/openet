@@ -10,29 +10,29 @@ const Team = (() => {
     inspected = dialogAgent = null;
   }
   function submit(id, cb) {
-    const f = $("#" + id);
-    f.onsubmit = (e) => {
-      e.preventDefault();
-      e.stopPropagation();
-      cb(new FormData(f));
+    const form = queryElement("#" + id);
+    form.onsubmit = (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      cb(new FormData(form));
     };
   }
   function settings() {
     modal();
     form(
       "Team automation",
-      "automation",
+      nameAutomation,
       "<h3>" +
         esc(state.repo) +
         '</h3><label class="check"><input name="assign" type="checkbox" ' +
-        (state.autoAssign ? "checked" : "") +
+        (state.autoAssign ? autoAssignChecked : "") +
         '>Allow the lead to assign plans automatically</label><p class="muted">New plans from team chat and incoming handoffs can start worker jobs without your review. Publishing and merging stay separate.</p><label class="check"><input name="resume" type="checkbox" ' +
-        (state.autoResume ? "checked" : "") +
+        (state.autoResume ? autoResumeChecked : "") +
         '>Resume work when dependencies are done</label><p class="muted">After all linked tasks finish, start a continuation from the saved commit. Up to three automatic continuations per chain. Human requests still wait for you.</p>',
       "Save automation",
     );
-    submit("automation", (d) =>
-      mutate({ action: "automation", autoAssign: d.has("assign"), autoResume: d.has("resume") }),
+    submit(idAutomation, (fields) =>
+      mutate({ action: actionAutomation, autoAssign: fields.has(fieldAssign), autoResume: fields.has(fieldResume) }),
     );
   }
   function phase() {
@@ -40,7 +40,7 @@ const Team = (() => {
     const list = Projects.targets();
     form(
       "Coordinate a phase",
-      "phase-form",
+      namePhaseForm,
       '<label>Objective<textarea required name="goal" maxlength="4000" placeholder="What should these teams deliver together?"></textarea></label><h4>Coordinated by ' +
         esc(lead().name) +
         " · " +
@@ -48,21 +48,21 @@ const Team = (() => {
         "</h4>" +
         list
           .map(
-            (x) =>
+            (entry) =>
               '<label class="check"><input type="checkbox" name="repo" value="' +
-              esc(x.id) +
+              esc(entry.id) +
               '" checked>' +
-              esc(x.name) +
+              esc(entry.name) +
               " · " +
-              esc(x.lead) +
+              esc(entry.lead) +
               "</label>",
           )
           .join("") +
         '<p class="muted">Your lead sends a tailored brief to each selected project. Each team plans against its own files and follows its own automation settings. This starts provider calls.</p>',
       "Send to leads",
     );
-    submit("phase-form", async (d) => {
-      if (await mutate({ action: "phase", body: d.get("goal"), targets: d.getAll("repo") }))
+    submit(idPhaseForm, async (fields) => {
+      if (await mutate({ action: actionPhase, body: fields.get(fieldGoal), targets: fields.getAll(argument1Repo) }))
         toast("Coordinator is preparing the briefs.");
     });
   }
@@ -70,26 +70,26 @@ const Team = (() => {
     modal();
     form(
       "Unblock " + esc(id),
-      "unblock-form",
+      nameUnblockForm,
       '<label>What changed?<textarea required name="reply" maxlength="3000" placeholder="Describe what is ready and how to verify it."></textarea></label><p class="muted">The same engineer will continue from the last commit. Keep secret values out of your reply.</p>',
       "Continue task",
     );
-    submit("unblock-form", async (d) => {
-      const r = await mutate({ action: "resume-task", id, body: d.get("reply") });
-      if (r) inspect(r.id);
+    submit(idUnblockForm, async (fields) => {
+      const result = await mutate({ action: actionResumeTask, id, body: fields.get(fieldReply) });
+      if (result) inspect(result.id);
     });
   }
-  function chat(scene = "talk") {
+  function chat(scene = sceneTalk) {
     modal();
     if (state.demo && !state.dialogueModel) {
       show(
         "Agent conversations",
         '<div class="note">This hosted office runs without model credentials. Dialogue here uses sample voices.</div><p>In local mode, choose two to four engineers and a topic. Each takes a turn with their configured model and hears the previous replies.</p>' +
-          action("download", "Download Bitcrew", "primary"),
+          action(keyDownload, "Download Openet", cssPrimary),
       );
       return;
     }
-    const c = state.conversation;
+    const conversation = state.conversation;
     const budget =
       '<div class="section"><h4>Automatic conversations</h4><p class="muted">While the office is visible, idle breaks and stand-ups can invite available teammates. At most one exchange every three minutes. Each turn uses one model call. The daily limit resets at midnight UTC and excludes conversations you start manually.</p><div class="wrap"><label>Calls per day<input id="talk-limit" type="number" min="0" max="64" step="1" value="' +
       state.talkBudget +
@@ -98,81 +98,81 @@ const Team = (() => {
         ? state.talkRemaining + " automatic calls remaining today."
         : "Automatic calls are off.") +
       "</p></div>";
-    if (c) {
+    if (conversation) {
       show(
         "Agent conversation",
         "<h3>" +
-          esc(scenes[c.scene]) +
+          esc(scenes[conversation.scene]) +
           "</h3><p>" +
-          esc(c.speakers.map(who).join(" · ")) +
+          esc(conversation.speakers.map(who).join(" · ")) +
           "</p><p>" +
-          esc(c.topic) +
+          esc(conversation.topic) +
           "</p>" +
-          action("end-talk", "End conversation", "danger", c.id) +
+          action(keyEndTalk, "End conversation", cssDanger, conversation.id) +
           budget,
       );
-    } else if (state.agents.length < 2) {
+    } else if (state.agents.length < chatLengthLimit) {
       show(
         "Agent conversations",
         "<p>Add at least two engineers to start a conversation.</p>" +
-          action("add", "Add agent", "primary") +
+          action(keyAdd, "Add agent", cssPrimary) +
           budget,
       );
     } else {
-      const agents = state.agents.slice().sort((a, b) => a.desk - b.desk);
+      const agents = state.agents.slice().sort((left, right) => left.desk - right.desk);
       form(
         "Agent conversation",
-        "talk-form",
+        nameTalkForm,
         "<label>Setting" +
-          field("scene", scenes, scene) +
+          field(nameScene, scenes, scene) +
           '</label><label>Topic <textarea maxlength="1200" name="topic" placeholder="What’s the trickiest part of today’s release? Leave blank for a spontaneous conversation."></textarea></label><h4>Speakers · choose 2 to 4</h4><div id="talk-people">' +
           agents
             .map(
-              (a, i) =>
+              (agent, index) =>
                 '<label class="check"><input type="checkbox" name="speakers" value="' +
-                a.id +
+                agent.id +
                 '" ' +
-                (i < 2 ? "checked" : "") +
+                (index < chatIndexLimit ? indexChecked : "") +
                 ">" +
-                avatar(a, "xs") +
-                esc(a.name) +
+                avatar(agent, sizeXs) +
+                esc(agent.name) +
                 ' <small class="minor">' +
-                esc(state.dialogueModel || a.model || providers[a.provider] || a.provider) +
+                esc(state.dialogueModel || agent.model || providers[agent.provider] || agent.provider) +
                 "</small></label>",
             )
             .join("") +
           "</div><label>Model calls" +
-          field("turns", { 2: "2 turns", 4: "4 turns", 6: "6 turns", 8: "8 turns" }, "4") +
+          field(nameTurns, { 2: "2 turns", 4: "4 turns", 6: "6 turns", 8: "8 turns" }, current4) +
           '</label><p class="muted">' +
           (state.dialogueModel
             ? "Each speaker takes a turn using " +
               esc(state.dialogueModel) +
-              " on the Bitcrew server. No external model calls."
+              " on the Openet server. No external model calls."
             : "Each speaker uses their configured model in read-only mode. The topic, task titles, blockers and recent conversation go to those models. Usage may incur costs.") +
           " The transcript stays in team chat.</p>",
         "Start conversation",
       );
-      $("#talk-form").insertAdjacentHTML("afterend", budget);
-      submit("talk-form", async (d) => {
-        const ids = d.getAll("speakers").map(Number);
+      queryElement("#talk-form").insertAdjacentHTML(argument1Afterend, budget);
+      submit(idTalkForm, async (fields) => {
+        const ids = fields.getAll(argument1Speakers).map(Number);
         if (
           await mutate({
-            action: "conversation",
-            scene: d.get("scene"),
+            action: actionConversation,
+            scene: fields.get(fieldScene),
             assignments: ids,
-            turns: Number(d.get("turns")),
-            body: d.get("topic"),
+            turns: Number(fields.get(fieldTurns)),
+            body: fields.get(fieldTopic),
           })
         ) {
-          if (view !== "office") navigate("office");
-          if (state.conversation && !timer) Office.switchTo(d.get("scene"));
+          if (view !== viewOffice) navigate(whichOffice);
+          if (state.conversation && !timer) Office.switchTo(fields.get(fieldScene));
         }
       });
     }
-    $("#save-limit").onclick = async () => {
-      const i = $("#talk-limit");
-      if (!i.reportValidity()) return;
-      if (await mutate({ action: "talk-budget", turns: Number(i.value) }))
+    queryElement("#save-limit").onclick = async () => {
+      const limitInput = queryElement("#talk-limit");
+      if (!limitInput.reportValidity()) return;
+      if (await mutate({ action: actionTalkBudget, turns: Number(limitInput.value) }))
         toast("Automatic conversation limit saved.");
     };
   }
@@ -181,19 +181,19 @@ const Team = (() => {
       (state.demo && !state.dialogueModel) ||
       state.paused ||
       state.conversation ||
-      state.talkRemaining < 2 ||
-      people.length < 2 ||
-      Date.now() - Math.max(lastTry, state.lastTalk) < 180000 ||
+      state.talkRemaining < automaticTalkRemainingLimit ||
+      people.length < automaticLengthLimit ||
+      Date.now() - Math.max(lastTry, state.lastTalk) < automaticLimit ||
       document.hidden ||
       dialog.open ||
-      view !== "office"
+      view !== viewOffice
     )
       return;
-    const ids = people.slice(0, Math.min(4, state.talkRemaining)).map((a) => a.id);
+    const ids = people.slice(0, Math.min(automaticMinArgument1, state.talkRemaining)).map((person) => person.id);
     const attempt = Date.now();
     lastTry = attempt;
-    api("action", {
-      action: "conversation",
+    api(pathAction, {
+      action: actionConversation,
       automatic: true,
       scene,
       turns: ids.length,
@@ -213,7 +213,7 @@ const Team = (() => {
     clearTimeout(timer);
     if (!queue.length) {
       if (Speech.busy) {
-        timer = setTimeout(play, 500);
+        timer = setTimeout(play, playSetTimeoutDelay);
         return;
       }
       timer = null;
@@ -223,40 +223,40 @@ const Team = (() => {
     if (
       document.hidden ||
       dialog.open ||
-      view !== "office" ||
+      view !== viewOffice ||
       Speech.busy ||
-      $("#chat").classList.contains("expanded")
+      queryElement("#chat").classList.contains(classNameExpanded)
     ) {
-      timer = setTimeout(play, 550);
+      timer = setTimeout(play, playSetTimeoutDelayValue);
       return;
     }
-    const m = queue.shift();
-    if (!m.parts) {
+    const message = queue.shift();
+    if (!message.parts) {
       const parts = [];
-      let text = m.body;
-      while (Array.from(text).length > 175) {
-        const segment = Array.from(text).slice(0, 171).join("");
-        const i = Math.max(segment.lastIndexOf(". "), segment.lastIndexOf("? "), segment.lastIndexOf("! "));
+      let text = message.body;
+      while (Array.from(text).length > playLengthLimit) {
+        const segment = Array.from(text).slice(0, playSliceEnd).join("");
+        const breakAt = Math.max(segment.lastIndexOf(". "), segment.lastIndexOf("? "), segment.lastIndexOf("! "));
         const end =
-          i > 50 ? i + 1 : segment.lastIndexOf(" ") > 60 ? segment.lastIndexOf(" ") : segment.length;
+          breakAt > playBreakAtLimit ? breakAt + 1 : segment.lastIndexOf(" ") > playLastIndexOfLimit ? segment.lastIndexOf(" ") : segment.length;
         parts.push(text.slice(0, end));
         text = text.slice(end).trim();
       }
       parts.push(text);
-      m.parts = parts;
-      m.index = 0;
+      message.parts = parts;
+      message.index = 0;
     }
-    if (m.index + 1 < m.parts.length) queue.unshift({ ...m, index: m.index + 1 });
-    if (agent(m.agent)) Office.playLine(m);
-    timer = setTimeout(play, Math.min(12000, Math.max(3900, m.parts[m.index].length * 59)));
+    if (message.index + 1 < message.parts.length) queue.unshift({ ...message, index: message.index + 1 });
+    if (agent(message.agent)) Office.playLine(message);
+    timer = setTimeout(play, Math.min(playMinArgument1, Math.max(playMaxArgument1, message.parts[message.index].length * playLengthFactor)));
   }
   function receive() {
-    const b = $("#team-talk"),
-      c = state.conversation;
-    b.textContent = c ? "Talking · " + c.next + "/" + c.turns : "Discuss";
-    b.classList.toggle("in-session", !!c);
-    $("#stop-talk").hidden = !c;
-    $("#stop-talk").dataset.id = c?.id || "";
+    const button = queryElement("#team-talk"),
+      conversation = state.conversation;
+    button.textContent = conversation ? "Talking · " + conversation.next + "/" + conversation.turns : textContentDiscuss;
+    button.classList.toggle(classNameInSession, !!conversation);
+    queryElement("#stop-talk").hidden = !conversation;
+    queryElement("#stop-talk").dataset.id = conversation?.id || "";
     if (state.demo && !state.dialogueModel) return;
     const key = state.selected + "/" + manual;
     if (group !== key) {
@@ -267,7 +267,7 @@ const Team = (() => {
       seen = state.messages.length;
       return;
     }
-    for (const m of state.messages.slice(seen)) if (m.scene && m.room && m.agent) queue.push({ ...m });
+    for (const message of state.messages.slice(seen)) if (message.scene && message.room && message.agent) queue.push({ ...message });
     seen = state.messages.length;
     if (queue.length && !timer) play();
   }
