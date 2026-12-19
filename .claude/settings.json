@@ -8,6 +8,18 @@
     "blockReadsOutsideWorkingDirectories": true,
     "blockWritesOutsideWorkingDirectories": true,
     "deny": [
+      "Read(./.env)",
+      "Read(./.env.*)",
+      "Read(./secrets/**)",
+      "Read(./**/*.pem)",
+      "Read(./**/*.key)",
+      "Edit(./.env)",
+      "Edit(./.env.*)",
+      "Edit(./secrets/**)",
+      "Edit(./docs/context/**)",
+      "Edit(./.claude/**)",
+      "Edit(./.github/**)",
+      "Edit(./.githooks/**)"
     ]
   },
   "sandbox": {
