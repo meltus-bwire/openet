@@ -1,0 +1,9 @@
+GET /api/discover workspace.discover
+POST /api/extension workspace.extension
+POST /api/action workspace.action
+GET /api/live/ workspace.live
+GET /api/state workspace.state
+GET /api/stack workspace.stack
+GET /api/context workspace.context
+GET /api/tasks/ workspace.task
+POST /api/speech speech.speak
