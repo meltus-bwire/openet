@@ -1,6 +1,3 @@
-// Project the three interactive screens at each station onto Blender's four
-// exported glass corners. The tiny displays are illustrative. Opening a screen
-// loads that task's actual log, result and patch from the Go process.
 "use strict";
 const Monitors = (() => {
   const corners = [
@@ -40,76 +37,75 @@ const Monitors = (() => {
   ];
   const palette = ["#ff98cf", "#92dfff", "#afacff", "#ffe59b", "#60f1d2", "#ecf3ff"];
   const type = ["Editor", "Terminal", "Tools", "Git"];
-  function task(a) {
+  function task(agent) {
     const order = ["running", "review", "failed", "queued", "done"];
-    const list = state.tasks.filter((t) => t.agent === a.id && t.state !== "canceled").reverse();
-    return order.map((s) => list.find((t) => t.state === s)).find(Boolean);
+    const list = state.tasks.filter((task) => task.agent === agent.id && task.state !== stateCanceled).reverse();
+    return order.map((status) => list.find((task) => task.state === status)).find(Boolean);
   }
-  function project(el, i, w, h) {
-    // The projective terms map a unit rectangle to an arbitrary quadrilateral.
-    const [[a, b], [c, d], [e, f], [j, k]] = corners[i];
-    const u = c - e,
-      v = j - e,
-      m = d - f,
-      n = k - f,
-      det = u * n - v * m;
-    const x = a - c + e - j,
-      y = b - d + f - k,
-      p = (x * n - v * y) / det,
-      q = (u * y - x * m) / det;
-    const sx = el.parentElement.clientWidth / 1600,
-      sy = el.parentElement.clientHeight / 800;
+  function project(el, screen, width, height) {
+    const [[cornerAX, cornerAY], [cornerBX, cornerBY], [cornerCX, cornerCY], [cornerDX, cornerDY]] = corners[screen];
+    const edgeBX = cornerBX - cornerCX,
+      edgeDX = cornerDX - cornerCX,
+      edgeBY = cornerBY - cornerCY,
+      edgeDY = cornerDY - cornerCY,
+      det = edgeBX * edgeDY - edgeDX * edgeBY;
+    const sumX = cornerAX - cornerBX + cornerCX - cornerDX,
+      sumY = cornerAY - cornerBY + cornerCY - cornerDY,
+      perspectiveX = (sumX * edgeDY - edgeDX * sumY) / det,
+      perspectiveY = (edgeBX * sumY - sumX * edgeBY) / det;
+    const sx = el.parentElement.clientWidth / projectClientWidthDivisor,
+      sy = el.parentElement.clientHeight / projectClientHeightDivisor;
     const matrix = [
-      ((c - a + p * c) * sx) / w,
-      ((d - b + p * d) * sy) / w,
+      ((cornerBX - cornerAX + perspectiveX * cornerBX) * sx) / width,
+      ((cornerBY - cornerAY + perspectiveX * cornerBY) * sy) / width,
       0,
-      p / w,
-      ((j - a + q * j) * sx) / h,
-      ((k - b + q * k) * sy) / h,
+      perspectiveX / width,
+      ((cornerDX - cornerAX + perspectiveY * cornerDX) * sx) / height,
+      ((cornerDY - cornerAY + perspectiveY * cornerDY) * sy) / height,
       0,
-      q / h,
+      perspectiveY / height,
       0,
       0,
       1,
       0,
-      a * sx,
-      b * sy,
+      cornerAX * sx,
+      cornerAY * sy,
       0,
       1,
     ];
     el.style.transform = "matrix3d(" + matrix.join(",") + ")";
   }
-  function create(a, index, info) {
-    const w = [540, 238, 260][index],
-      h = [298, 380, 147][index];
-    const button = document.createElement("button"),
-      canvas = document.createElement("canvas");
-    button.className = "screen";
-    button.dataset.do = "monitor";
-    button.dataset.id = a.id;
+  function create(agent, index, info) {
+    const width = [createValueItem1, createValueItem2, createValueItem3][index],
+      height = [createValueItem1Value, createValueItem2Value, createValueItem3Value][index];
+    const button = document.createElement(tagButton),
+      canvas = document.createElement(tagCanvas);
+    button.className = classNameScreen;
+    button.dataset.do = doMonitor;
+    button.dataset.id = agent.id;
     button.dataset.panel = index;
-    button.title = a.name + " · " + type[index] + " · Desk " + a.desk;
-    button.setAttribute("aria-label", button.title);
-    button.style.width = w + "px";
-    button.style.height = h + "px";
-    canvas.width = w;
-    canvas.height = h;
+    button.title = agent.name + " · " + type[index] + " · Desk " + agent.desk;
+    button.setAttribute(attributeAriaLabel, button.title);
+    button.style.width = width + widthPx;
+    button.style.height = height + heightPx;
+    canvas.width = width;
+    canvas.height = height;
     button.append(canvas);
-    $("#shoulder").append(button);
-    const layout = () => project(button, index, w, h);
+    queryElement("#shoulder").append(button);
+    const layout = () => project(button, index, width, height);
     layout();
-    const g = canvas.getContext("2d", { alpha: false }),
+    const graphics = canvas.getContext(contextKind2d, { alpha: false }),
       color = "#a6ceff",
       demo = state.demo;
-    const ink = (paint, x, y, w, h) => {
-      g.fillStyle = paint;
-      g.fillRect(x, y, w, h);
+    const ink = (paint, left, top, width, height) => {
+      graphics.fillStyle = paint;
+      graphics.fillRect(left, top, width, height);
     };
-    const txt = (s, x, y, paint = "#ddedff", size = 14) => {
-      g.font = "600 " + size + "px monospace";
-      g.fillStyle = paint;
-      if (y === 20) g.fillText(s, x, y, w - x - 6);
-      else g.fillText(s, x, y);
+    const txt = (text, left, top, paint = "#ddedff", size = txtSizeDefault) => {
+      graphics.font = "600 " + size + "px monospace";
+      graphics.fillStyle = paint;
+      if (top === txtTop) graphics.fillText(text, left, top, width - left - txtOffset);
+      else graphics.fillText(text, left, top);
     };
     const log = info?.log || [];
     let patch, lines, sidebar, last;
@@ -118,31 +114,31 @@ const Monitors = (() => {
       last = -1;
       lines = patch
         ? patch.split("\n")
-        : demo && Actors.active(a)
+        : demo && Actors.active(agent)
           ? code
           : [
               info?.title || "No assignment",
-              ...(info?.details || a.role).split("\n"),
+              ...(info?.details || agent.role).split("\n"),
               ...(info?.result || "").split("\n"),
             ];
       sidebar = patch
-        ? ["Changes", ...lines.filter((l) => l.startsWith("+++ b/")).map((l) => l.slice(6))]
+        ? [sidebarChanges, ...lines.filter((line) => line.startsWith("+++ b/")).map((line) => line.slice(setPatchSliceStart))]
         : demo
-          ? ["src", "session", "routes", "server", "api", "tests"]
-          : ["Project", state.repo, info?.id || "Idle", a.provider];
+          ? [sidebarSrc, sidebarSession, sidebarRoutes, sidebarServer, sidebarApi, sidebarTests]
+          : [sidebarProject, state.repo, info?.id || sidebarIdle, agent.provider];
     }
     setPatch(info?.diff);
-    function paint(t, work) {
-      const step = Math.floor(t * 7 + a.id * 13);
-      if (last >= 0 && (!work || last === step || index === 2)) return;
+    function paint(task, work) {
+      const step = Math.floor(task * paintTaskFactor + agent.id * paintIdFactor);
+      if (last >= 0 && (!work || last === step || index === paintIndex)) return;
       last = step;
-      ink(index === 1 ? "#101b2d" : "#18243b", 0, 0, w, h);
-      ink(Branding.chrome, 0, 0, w, 28);
-      for (let j = 0; j < 3; j++) {
-        g.fillStyle = ["#ff877b", "#ffe384", "#67f2b5"][j];
-        g.beginPath();
-        g.arc(13 + 14 * j, 14, 4.3, 0, 6.29);
-        g.fill();
+      ink(index === 1 ? "#101b2d" : "#18243b", 0, 0, width, height);
+      ink(Branding.chrome, 0, 0, width, paintInkHeight);
+      for (let row = 0; row < paintRowLimit; row++) {
+        graphics.fillStyle = ["#ff877b", "#ffe384", "#67f2b5"][row];
+        graphics.beginPath();
+        graphics.arc(paintOffset5 + paintRowFactor * row, paintArcCenterY, paintArcRadius, 0, paintArcEndAngle);
+        graphics.fill();
       }
       txt(
         index === 0
@@ -154,89 +150,90 @@ const Monitors = (() => {
           : index === 1
             ? ">_  Terminal"
             : "Tools · " + Branding.name,
-        61,
-        20,
+        paintTxtLeft,
+        paintTxtTop,
         "#eef0ff",
-        16,
+        paintTxtSize,
       );
       if (index === 0) {
-        ink("#213047", 0, 28, 104, h);
-        for (let j = 0; j < sidebar.length && j < 8; j++) {
-          ink(j % 3 === 0 ? color : "#9e8cdf", 7, 46 + 25 * j, 7, 9);
-          txt(sidebar[j].slice(0, 10), 20, 55 + 25 * j, "#b8ccea", 13);
+        ink("#213047", 0, paintInkTop, paintInkWidth, height);
+        for (let row = 0; row < sidebar.length && row < paintRowLimitValue; row++) {
+          ink(row % paintRowCycle === 0 ? color : "#9e8cdf", paintInkLeft, paintOffset6 + paintRowFactorValue * row, paintInkWidthValue, paintInkHeightValue);
+          txt(sidebar[row].slice(0, paintSliceEnd), paintTxtLeftValue, paintOffset7 + paintRowFactor2 * row, "#b8ccea", paintTxtSizeValue);
         }
-        ink(Branding.color, 105, 28, 156, 3);
-        txt(info?.id || "Workspace", 424, 20, color, 15);
+        ink(Branding.color, paintInkLeftValue, paintInkTop, paintInkWidth2, paintInkHeight2);
+        txt(info?.id || textWorkspace, paintTxtLeft2, paintTxtTop, color, paintTxtSize2);
         const typing = work && demo && !patch,
-          cursor = typing ? Math.floor(step / 11) % lines.length : 0;
-        for (let row = 0; row < 11; row++) {
+          cursor = typing ? Math.floor(step / paintStepDivisor) % lines.length : 0;
+        for (let row = 0; row < paintRowLimit2; row++) {
           const id = typing ? (cursor + row) % lines.length : row;
           if (id >= lines.length) break;
-          const current = row === 8 && typing,
-            y = 49 + 21 * row;
+          const current = row === paintRow && typing,
+            rowTop = paintOffset8 + paintRowFactor3 * row;
           const line = lines[id];
-          if (current) ink("#3a527b", 105, y - 15, 435, 21);
-          if (patch && /^[+-]/.test(line)) ink(line[0] === "+" ? "#145849" : "#7b334b", 105, y - 15, 435, 21);
-          txt(String(id + 1), 114, y, "#9fb1ca");
-          let x = 144;
+          if (current) ink("#3a527b", paintInkLeft2, rowTop - paintRowTopOffset, paintInkWidth3, paintInkHeight3);
+          if (patch && /^[+-]/.test(line)) ink(line[0] === "+" ? "#145849" : "#7b334b", paintInkLeft2, rowTop - paintRowTopOffset, paintInkWidth3, paintInkHeight3);
+          txt(String(id + 1), paintTxtLeft3, rowTop, "#9fb1ca");
+          let cursorX = paintCursorX;
           const visible = current
-            ? line.slice(0, 1 + Math.floor((line.length * ((step % 11) + 1)) / 11))
+            ? line.slice(0, 1 + Math.floor((line.length * ((step % paintStepCycle) + 1)) / paintDivisor))
             : line;
           visible
-            .slice(0, 51)
+            .slice(0, paintSliceEndValue)
             .split(/(\s+)/)
-            .forEach((word, j) => {
-              if (word.trim()) txt(word, x, y, typing ? palette[(j + id) % 6] : "#e0e9ff", 15);
-              x += word.length * 9;
+            .forEach((word, wordIndex) => {
+              if (word.trim()) txt(word, cursorX, rowTop, typing ? palette[(wordIndex + id) % paintCycle3] : "#e0e9ff", paintTxtSize2);
+              cursorX += word.length * paintLengthFactor;
             });
-          if (current && step % 5 < 4) ink("#e6ff85", x, y - 13, 3, 16);
+          if (current && step % paintStepCycleValue < paintLimitValue) ink("#e6ff85", cursorX, rowTop - paintRowTopOffsetValue, paintInkWidth4, paintInkHeight4);
         }
-        ink(Branding.color, 0, h - 23, w, 23);
-        txt(a.name + "   ·   " + a.status, 12, h - 6, "#ffffff", 15);
+        ink(Branding.color, 0, height - paintHeightOffset, width, paintInkHeight5);
+        txt(agent.name + "   ·   " + agent.status, paintTxtLeft4, height - paintHeightOffsetValue, "#ffffff", paintTxtSize2);
       } else if (index === 1) {
         const extra =
           demo && work
             ? [
                 "$ git status",
-                "  " + (a.lead ? "planning" : "editing"),
-                "$ " + a.provider + " exec",
+                "  " + (agent.lead ? leadPlanning : textEditing),
+                "$ " + agent.provider + " exec",
                 "  " + (info?.id || ""),
               ]
             : [];
         const rows = log
           .concat(extra)
-          .flatMap((l) => l.match(/.{1,25}/g) || [])
-          .slice(-14);
-        rows.forEach((line, j) =>
-          txt(line, 9, 55 + j * 20, j === 0 || line.startsWith("$") ? "#69ffc5" : "#bed5fb"),
+          .flatMap((line) => line.match(/.{1,25}/g) || [])
+          .slice(-paintSliceStart);
+        rows.forEach((line, row) =>
+          txt(line, paintTxtLeft5, paintOffset7 + row * paintRowFactor4, row === 0 || line.startsWith("$") ? "#69ffc5" : "#bed5fb"),
         );
-        txt("> " + a.provider, 9, 357, "#61f6ca", 16);
-        if (work && step % 6 < 3) ink("#ffffff", 94, 344, 8, 16);
+        txt("> " + agent.provider, paintTxtLeft5, paintTxtTopValue, "#61f6ca", paintTxtSize);
+        if (work && step % paintStepCycle2 < paintLimit2) ink("#ffffff", paintInkLeft3, paintInkTopValue, paintInkWidth5, paintInkHeight4);
       } else {
         [
-          providers[a.provider],
-          a.access === "edit" ? "Git worktree" : "Read only",
-          info?.state === "review" ? "Review · " + (state.workflow.reviewer || "You") : a.status,
-        ].forEach((label, j) => {
-          ink([color, "#6ff2cd", "#ffb1b8"][j], 14, 45 + 34 * j, 14, 14);
-          txt(label, 42, 58 + 34 * j, "#ecf5ff", 17);
+          providers[agent.provider],
+          agent.access === accessEdit ? "Git worktree" : "Read only",
+          info?.state === stateReview ? "Review · " + (state.workflow.reviewer || textYou) : agent.status,
+        ].forEach((label, row) => {
+          ink([color, "#6ff2cd", "#ffb1b8"][row], paintInkLeft4, paintOffset9 + paintRowFactor5 * row, paintInkWidth6, paintInkHeight6);
+          txt(label, paintTxtLeft6, paintOffset10 + paintRowFactor5 * row, "#ecf5ff", paintTxtSize3);
         });
       }
-      const shine = g.createLinearGradient(0, 0, w, h);
+      const shine = graphics.createLinearGradient(0, 0, width, height);
       shine.addColorStop(0, "#78dcff20");
-      shine.addColorStop(0.7, "#ffffff00");
-      g.fillStyle = shine;
-      g.fillRect(0, 0, w, h);
+      shine.addColorStop(paintAddColorStopPositionValue, "#ffffff00");
+      graphics.fillStyle = shine;
+      graphics.fillRect(0, 0, width, height);
     }
     return { paint, layout, setPatch };
   }
-  async function details(t) {
-    if (!t) return null;
-    const info = await api("tasks/" + t.id);
-    if (!state.demo && info.state === "running" && info.access === "edit") {
-      if (["sbx", "docker"].includes(info.sandbox?.mode)) return { ...info, isolated: true };
+  async function details(task) {
+    if (!task) return null;
+    const info = await api(idTasks + task.id);
+    if (!state.demo && info.state === stateRunning && info.access === accessEdit) {
+      if ((state.environments || []).some((environment) => environment.isolated && environment.id === info.sandbox?.mode))
+        return { ...info, isolated: true };
       try {
-        const live = await api("live/" + t.id);
+        const live = await api(idLive + task.id);
         info.diff = live.diff;
         info.live = true;
       } catch {
@@ -249,35 +246,35 @@ const Monitors = (() => {
     serial = 0,
     refreshID;
   async function open(id, index = 0, updating = false) {
-    const a = agent(id);
-    if (!a) {
+    const member = agent(id);
+    if (!member) {
       if (updating) closeDialog();
       return;
     }
-    const t = task(a),
-      n = ++serial;
+    const assignment = task(member),
+      ticket = ++serial;
     selected = { id, index };
-    const info = await details(t);
-    if (n !== serial || selected?.id !== id || (updating && !dialog.open)) return;
+    const info = await details(assignment);
+    if (ticket !== serial || selected?.id !== id || (updating && !dialog.open)) return;
     clearTimeout(refreshID);
-    if (!state.demo && index === 0 && info?.state === "running" && info.access === "edit" && !info.isolated) {
+    if (!state.demo && index === 0 && info?.state === stateRunning && info.access === accessEdit && !info.isolated) {
       refreshID = setTimeout(() => {
-        if (!document.hidden) refresh()?.catch((e) => toast(e.message));
-      }, 3000);
+        if (!document.hidden) refresh()?.catch((error) => toast(error.message));
+      }, openSetTimeoutDelay);
     }
-    const keep = $("#console-output")?.scrollTop;
+    const keep = queryElement("#console-output")?.scrollTop;
     const tab = type
       .map(
-        (s, i) =>
+        (section, sectionIndex) =>
           '<button class="plain" aria-pressed="' +
-          (i === index) +
+          (sectionIndex === index) +
           '" data-do="monitor" data-id="' +
-          a.id +
+          member.id +
           '" data-panel="' +
-          i +
+          sectionIndex +
           '">' +
-          icon(["board", "terminal", "settings", "branch"][i]) +
-          s +
+          icon([textBoard, textTerminal, textSettings, textBranch][sectionIndex]) +
+          section +
           "</button>",
       )
       .join("");
@@ -285,9 +282,9 @@ const Monitors = (() => {
     const pre = (lines) => '<pre id="console-output">' + esc(lines) + "</pre>";
     if (index === 0) {
       const source =
-        state.demo && t?.state === "running"
+        state.demo && assignment?.state === stateRunning
           ? code.join("\n")
-          : info?.diff || info?.result || info?.details || a.instructions;
+          : info?.diff || info?.result || info?.details || member.instructions;
       body =
         '<p class="muted">' +
         (state.demo
@@ -309,37 +306,37 @@ const Monitors = (() => {
           source
             .split("\n")
             .map(
-              (s, i) =>
+              (section, sectionIndex) =>
                 '<span class="' +
-                (s.startsWith("+") ? "plus" : s.startsWith("-") ? "minus" : "") +
+                (section.startsWith("+") ? startsWithPlus : section.startsWith("-") ? startsWithMinus : "") +
                 '"><i>' +
-                String(i + 1).padStart(3) +
+                String(sectionIndex + 1).padStart(openPadStartLength) +
                 "</i> " +
-                esc(s) +
+                esc(section) +
                 "</span>",
             )
             .join("\n") +
           "</pre>"
         : empty("No changes available. Completed edits appear here.");
     } else if (index === 1) body = pre(info?.log?.join("\n") || "Waiting for command output.");
-    else if (index === 2)
+    else if (index === openIndex)
       body =
         '<div class="console-grid">' +
         [
-          ["Provider", providers[a.provider]],
-          ["Model", a.model || "Default"],
-          ["Access", a.access === "edit" ? "Edit worktree" : "Read only"],
-          ["Task limit", a.timeout + " min"],
-          ["Execution", Isolation.summary(info?.sandbox || a.sandbox)],
-          ["Reviewer", state.workflow.reviewer || "You"],
-          ["Desk", a.desk],
+          [textProvider, providers[member.provider]],
+          [textModel, member.model || textDefault],
+          [textAccess, member.access === accessEdit ? "Edit worktree" : "Read only"],
+          ["Task limit", member.timeout + " min"],
+          [textExecution, Isolation.summary(info?.sandbox || member.sandbox)],
+          [textReviewer, state.workflow.reviewer || textYou],
+          [textDesk, member.desk],
         ]
-          .map(([k, v]) => '<div><span class="muted">' + k + "</span><b>" + esc(v) + "</b></div>")
+          .map(([label, value]) => '<div><span class="muted">' + label + "</span><b>" + esc(value) + "</b></div>")
           .join("") +
         "</div>" +
         pre(
           info?.log
-            ?.filter((l) => /^(\$ |Edited |Read|Write|Glob|Grep|Bash|Edit|Starting )/.test(l))
+            ?.filter((line) => /^(\$ |Edited |Read|Write|Glob|Grep|Bash|Edit|Starting )/.test(line))
             .join("\n") || "No tool calls recorded for this task.",
         );
     else
@@ -349,27 +346,27 @@ const Monitors = (() => {
           .join("\n"),
       );
     show(
-      esc(a.name) + " · Desk " + a.desk,
+      esc(member.name) + " · Desk " + member.desk,
       '<div class="line">' +
-        badge(a) +
+        badge(member) +
         '<span class="ellipsis">' +
-        esc(t?.title || a.role) +
+        esc(assignment?.title || member.role) +
         '</span></div><div class="console-tabs">' +
         tab +
         "</div>" +
         body +
         '<div class="wrap">' +
-        action("focus", "View desk", "", a.id) +
-        action("edit", "Profile", "", a.id) +
-        (t
-          ? '<button data-task="' + t.id + '">Open task</button>'
-          : action("assign", "Assign task", "", a.id)) +
-        (t?.state === "review" ? action("review", "Code review", "primary", t.id) : "") +
+        action(keyFocus, "View desk", "", member.id) +
+        action(keyEdit, txtProfile, "", member.id) +
+        (assignment
+          ? '<button data-task="' + assignment.id + '">Open task</button>'
+          : action(keyAssign, "Assign task", "", member.id)) +
+        (assignment?.state === stateReview ? action(keyReview, "Code review", cssPrimary, assignment.id) : "") +
         "</div>",
       true,
       updating,
     );
-    const box = $("#console-output");
+    const box = queryElement("#console-output");
     if (box) box.scrollTop = index === 1 ? box.scrollHeight : updating ? keep || 0 : 0;
   }
   function clear() {
@@ -378,7 +375,7 @@ const Monitors = (() => {
     serial++;
   }
   function refresh() {
-    if (selected && dialog.open && $(".console-tabs")) return open(selected.id, selected.index, true);
+    if (selected && dialog.open && queryElement(".console-tabs")) return open(selected.id, selected.index, true);
   }
   return { create, task, open, refresh, clear, details };
 })();
