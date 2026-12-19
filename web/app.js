@@ -37,31 +37,31 @@ const paths = {
   branch: "M6 3v12m3 3a3 3 0 1 1-6 0 3 3 0 1 1 6 0M21 6a3 3 0 1 1-6 0 3 3 0 1 1 6 0m-3 3q0 9-9 9",
   download: "M12 3v12m-5-5 5 5 5-5M3 16v4h18v-4",
 };
-const $ = (s) => document.querySelector(s);
+const queryElement = (selector) => document.querySelector(selector);
 const icon = (name) =>
   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' +
   paths[name] +
   '"/></svg>';
 document.querySelectorAll("i[data-icon]").forEach((el) => (el.innerHTML = icon(el.dataset.icon)));
-const esc = (x) =>
-  String(x ?? "").replace(
+const esc = (value) =>
+  String(value ?? "").replace(
     /[&<>"']/g,
-    (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c],
+    (character) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[character],
   );
-const time = (t) =>
+const time = (timestamp) =>
   '<time title="' +
-  esc(new Date(t).toLocaleString()) +
+  esc(new Date(timestamp).toLocaleString()) +
   '">' +
-  new Date(t).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) +
+  new Date(timestamp).toLocaleTimeString([], { hour: hour2Digit, minute: minute2Digit }) +
   "</time>";
 const token =
   location.hash.slice(1) ||
-  sessionStorage.bitcrew ||
-  Array.from(crypto.getRandomValues(new Uint8Array(16)), (n) => n.toString(16).padStart(2, "0")).join("");
-sessionStorage.bitcrew = token;
+  sessionStorage.openet ||
+  Array.from(crypto.getRandomValues(new Uint8Array(appUint8ArrayArgument1)), (byte) => byte.toString(appToStringRadix).padStart(appPadStartLength, fill0)).join("");
+sessionStorage.openet = token;
 if (location.hash) history.replaceState(null, "", location.pathname);
 let state,
-  view = "office",
+  view = viewOffice,
   target,
   agentFilter = "",
   taskFilter = "",
@@ -80,79 +80,79 @@ const statuses = {
   failed: "Failed",
   canceled: "Canceled",
 };
-const providers = { codex: "Codex", claude: "Claude Code" };
-const dialog = $("#detail");
+const providers = {};
+const dialog = queryElement("#detail");
 const agent = Roster.lookup;
-const who = (id) => agent(id)?.name || state.former?.[id] || "You";
-const lead = () => state.agents.find((a) => a.lead);
-const avatar = (a, size = "") =>
-  a ? Office.portrait(a, size) : '<span class="avatar user ' + size + '">' + icon("team") + "</span>";
-let manual = sessionStorage.team === "custom",
-  projectID = sessionStorage[manual ? "manualProject" : "project"] || "",
+const who = (id) => agent(id)?.name || state.former?.[id] || textYou;
+const lead = () => state.agents.find((agent) => agent.lead);
+const avatar = (agent, size = "") =>
+  agent ? Office.portrait(agent, size) : '<span class="avatar user ' + size + '">' + icon(nameTeam) + "</span>";
+let manual = sessionStorage.team === teamCustom,
+  projectID = sessionStorage[manual ? sessionStorageManualProject : sessionStorageProject] || "",
   watcher,
   refreshTimer;
-const indicator = (t) =>
+const indicator = (task) =>
   '<span class="indicator ' +
-  t.state +
+  task.state +
   '" title="' +
-  statuses[t.state] +
+  statuses[task.state] +
   '" aria-label="' +
-  statuses[t.state] +
+  statuses[task.state] +
   '">' +
-  icon(t.state) +
+  icon(task.state) +
   "</span>";
-const badge = (a) => '<span class="status ' + a.status + '"><i class="dot"></i>' + a.status + "</span>";
-const person = (a) =>
+const badge = (agent) => '<span class="status ' + agent.status + '"><i class="dot"></i>' + agent.status + "</span>";
+const person = (agent) =>
   '<div class="person">' +
-  avatar(a) +
+  avatar(agent) +
   '<div><div class="name"><span class="ellipsis">' +
-  esc(a.name) +
+  esc(agent.name) +
   "</span>" +
-  (a.lead ? '<span title="Team lead">' + icon("crown") + "</span>" : "") +
+  (agent.lead ? '<span title="Team lead">' + icon(nameCrown) + "</span>" : "") +
   '</div><div class="role">' +
-  esc(a.role) +
+  esc(agent.role) +
   "</div></div>" +
-  badge(a) +
+  badge(agent) +
   "</div>";
-const taskLine = (t) =>
+const taskLine = (task) =>
   '<button class="task-line" data-task="' +
-  t.id +
+  task.id +
   '">' +
-  indicator(t) +
+  indicator(task) +
   '<span class="ellipsis">' +
-  esc(t.title) +
+  esc(task.title) +
   "</span>" +
-  avatar(agent(t.agent), "xs") +
+  avatar(agent(task.agent), sizeXs) +
   "</button>";
 const empty = (text) => '<div class="empty">' + text + "</div>";
 const action = (key, txt, css = "", id = "") =>
   '<button type="button" class="' + css + '" data-do="' + key + '" data-id="' + id + '">' + txt + "</button>";
 function toast(msg) {
   if (dialog.open) {
-    let box = $("#error");
+    let box = queryElement("#error");
     box.textContent = msg;
     box.hidden = false;
-    box.scrollIntoView({ block: "nearest" });
+    box.scrollIntoView({ block: blockNearest });
     return;
   }
   clearTimeout(noticeTimer);
-  $("#toast").textContent = msg;
-  $("#toast").hidden = false;
-  noticeTimer = setTimeout(() => ($("#toast").hidden = true), 4500);
+  queryElement("#toast").textContent = msg;
+  queryElement("#toast").hidden = false;
+  noticeTimer = setTimeout(() => (queryElement("#toast").hidden = true), toastSetTimeoutDelay);
 }
 async function api(path, body, signal) {
   const response = await fetch("/api/" + path, {
-    method: body ? "POST" : "GET",
+    method: body ? methodPOST : methodGET,
     signal,
     headers: {
-      "X-Bitcrew": token,
+      "X-Openet": token,
       "X-Project": projectID,
-      "X-Team": manual ? "custom" : "sample",
-      "Content-Type": "application/json",
+      "X-Team": manual ? xTeamCustom : xTeamSample,
+      "Content-Type": contentTypeApplicationJson,
     },
     body: body && JSON.stringify(body),
   });
-  if (response.status === 204) return null;
+  if (response.status === apiStatus) return null;
   const data = await response.json();
   if (!response.ok) throw new Error(data.error || "Request failed");
   return data;
@@ -176,12 +176,13 @@ async function update(always = false) {
       watcher.signal,
     );
     if (id !== seq) return;
-    $("#live").innerHTML = '<i class="dot Working"></i>Live';
+    queryElement("#live").innerHTML = '<i class="dot Working"></i>Live';
     if (!data) return;
     if (state && data.brandID === state.brandID) data.brand = state.brand;
     Roster.receive(data, state);
     state = data;
-    Object.assign(providers, Stack.extras("provider"));
+    for (const definition of state.catalog || []) providers[definition.id] = definition.label;
+    Object.assign(providers, Stack.extras(argument1Provider));
     projectID = data.selected;
     Branding.apply();
     render();
@@ -189,30 +190,30 @@ async function update(always = false) {
     await Monitors.refresh();
     if (inspected && dialog.open) await inspect(inspected, true);
     if (dialogAgent && dialog.open && agent(dialogAgent)) showAgent(dialogAgent, true);
-  } catch (e) {
-    if (e.name === "AbortError") return;
+  } catch (error) {
+    if (error.name === nameAbortError) return;
     if (!state && projectID) {
       projectID = "";
-      retry = 10;
+      retry = updateRetry;
       return;
     }
-    $("#live").innerHTML = '<i class="dot failed"></i>Offline';
-    if (!state || always) toast(e.message);
-    retry = 4000;
+    queryElement("#live").innerHTML = '<i class="dot failed"></i>Offline';
+    if (!state || always) toast(error.message);
+    retry = updateRetryValue;
   } finally {
-    if (id === seq && !document.hidden) refreshTimer = setTimeout(() => update(), retry || 220);
+    if (id === seq && !document.hidden) refreshTimer = setTimeout(() => update(), retry || updateSetTimeoutDelay);
   }
 }
 async function mutate(data, close = true) {
   if (busy) return;
   busy = true;
   try {
-    const out = await api("action", data);
+    const out = await api(pathAction, data);
     if (close) closeDialog();
     await update(true);
     return out;
-  } catch (e) {
-    toast(e.message);
+  } catch (error) {
+    toast(error.message);
   } finally {
     busy = false;
   }
@@ -222,52 +223,52 @@ function options(id, any = false) {
     (any ? '<option value="">All agents</option>' : "") +
     state.agents
       .map(
-        (a) =>
+        (agent) =>
           '<option value="' +
-          a.id +
+          agent.id +
           '" ' +
-          (a.id === Number(id) ? "selected" : "") +
+          (agent.id === Number(id) ? idSelected : "") +
           ">" +
-          esc(a.name) +
+          esc(agent.name) +
           " · " +
-          esc(a.role) +
+          esc(agent.role) +
           "</option>",
       )
       .join("")
   );
 }
-function chatText(m) {
-  const a = agent(m.agent);
+function chatText(message) {
+  const author = agent(message.agent);
   let plan = "";
-  if (m.plan?.length) {
-    plan = m.decision
+  if (message.plan?.length) {
+    plan = message.decision
       ? '<div class="proposal muted">' +
-        (m.decision === "accept" ? "Tasks queued" : "Plan dismissed") +
+        (message.decision === decisionAccept ? "Tasks queued" : "Plan dismissed") +
         "</div>"
       : action(
-          "proposal",
-          "Review plan · " + m.plan.length + " task" + (m.plan.length === 1 ? "" : "s") + " " + icon("arrow"),
+          keyProposal,
+          "Review plan · " + message.plan.length + " task" + (message.plan.length === 1 ? "" : textS) + " " + icon(nameArrow),
           "plain link",
-          m.id,
+          message.id,
         );
-  } else if (m.pending) plan = action("stop-chat", "Stop", "plain link", m.id);
+  } else if (message.pending) plan = action(keyStopChat, txtStop, "plain link", message.id);
   return (
     '<div class="message">' +
-    avatar(a, "sm") +
+    avatar(author, sizeSm) +
     '<div class="message-main"><div class="line"><b style="--tone:' +
-    (a ? Office.colors[a.avatar] : "#f4f4f7") +
+    (author ? Office.colors[author.avatar] : "#f4f4f7") +
     '">' +
-    esc(who(m.agent)) +
+    esc(who(message.agent)) +
     "</b>" +
-    (m.to ? '<span class="muted">to ' + esc(who(m.to)) + "</span>" : "") +
-    (m.model ? '<small class="model-label">' + esc(m.model) + "</small>" : "") +
-    time(m.time) +
+    (message.to ? '<span class="muted">to ' + esc(who(message.to)) + "</span>" : "") +
+    (message.model ? '<small class="model-label">' + esc(message.model) + "</small>" : "") +
+    time(message.time) +
     "</div><p>" +
-    esc(m.body) +
+    esc(message.body) +
     "</p>" +
     plan +
-    (m.task
-      ? '<button class="plain link" data-task="' + m.task + '">' + m.task + " " + icon("arrow") + "</button>"
+    (message.task
+      ? '<button class="plain link" data-task="' + message.task + '">' + message.task + " " + icon(nameArrow) + "</button>"
       : "") +
     "</div></div>"
   );
@@ -276,24 +277,24 @@ let msgKey = "",
   drawKey = "";
 function render() {
   const { agents, tasks, messages, repo, paused } = state;
-  $("#switch-team").hidden = !state.demo;
-  $("#switch-team").textContent = manual ? "Example team" : "My team";
-  $("#download").hidden = !state.downloads;
-  $("#composer").hidden = !agents.length;
-  $(".new").innerHTML = icon("plus") + (agents.length ? "New task" : "Create agent");
-  $(".new").dataset.do = agents.length ? "new" : "add";
-  $("#pause").hidden = !agents.length;
-  const open = tasks.filter((t) => !["done", "canceled", "continued"].includes(t.state));
-  $("#repo").textContent = repo;
-  $("#mode").innerHTML = '<i class="dot"></i>' + (state.demo ? "Demo mode" : "Local mode");
-  $("#nagents").textContent = agents.length;
-  $("#ntasks").textContent = open.length;
-  $("#pause").innerHTML = icon(paused ? "play" : "pause") + (paused ? "Resume queue" : "Pause queue");
-  $("#pause").title = paused ? "Start queued tasks" : "Let running tasks finish and hold new ones";
+  queryElement("#switch-team").hidden = !state.demo;
+  queryElement("#switch-team").textContent = manual ? "Example team" : "My team";
+  queryElement("#download").hidden = !state.downloads;
+  queryElement("#composer").hidden = !agents.length;
+  queryElement(".new").innerHTML = icon(namePlus) + (agents.length ? "New task" : "Create agent");
+  queryElement(".new").dataset.do = agents.length ? doNew : doAdd;
+  queryElement("#pause").hidden = !agents.length;
+  const open = tasks.filter((task) => ![stateDone, stateCanceled, stateContinued].includes(task.state));
+  queryElement("#repo").textContent = repo;
+  queryElement("#mode").innerHTML = '<i class="dot"></i>' + (state.demo ? "Demo mode" : "Local mode");
+  queryElement("#nagents").textContent = agents.length;
+  queryElement("#ntasks").textContent = open.length;
+  queryElement("#pause").innerHTML = icon(paused ? namePlay : namePause) + (paused ? "Resume queue" : "Pause queue");
+  queryElement("#pause").title = paused ? "Start queued tasks" : "Let running tasks finish and hold new ones";
   Review.indicators();
-  const remotePlans = state.workspace.reduce((n, p) => n + (p.id === state.selected ? 0 : p.plans), 0);
-  $("#pcount").hidden = !remotePlans;
-  $("#pcount").textContent = remotePlans;
+  const remotePlans = state.workspace.reduce((total, project) => total + (project.id === state.selected ? 0 : project.plans), 0);
+  queryElement("#pcount").hidden = !remotePlans;
+  queryElement("#pcount").textContent = remotePlans;
   const key = JSON.stringify([state.rosterID, state.activity, tasks, state.brandID]);
   if (drawKey !== key) {
     drawKey = key;
@@ -301,28 +302,28 @@ function render() {
     Roster.render();
   }
   if (!agents.length) {
-    $("#agents").innerHTML =
+    queryElement("#agents").innerHTML =
       '<div class="welcome">' +
-      icon("team") +
+      icon(nameTeam) +
       "<h3>Build your team</h3><p>Create your first coding agent. They’ll lead the team until you choose another lead.</p>" +
-      action("add", icon("plus") + "Create agent", "primary") +
+      action(keyAdd, icon(namePlus) + "Create agent", cssPrimary) +
       "</div>";
-    $("#messages").innerHTML = empty("Create a lead agent to start planning here.");
-    $("#queue").innerHTML = empty("Assigned work will appear here.");
+    queryElement("#messages").innerHTML = empty("Create a lead agent to start planning here.");
+    queryElement("#queue").innerHTML = empty("Assigned work will appear here.");
     msgKey = "";
     target = null;
-    if (view !== "office") renderPage();
+    if (view !== viewOffice) renderPage();
     return;
   }
-  $("#queue").innerHTML = open.length
-    ? open.slice(-4).map(taskLine).join("")
-    : empty("No open tasks.<br>" + action("new", "Create a task", "plain link"));
+  queryElement("#queue").innerHTML = open.length
+    ? open.slice(-renderSliceStart).map(taskLine).join("")
+    : empty("No open tasks.<br>" + action(keyNew, "Create a task", "plain link"));
   if (!agent(target)) target = lead().id;
-  $("#recipient").innerHTML = '<span class="ellipsis">@' + esc(who(target)) + "</span>" + icon("down");
+  queryElement("#recipient").innerHTML = '<span class="ellipsis">@' + esc(who(target)) + "</span>" + icon(nameDown);
   const nextKey = JSON.stringify([messages, state.rosterID]);
   if (nextKey !== msgKey) {
-    const box = $("#messages"),
-      auto = !msgKey || box.scrollHeight - box.clientHeight - box.scrollTop < 70 || messages.at(-1)?.pending;
+    const box = queryElement("#messages"),
+      auto = !msgKey || box.scrollHeight - box.clientHeight - box.scrollTop < renderLimit || messages.at(-1)?.pending;
     box.innerHTML = messages.length
       ? messages.map(chatText).join("")
       : empty(
@@ -333,25 +334,25 @@ function render() {
     if (auto) box.scrollTop = box.scrollHeight;
     msgKey = nextKey;
   }
-  if (view !== "office") renderPage();
+  if (view !== viewOffice) renderPage();
 }
 function renderPage() {
-  if (view === "projects") {
+  if (view === viewProjects) {
     renderPage.last = "";
     Projects.page();
     return;
   }
-  if (view === "review") {
+  if (view === viewReview) {
     renderPage.last = "";
     Review.page();
     return;
   }
   const select =
     '<select aria-label="Filter by agent" id="agent-filter">' + options(agentFilter, true) + "</select>";
-  const filtered = (t) => !agentFilter || t.agent === Number(agentFilter);
+  const filtered = (task) => !agentFilter || task.agent === Number(agentFilter);
   let content = "";
-  if (view === "tasks") {
-    const list = state.tasks.filter(filtered).filter((t) => !taskFilter || t.state === taskFilter);
+  if (view === viewTasks) {
+    const list = state.tasks.filter(filtered).filter((task) => !taskFilter || task.state === taskFilter);
     content =
       '<div class="toolbar"><div class="line"><h1>Task board</h1>' +
       (state.paused ? '<span class="status Review">Queue paused</span>' : "") +
@@ -360,23 +361,23 @@ function renderPage() {
       '<select id="task-filter" aria-label="Filter by status"><option value="">All statuses</option>' +
       Object.entries(statuses)
         .map(
-          ([v, n]) =>
-            '<option value="' + v + '" ' + (taskFilter === v ? "selected" : "") + ">" + n + "</option>",
+          ([value, label]) =>
+            '<option value="' + value + '" ' + (taskFilter === value ? taskFilterSelected : "") + ">" + label + "</option>",
         )
         .join("") +
       '</select></div></div><div id="board">';
     for (let group of [
-      ["queued"],
-      ["running"],
-      ["blocked"],
-      ["review"],
-      ["done"],
-      ["failed"],
-      ["canceled"],
-      ["continued"],
+      [textQueued],
+      [textRunning],
+      [textBlocked],
+      [textReview],
+      [textDone],
+      [textFailed],
+      [textCanceled],
+      [textContinued],
     ]) {
-      const tasks = list.filter((t) => group.includes(t.state)).reverse();
-      if (!tasks.length && (["failed", "canceled", "blocked", "continued"].includes(group[0]) || taskFilter))
+      const tasks = list.filter((task) => group.includes(task.state)).reverse();
+      if (!tasks.length && ([groupFailed, groupCanceled, groupBlocked, groupContinued].includes(group[0]) || taskFilter))
         continue;
       content +=
         '<div class="column"><h2>' +
@@ -385,18 +386,18 @@ function renderPage() {
         '<span class="count">' +
         tasks.length +
         "</span></h2>";
-      for (let t of tasks)
+      for (let task of tasks)
         content +=
           '<button class="card" data-task="' +
-          t.id +
+          task.id +
           '"><span class="minor">' +
-          t.id +
+          task.id +
           "</span><div>" +
-          esc(t.title) +
+          esc(task.title) +
           '</div><div class="line">' +
-          avatar(agent(t.agent), "xs") +
+          avatar(agent(task.agent), sizeXs) +
           '<span class="minor ellipsis">' +
-          esc(who(t.agent)) +
+          esc(who(task.agent)) +
           "</span></div></button>";
       content += (tasks.length ? "" : empty("No tasks")) + "</div>";
     }
@@ -409,21 +410,21 @@ function renderPage() {
       '</div><section class="panel history">' +
       (events
         .map(
-          (e) =>
+          (event) =>
             '<div class="event">' +
-            avatar(agent(e.agent), "sm") +
+            avatar(agent(event.agent), sizeSm) +
             "<div><b>" +
-            esc(who(e.agent)) +
+            esc(who(event.agent)) +
             '</b><p class="minor">' +
-            esc(e.body) +
+            esc(event.body) +
             "</p></div>" +
-            time(e.time) +
+            time(event.time) +
             "</div>",
         )
         .join("") || empty("Your team’s activity will appear here.")) +
       "</section>";
   }
-  const el = $("#alternate");
+  const el = queryElement("#alternate");
   if (renderPage.last !== content) {
     el.innerHTML = content;
     renderPage.last = content;
@@ -432,30 +433,30 @@ function renderPage() {
 function navigate(which) {
   if (which !== view) Review.leave();
   view = which;
-  $("#office").hidden = which !== "office";
-  $("#alternate").hidden = which === "office";
+  queryElement("#office").hidden = which !== whichOffice;
+  queryElement("#alternate").hidden = which === whichOffice;
   document
     .querySelectorAll("nav button")
-    .forEach((btn) => btn.classList.toggle("active", btn.dataset.view === view));
+    .forEach((btn) => btn.classList.toggle(classNameActive, btn.dataset.view === view));
   Branding.title();
-  if (view === "office") {
-    $("#messages").scrollTop = $("#messages").scrollHeight;
+  if (view === viewOffice) {
+    queryElement("#messages").scrollTop = queryElement("#messages").scrollHeight;
     Office.refresh(state.agents);
   } else renderPage();
 }
 function show(title, html, wide = false, refresh = false) {
-  if ($("#speech-settings")) Speech.stop();
+  if (queryElement("#speech-settings")) Speech.stop();
   const scroll = refresh ? dialog.scrollTop : 0;
-  dialog.classList.toggle("wide", wide);
+  dialog.classList.toggle(classNameWide, wide);
   dialog.innerHTML =
     '<div class="title-line"><h2>' +
     title +
     "</h2>" +
-    action("close", icon("close"), "plain icon") +
+    action(keyClose, icon(nameClose), "plain icon") +
     '</div><div class="content">' +
     html +
     '<div class="note bad" id="error" hidden></div></div>';
-  dialog.querySelector('[data-do="close"]').ariaLabel = "Close";
+  dialog.querySelector('[data-do="close"]').ariaLabel = ariaLabelClose;
   if (!dialog.open) dialog.showModal();
   dialog.scrollTop = scroll;
   if (!refresh) dialog.querySelector("[autofocus]")?.focus();
@@ -466,53 +467,53 @@ function closeDialog() {
   dialogAgent = null;
   dialog.close();
 }
-dialog.addEventListener("close", () => {
-  if ($("#speech-settings")) Speech.stop();
+dialog.addEventListener(eventClose, () => {
+  if (queryElement("#speech-settings")) Speech.stop();
 });
-dialog.addEventListener("cancel", () => {
+dialog.addEventListener(eventCancel, () => {
   Monitors.clear();
   inspected = null;
   dialogAgent = null;
 });
-dialog.onclick = (e) => {
-  if (e.target !== dialog) return;
-  const r = dialog.getBoundingClientRect();
-  if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) closeDialog();
+dialog.onclick = (event) => {
+  if (event.target !== dialog) return;
+  const bounds = dialog.getBoundingClientRect();
+  if (event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top || event.clientY > bounds.bottom) closeDialog();
 };
 function showAgent(id, refresh = false) {
   inspected = null;
   dialogAgent = Number(id);
-  const a = agent(id),
-    assigned = state.tasks.filter((t) => t.agent === a.id).reverse();
+  const member = agent(id),
+    assigned = state.tasks.filter((task) => task.agent === member.id).reverse();
   show(
     "Agent details",
-    person(a) +
+    person(member) +
       '<div class="line"><span class="muted">' +
-      esc(providers[a.provider] || a.provider) +
+      esc(providers[member.provider] || member.provider) +
       " · " +
-      esc(a.model || "Default model") +
+      esc(member.model || "Default model") +
       " · " +
-      (a.access === "read" ? "Read only" : "Edit worktree") +
+      (member.access === accessRead ? "Read only" : "Edit worktree") +
       " · " +
-      esc(a.effort || "Default") +
+      esc(member.effort || valueDefault) +
       " effort · " +
-      a.timeout +
+      member.timeout +
       " min" +
       "</span></div>" +
       '<p class="muted">' +
-      esc(Isolation.summary(a.sandbox)) +
+      esc(Isolation.summary(member.sandbox)) +
       "</p>" +
-      (a.sandbox?.reuse
-        ? '<p class="minor">Dedicated edit machine · <code>bitcrew-desk-' +
-          esc(a.sandbox.machine?.slice(0, 18)) +
+      (member.sandbox?.reuse
+        ? '<p class="minor">Dedicated edit machine · <code>openet-desk-' +
+          esc(member.sandbox.machine?.slice(0, showAgentSliceEnd)) +
           "</code> · Created on first edit</p>"
         : "") +
-      (a.instructions ? "<p>" + esc(a.instructions) + "</p>" : "") +
+      (member.instructions ? "<p>" + esc(member.instructions) + "</p>" : "") +
       '<div class="wrap">' +
-      action("assign", icon("plus") + "Assign task", "primary", a.id) +
-      action("message", "Message", "", a.id) +
-      (Projects.targets().length ? action("handoff", "Handoff", "", a.id) : "") +
-      action("edit", "Edit agent", "", a.id) +
+      action(keyAssign, icon(namePlus) + "Assign task", cssPrimary, member.id) +
+      action(keyMessage, txtMessage, "", member.id) +
+      (Projects.targets().length ? action(keyHandoff, txtHandoff, "", member.id) : "") +
+      action(keyEdit, "Edit agent", "", member.id) +
       '</div><div class="section"><h4>Tasks</h4>' +
       (assigned.map(taskLine).join("") || empty("No tasks assigned")) +
       "</div>",
@@ -530,7 +531,7 @@ function form(title, name, html, label, extra = "") {
       html +
       '<div class="foot">' +
       extra +
-      action("close", "Cancel") +
+      action(keyClose, txtCancel) +
       '<button type="submit" class="primary">' +
       label +
       "</button></div></form>",
@@ -546,7 +547,7 @@ function field(name, values, current) {
     Object.entries(values)
       .map(
         ([key, text]) =>
-          '<option value="' + key + '" ' + (key === current ? "selected" : "") + ">" + text + "</option>",
+          '<option value="' + key + '" ' + (key === current ? keySelected : "") + ">" + text + "</option>",
       )
       .join("") +
     "</select>"
@@ -555,125 +556,125 @@ function field(name, values, current) {
 function editAgent(id, chosenDesk) {
   const old = agent(id);
   const pick =
-    [0, 1, 2, 3, 4, 5, 6, 7].find((x) => !state.agents.some((a) => a.avatar === x)) ??
-    state.agents.length % 8;
-  const gender = lookups.woman.includes(pick) ? "woman" : "man";
-  const a = old || {
+    [0, 1, editAgentValue, editAgentValueValue, editAgentValue2, editAgentValue3, editAgentValue4, editAgentValue5].find((avatar) => !state.agents.some((agent) => agent.avatar === avatar)) ??
+    state.agents.length % editAgentLengthCycle;
+  const gender = lookups.woman.includes(pick) ? genderWoman : genderMan;
+  const draft = old || {
     name: "",
     role: "",
     gender,
     tone: lookups[gender].indexOf(pick),
     avatar: pick,
     model: "",
-    provider: state.demo || state.providers.codex || !state.providers.claude ? "codex" : "claude",
-    access: "edit",
-    timeout: 30,
+    provider: ((state.catalog || []).find((definition) => state.demo || state.providers[definition.id]) || (state.catalog || [])[0] || {}).id,
+    access: accessEdit,
+    timeout: editAgentTimeout,
     effort: "",
   };
   const choice = providers;
-  const desks = Roster.available(a.id);
+  const desks = Roster.available(draft.id);
   const profile =
     '<div class="appearance"><div id="portrait">' +
-    avatar(a, "lg") +
+    avatar(draft, sizeLg) +
     "</div><label>Gender" +
-    field("gender", { woman: "Woman", man: "Man" }, a.gender) +
+    field(nameGender, { woman: womanWoman, man: manMan }, draft.gender) +
     '</label><fieldset><legend>Skin tone</legend><div id="tones">' +
     tones
       .map(
-        (name, i) =>
+        (name, index) =>
           '<label title="' +
           name +
           '"><input aria-label="' +
           name +
           '" type="radio" name="tone" value="' +
-          i +
+          index +
           '" ' +
-          (a.tone === i ? "checked" : "") +
+          (draft.tone === index ? toneChecked : "") +
           '><span style="background:' +
-          ["#f5ceae", "#ce946c", "#a16a49", "#613c32"][i] +
+          ["#f5ceae", "#ce946c", "#a16a49", "#613c32"][index] +
           '"></span></label>',
       )
       .join("") +
     '</div></fieldset></div><div class="wardrobe"><canvas width="212" height="212" id="outfit-view" aria-label="Outfit preview"></canvas><div><div class="row"><label>Desk' +
-    field("desk", desks, String(a.desk || chosenDesk || Object.keys(desks)[0])) +
+    field(nameDesk, desks, String(draft.desk || chosenDesk || Object.keys(desks)[0])) +
     '</label><label hidden id="desk-input">Desk number<input type="number" name="customDesk" min="1" max="9007199254740991" disabled></label><label>Outfit' +
     field(
-      "outfit",
-      { original: "Original outfit", hoodie: "Hoodie", branded: "Branded hoodie" },
-      a.outfit || "original",
+      nameOutfit,
+      { original: "Original outfit", hoodie: hoodieHoodie, branded: "Branded hoodie" },
+      draft.outfit || currentOriginal,
     ) +
     '</label></div><div id="fabric-controls" class="line"><label class="check"><input name="follow" type="checkbox" ' +
-    (!a.fabric ? "checked" : "") +
+    (!draft.fabric ? fabricChecked : "") +
     '>Company color</label><input aria-label="Hoodie color" type="color" name="fabric" value="' +
-    (a.fabric || Branding.color) +
+    (draft.fabric || Branding.color) +
     '"></div></div></div>';
   form(
     old ? "Edit agent" : "Create agent",
-    "agent-form",
+    nameAgentForm,
     '<input type="hidden" name="id" value="' +
-      (a.id || "") +
+      (draft.id || "") +
       '">' +
       profile +
       (Branding.theme.uniform
         ? '<p class="muted">The office hoodie is on. Your personal outfit is saved and returns when the uniform is off.</p>'
         : "") +
       '<div class="row"><label>Name<input name="name" maxlength="22" required autofocus placeholder="Sam" value="' +
-      esc(a.name) +
+      esc(draft.name) +
       '"></label><label>Role<input required name="role" maxlength="48" placeholder="Backend developer" value="' +
-      esc(a.role) +
+      esc(draft.role) +
       '"></label></div>' +
       '<div class="row"><label>Provider' +
-      field("provider", choice, a.provider) +
+      field(nameProvider, choice, draft.provider) +
       '</label><label>Model ID<input name="model" maxlength="100" placeholder="Provider default" value="' +
-      esc(a.model) +
+      esc(draft.model) +
       '"></label></div>' +
       '<div class="row"><label>Task permissions' +
-      field("access", { edit: "Edit worktree", read: "Read only" }, a.access) +
+      field(nameAccess, { edit: "Edit worktree", read: "Read only" }, draft.access) +
       "</label><label>Reasoning effort" +
-      field("effort", { "": "Provider default", low: "Low", medium: "Medium", high: "High" }, a.effort) +
+      field(nameEffort, { "": "Provider default", low: lowLow, medium: mediumMedium, high: highHigh }, draft.effort) +
       '</label><label>Limit (min)<input type="number" required name="timeout" min="1" max="180" value="' +
-      a.timeout +
+      draft.timeout +
       '"></label></div>' +
-      Isolation.fields(a) +
+      Isolation.fields(draft) +
       '<label>Instructions<textarea name="instructions" maxlength="4000" placeholder="Describe this agent’s expertise, conventions and checks.">' +
-      esc(a.instructions) +
+      esc(draft.instructions) +
       "</textarea></label>" +
-      (lead() && !a.lead
+      (lead() && !draft.lead
         ? '<label class="check"><input type="checkbox" name="lead">Make team lead in place of ' +
           esc(lead().name) +
           "</label>"
         : '<p class="muted">Team lead · Proposes assignments for your approval.</p>') +
       (state.demo ? '<p class="muted">Temporary demo · Coding jobs are simulated.</p>' : ""),
     old ? "Save changes" : "Create agent",
-    old && (!a.lead || state.agents.length === 1) ? action("remove", "Remove", "danger", id) : "",
+    old && (!draft.lead || state.agents.length === 1) ? action(keyRemove, txtRemove, cssDanger, id) : "",
   );
-  const f = $("#agent-form");
+  const formElement = queryElement("#agent-form");
   function dress() {
-    const d = f.elements;
-    const custom = d.desk.value === "custom";
-    $("#desk-input").hidden = d.customDesk.disabled = !custom;
-    d.customDesk.required = custom;
-    const follow = d.follow.checked;
-    $("#fabric-controls").hidden = d.outfit.value === "original";
-    d.fabric.disabled = follow;
-    if (follow) d.fabric.value = Branding.color;
+    const fields = formElement.elements;
+    const custom = fields.desk.value === valueCustom;
+    queryElement("#desk-input").hidden = fields.customDesk.disabled = !custom;
+    fields.customDesk.required = custom;
+    const follow = fields.follow.checked;
+    queryElement("#fabric-controls").hidden = fields.outfit.value === valueOriginal;
+    fields.fabric.disabled = follow;
+    if (follow) fields.fabric.value = Branding.color;
     Office.preview(
       {
         id: 1,
-        gender: d.gender.value,
-        avatar: lookups[d.gender.value][d.tone.value],
-        outfit: d.outfit.value,
-        fabric: d.fabric.value,
+        gender: fields.gender.value,
+        avatar: lookups[fields.gender.value][fields.tone.value],
+        outfit: fields.outfit.value,
+        fabric: fields.fabric.value,
       },
-      $("#outfit-view"),
+      queryElement("#outfit-view"),
     );
-    $("#portrait").innerHTML = avatar(
-      { avatar: lookups[f.elements.gender.value][f.elements.tone.value] },
-      "lg",
+    queryElement("#portrait").innerHTML = avatar(
+      { avatar: lookups[formElement.elements.gender.value][formElement.elements.tone.value] },
+      sizeLg,
     );
   }
-  Isolation.bind(f, a);
-  f.onchange = dress;
+  Isolation.bind(formElement, draft);
+  formElement.onchange = dress;
   dress();
 }
 function newTask(id) {
@@ -681,16 +682,16 @@ function newTask(id) {
     editAgent();
     return;
   }
-  const a =
+  const profile =
     agent(id) ||
-    state.agents.find((a) => a.status === "Idle" && !a.lead) ||
-    state.agents.find((a) => !a.lead) ||
+    state.agents.find((agent) => agent.status === statusIdle && !agent.lead) ||
+    state.agents.find((agent) => !agent.lead) ||
     lead();
   form(
     "New task",
-    "task-form",
+    nameTaskForm,
     '<label>Task title<input name="title" maxlength="120" required autofocus placeholder="What needs to be done?"></label><label>Instructions<textarea name="details" maxlength="6000" placeholder="Describe the work, relevant files, and how to verify it."></textarea></label><label>Assign to<select name="agent">' +
-      options(a.id) +
+      options(profile.id) +
       '</select></label><div class="note">' +
       (state.demo
         ? "Demo mode simulates a run. No files will change."
@@ -703,102 +704,102 @@ function newTask(id) {
 async function inspect(id, refresh = false) {
   dialogAgent = null;
   inspected = id;
-  const t = await api("tasks/" + id);
+  const task = await api(idTasks + id);
   if (inspected !== id || (refresh && !dialog.open)) return;
-  const logs = $("#logs"),
-    bottom = !logs || logs.scrollTop + logs.clientHeight >= logs.scrollHeight - 20;
+  const logs = queryElement("#logs"),
+    bottom = !logs || logs.scrollTop + logs.clientHeight >= logs.scrollHeight - inspectScrollHeightOffset;
   const logTop = logs?.scrollTop || 0;
-  const diff = (t.diff || "")
+  const diff = (task.diff || "")
     .split("\n")
     .map(
-      (l) =>
+      (line) =>
         '<span class="' +
-        (l.startsWith("+") ? "plus" : l.startsWith("-") ? "minus" : "") +
+        (line.startsWith("+") ? startsWithPlus : line.startsWith("-") ? startsWithMinus : "") +
         '">' +
-        esc(l) +
+        esc(line) +
         "</span>",
     )
     .join("\n");
   const html =
     "<div><h3>" +
-    esc(t.title) +
+    esc(task.title) +
     '</h3><div class="wrap" style="margin-top:12px">' +
-    avatar(agent(t.agent), "xs") +
-    esc(who(t.agent)) +
+    avatar(agent(task.agent), sizeXs) +
+    esc(who(task.agent)) +
     '<span class="status ' +
-    t.state +
+    task.state +
     '">' +
-    indicator(t) +
-    statuses[t.state] +
+    indicator(task) +
+    statuses[task.state] +
     "</span>" +
-    time(t.time) +
+    time(task.time) +
     "</div></div>" +
     '<div class="minor">' +
-    esc(Isolation.summary(t.sandbox)) +
+    esc(Isolation.summary(task.sandbox)) +
     "</div>" +
-    (t.technologies?.length
-      ? '<div class="minor">Stack · ' + esc(t.technologies.join(" · ")) + "</div>"
+    (task.technologies?.length
+      ? '<div class="minor">Stack · ' + esc(task.technologies.join(" · ")) + "</div>"
       : "") +
-    Stack.tools(t) +
-    (t.state === "blocked"
+    Stack.tools(task) +
+    (task.state === stateBlocked
       ? '<section class="note"><h4>' +
-        (t.waiting ? "Waiting on another team" : "Action needed") +
+        (task.waiting ? "Waiting on another team" : "Action needed") +
         "</h4><p>" +
-        esc(t.need) +
+        esc(task.need) +
         "</p>" +
-        action("resume-task", "Provide update and continue", "primary", t.id) +
+        action(keyResumeTask, "Provide update and continue", cssPrimary, task.id) +
         "</section>"
       : "") +
-    (t.details ? "<p>" + esc(t.details) + "</p>" : "") +
-    (t.branch
+    (task.details ? "<p>" + esc(task.details) + "</p>" : "") +
+    (task.branch
       ? '<div class="muted">' +
-        icon("branch") +
+        icon(nameBranch) +
         " <code>" +
-        esc(t.branch) +
+        esc(task.branch) +
         "</code><br>" +
-        esc(t.folder) +
-        (t.commit ? "<br>Commit <code>" + esc(t.commit.slice(0, 12)) + "</code>" : "") +
+        esc(task.folder) +
+        (task.commit ? "<br>Commit <code>" + esc(task.commit.slice(0, inspectSliceEnd)) + "</code>" : "") +
         "</div>"
       : "") +
-    (t.log?.length ? '<div><h4>Run log</h4><pre id="logs">' + esc(t.log.join("\n")) + "</pre></div>" : "") +
-    (t.result
+    (task.log?.length ? '<div><h4>Run log</h4><pre id="logs">' + esc(task.log.join("\n")) + "</pre></div>" : "") +
+    (task.result
       ? '<div class="' +
-        (t.state === "failed" ? "note bad" : "") +
+        (task.state === stateFailed ? "note bad" : "") +
         '"><h4>Result</h4><p>' +
-        esc(t.result) +
+        esc(task.result) +
         "</p></div>"
       : "") +
-    (t.diff ? "<div><h4>Changes</h4><pre>" + diff + "</pre></div>" : "") +
-    (t.state === "review" ? action("review", icon("review") + "Open code review", "", t.id) : "") +
-    (t.next ? "<p>Changes requested · " + esc(t.next) + "</p>" : "") +
-    (t.state === "review"
+    (task.diff ? "<div><h4>Changes</h4><pre>" + diff + "</pre></div>" : "") +
+    (task.state === stateReview ? action(keyReview, icon(nameReview) + "Open code review", "", task.id) : "") +
+    (task.next ? "<p>Changes requested · " + esc(task.next) + "</p>" : "") +
+    (task.state === stateReview
       ? '<p class="muted">' +
         (state.demo
           ? "Sample diff only."
-          : t.access === "read"
+          : task.access === accessRead
             ? "Read-only assignment. Review the findings above."
             : "Marking done records your review. To integrate this branch yourself, run <code>git merge --no-ff " +
-              esc(t.branch) +
+              esc(task.branch) +
               "</code> from your target branch.") +
         "</p>"
       : "") +
     '<div class="foot">' +
-    (["queued", "running", "review", "blocked"].includes(t.state)
-      ? action("cancel", t.state === "review" ? "Decline" : "Cancel task", "danger", id)
+    ([stateQueued, stateRunning, stateReview, stateBlocked].includes(task.state)
+      ? action(keyCancel, task.state === stateReview ? txtDecline : "Cancel task", cssDanger, id)
       : "") +
-    (t.state === "review" ? action("done", "Mark done", "primary", id) : "") +
-    (["failed", "canceled"].includes(t.state) && !t.next && agent(t.agent)
-      ? action("retry", "Retry as new task", "primary", id)
+    (task.state === stateReview ? action(keyDone, "Mark done", cssPrimary, id) : "") +
+    ([stateFailed, stateCanceled].includes(task.state) && !task.next && agent(task.agent)
+      ? action(keyRetry, "Retry as new task", cssPrimary, id)
       : "") +
     "</div>";
-  show(t.id, html, true, refresh);
-  if ($("#logs")) $("#logs").scrollTop = bottom ? $("#logs").scrollHeight : logTop;
+  show(task.id, html, true, refresh);
+  if (queryElement("#logs")) queryElement("#logs").scrollTop = bottom ? queryElement("#logs").scrollHeight : logTop;
 }
 function proposal(id) {
-  const m = state.messages.find((msg) => msg.id === id);
-  const rows = m.plan
+  const message = state.messages.find((msg) => msg.id === id);
+  const rows = message.plan
     .map(
-      (task, i) =>
+      (task, index) =>
         '<div class="section"><h4>' +
         esc(task.title) +
         '</h4><p class="muted">' +
@@ -811,7 +812,7 @@ function proposal(id) {
   show(
     "Review plan",
     "<p>" +
-      esc(m.body) +
+      esc(message.body) +
       "</p>" +
       rows +
       '<div class="note">' +
@@ -819,11 +820,11 @@ function proposal(id) {
         ? "Simulates each task with no repository changes."
         : "Each task starts from the current Git HEAD in its own worktree. Independent tasks can run in parallel.") +
       '</div><div class="foot">' +
-      action("dismiss", "Dismiss", "", id) +
+      action(keyDismiss, txtDismiss, "", id) +
       action(
-        "accept",
-        (state.paused ? "Queue " : "Start ") + m.plan.length + " task" + (m.plan.length > 1 ? "s" : ""),
-        "primary",
+        keyAccept,
+        (state.paused ? "Queue " : "Start ") + message.plan.length + " task" + (message.plan.length > 1 ? lengthS : ""),
+        cssPrimary,
         id,
       ) +
       "</div>",
@@ -833,95 +834,97 @@ function downloads() {
   const link = (name, label, cls = "") =>
     '<a class="btn ' + cls + '" href="/' + name + '" download>' + label + "</a>";
   show(
-    "Download Bitcrew " + esc(state.release),
+    "Download Openet " + esc(state.release),
     "<p>One native executable. No installation or language runtime required.</p>" +
-      link("bitcrew-source.zip", icon("download") + "Source, architecture & tests", "primary") +
-      ["windows", "darwin", "linux"]
+      link(nameOpenetSourceZip, icon(nameDownload) + "Source, architecture & tests", clsPrimary) +
+      [textWindows, textDarwin, textLinux]
         .map(
-          (os, i) =>
+          (os, index) =>
             '<div class="line platform"><b>' +
-            ["Windows", "macOS", "Linux"][i] +
+            [textWindowsValue, textMacOS, textLinuxValue][index] +
             "</b>" +
-            ["amd64", "arm64"]
+            [textAmd64, textArm64]
               .map((cpu) =>
                 link(
-                  "bitcrew-" + os + "-" + cpu + ".zip",
-                  cpu === "amd64" ? "Intel / AMD" : os === "darwin" ? "Apple silicon" : "ARM64",
+                  osOpenet + os + "-" + cpu + ".zip",
+                  cpu === cpuAmd64 ? "Intel / AMD" : os === osDarwin ? "Apple silicon" : labelARM64,
                 ),
               )
               .join("") +
             "</div>",
         )
         .join("") +
-      '<div><h4>Unzip your build, then run it from a terminal</h4><pre>./bitcrew --repo /path/to/repo</pre><p class="muted">Windows users can run <code>.&#92;bitcrew.exe --repo .</code> in PowerShell. Local work needs Git and a signed-in provider. The builds are unsigned.</p></div>' +
-      link("SHA256SUMS.txt", "SHA-256 checksums"),
+      '<div><h4>Unzip your build, then run it from a terminal</h4><pre>./openet --repo /path/to/repo</pre><p class="muted">Windows users can run <code>.&#92;openet.exe --repo .</code> in PowerShell. Local work needs Git and a signed-in provider. The builds are unsigned.</p></div>' +
+      link(nameSHA256SUMSTxt, "SHA-256 checksums"),
   );
 }
 function projectInfo(settings = false) {
   show(
-    settings ? "Settings" : "Project",
+    settings ? titleSettings : titleProject,
     "<div><h3>" +
       esc(state.repo) +
       '</h3><p class="muted">' +
       esc(state.root) +
       " · " +
-      icon("branch") +
+      icon(nameBranch) +
       " " +
       esc(state.branch) +
       " · v" +
       esc(state.release) +
       "</p></div>" +
       '<button class="brand-link" data-do="brand"><img alt="" src="' +
-      esc($(".brand img").getAttribute("src")) +
+      esc(queryElement(".brand img").getAttribute(attributeSrc)) +
       '"><span>Company branding<small class="ellipsis">' +
       esc(Branding.name) +
       (state.projectBrand ? " · Project override" : " · Entire office") +
       "</small></span>" +
-      icon("right") +
+      icon(nameRight) +
       "</button>" +
-      action("stack", icon("board") + "Project stack · " + state.stackSize) +
-      action("automation", icon("team") + "Team automation") +
-      action("talk", icon("chat") + "Agent conversations") +
-      action("workflow", icon("branch") + "Workflow · " + esc(state.workflow.reviewer || "You")) +
+      action(keyStack, icon(nameBoard) + "Project stack · " + state.stackSize) +
+      action(keyAutomation, icon(nameTeam) + "Team automation") +
+      action(keyTalk, icon(nameChat) + "Agent conversations") +
+      action(keyWorkflow, icon(nameBranch) + "Workflow · " + esc(state.workflow.reviewer || valueYou)) +
       (state.demo
         ? '<div class="note">Temporary demo. Your two teams stay separate. Coding jobs are simulated.</div><div class="wrap">' +
-          action("toggle-team", manual ? "Example team" : "Build my team", "primary") +
-          (state.downloads ? action("download", "Get Bitcrew & source") : "") +
+          action(keyToggleTeam, manual ? "Example team" : "Build my team", cssPrimary) +
+          (state.downloads ? action(keyDownload, "Get Openet & source") : "") +
           "</div>"
         : "<div><h4>Installed tools</h4>" +
           Object.keys(state.providers)
             .map(
-              (p) =>
+              (entry) =>
                 '<div class="line platform">' +
                 esc(
-                  providers[p] ||
+                  providers[entry] ||
                     {
                       gh: "GitHub CLI",
-                      docker: "Docker",
+                      docker: dockerDocker,
                       sbx: "Docker Sandboxes",
-                      coderabbit: "CodeRabbit CLI",
-                    }[p],
+                    }[entry] ||
+                    (state.reviewers || [])
+                      .filter((reviewer) => reviewer.executable === entry)
+                      .map((reviewer) => reviewer.name + " CLI")[0],
                 ) +
                 '<span class="status ' +
-                (state.providers[p] ? "Working" : "Review") +
+                (state.providers[entry] ? providersWorking : textReviewValue) +
                 '">' +
-                (state.providers[p] ? "Installed" : "Missing") +
+                (state.providers[entry] ? providersInstalled : textMissing) +
                 "</span></div>",
             )
             .join("") +
           '<p class="muted">Checks executable discovery only. Choose isolation in each agent’s execution settings. Use trusted repositories and Git hooks.</p></div>') +
       '<div class="section"><h4>Office</h4><label class="check"><input id="auto-stage" type="checkbox" ' +
-      (localStorage.getItem("bitcrew-stage") !== "off" ? "checked" : "") +
+      (localStorage.getItem(storageKeyOpenetStage) !== getItemOff ? getItemChecked : "") +
       '>Show a stand-up when task status changes</label><label class="check"><input id="auto-breaks" type="checkbox" ' +
-      (localStorage.getItem("bitcrew-breaks") !== "off" ? "checked" : "") +
+      (localStorage.getItem(storageKeyOpenetBreaks) !== getItemOff ? getItemChecked : "") +
       '>Coffee and side chats while the team is idle</label><label class="check"><input type="checkbox" id="speak">Speak dialogue and stand-up updates</label>' +
       '<div id="speech-settings"><label>Voice source<select id="speech-engine"></select></label>' +
       '<div id="voice-picks" class="row" hidden><label>Female voice<select id="pick-woman"></select></label><label>Male voice<select id="pick-man"></select></label></div>' +
       '<div class="wrap"><button type="button" class="tiny" id="test-woman">' +
-      icon("volume") +
+      icon(nameVolume) +
       "Test female voice</button>" +
       '<button type="button" class="tiny" id="test-man">' +
-      icon("volume") +
+      icon(nameVolume) +
       "Test male voice</button></div>" +
       '<p id="speech-info" role="status" class="muted"></p></div>' +
       '<p class="muted">' +
@@ -934,67 +937,67 @@ function projectInfo(settings = false) {
       '<div class="section"><h4>Team</h4><p class="muted">' +
       state.jobs +
       ' concurrent jobs · one per agent. Pausing lets active jobs finish.</p></div><div class="wrap">' +
-      action("pause", state.paused ? "Resume queue" : "Pause queue") +
-      action("add", "Add agent") +
+      action(keyPause, state.paused ? "Resume queue" : "Pause queue") +
+      action(keyAdd, "Add agent") +
       "</div>",
   );
   Speech.settings();
-  $("#auto-breaks").onchange = (e) => {
-    localStorage.setItem("bitcrew-breaks", e.target.checked ? "on" : "off");
+  queryElement("#auto-breaks").onchange = (event) => {
+    localStorage.setItem(storageKeyOpenetBreaks, event.target.checked ? storedOn : storedOff);
     Office.idle();
   };
-  $("#auto-stage").onchange = (e) => localStorage.setItem("bitcrew-stage", e.target.checked ? "on" : "off");
+  queryElement("#auto-stage").onchange = (event) => localStorage.setItem(storageKeyOpenetStage, event.target.checked ? storedOn : storedOff);
 }
 function expand(el) {
-  let mode = el.classList.toggle("expanded");
-  const button = el === room ? $("#expand") : $("#expand-chat");
-  button.innerHTML = icon(mode ? "shrink" : "expand");
-  button.title = button.ariaLabel = (mode ? "Restore " : "Expand ") + (el === room ? "office" : "team chat");
-  document.body.style.overflow = mode ? "hidden" : "";
-  if (el !== room) $("#messages").scrollTop = $("#messages").scrollHeight;
+  let mode = el.classList.toggle(classNameExpanded);
+  const button = el === room ? queryElement("#expand") : queryElement("#expand-chat");
+  button.innerHTML = icon(mode ? nameShrink : nameExpand);
+  button.title = button.ariaLabel = (mode ? "Restore " : "Expand ") + (el === room ? elOffice : "team chat");
+  document.body.style.overflow = mode ? overflowHidden : "";
+  if (el !== room) queryElement("#messages").scrollTop = queryElement("#messages").scrollHeight;
 }
-const room = $("#room");
-$("#expand").onclick = () => expand(room);
-$("#expand-chat").onclick = () => expand($("#chat"));
-document.addEventListener("keydown", (e) => {
-  if (e.key === "Escape" && !dialog.open && $(".expanded")) expand($(".expanded"));
+const room = queryElement("#room");
+queryElement("#expand").onclick = () => expand(room);
+queryElement("#expand-chat").onclick = () => expand(queryElement("#chat"));
+document.addEventListener(eventKeydown, (event) => {
+  if (event.key === keyEscape && !dialog.open && queryElement(".expanded")) expand(queryElement(".expanded"));
 });
 let sound, beat;
-$("#sound").onclick = async () => {
+queryElement("#sound").onclick = async () => {
   if (sound) {
     clearInterval(beat);
     await sound.close();
     sound = null;
   } else {
     sound = new AudioContext();
-    let n = 0;
+    let step = 0;
     function note() {
       const start = sound.currentTime,
-        o = sound.createOscillator(),
-        v = sound.createGain();
-      o.type = "sine";
-      o.frequency.value = [
-        220, 329.63, 440, 493.88, 261.63, 329.63, 392, 523.25, 196, 293.66, 392, 440, 174.61, 261.63, 329.63,
-        392,
-      ][n++ % 16];
-      v.gain.setValueAtTime(0.0001, start);
-      v.gain.exponentialRampToValueAtTime(0.035, start + 0.06);
-      v.gain.exponentialRampToValueAtTime(0.0001, start + 1.8);
-      o.connect(v);
-      v.connect(sound.destination);
-      o.start(start);
-      o.stop(start + 1.85);
+        oscillator = sound.createOscillator(),
+        gain = sound.createGain();
+      oscillator.type = typeSine;
+      oscillator.frequency.value = [
+        noteValueItem1, noteValueItem2, noteValueItem3, noteValueItem4, noteValueItem5, noteValueItem6, noteValueItem7, noteValueItem8, noteValueItem9, noteValueItem10, noteValueItem11, noteValueItem12, noteValueItem13, noteValueItem14, noteValueItem15,
+        noteValueItem16,
+      ][step++ % noteCycle];
+      gain.gain.setValueAtTime(noteSetValueAtTimeArgument1, start);
+      gain.gain.exponentialRampToValueAtTime(noteExponentialRampToValueAtTimeArgument1, start + noteStartOffset);
+      gain.gain.exponentialRampToValueAtTime(noteExponentialRampToValueAtTimeArgument1Value, start + noteStartOffsetValue);
+      oscillator.connect(gain);
+      gain.connect(sound.destination);
+      oscillator.start(start);
+      oscillator.stop(start + noteStartOffset2);
     }
     note();
-    beat = setInterval(note, 470);
+    beat = setInterval(note, onclickSetIntervalInterval);
   }
-  $("#sound").innerHTML = icon(sound ? "volume" : "mute");
-  $("#sound").title = $("#sound").ariaLabel = sound ? "Mute office music" : "Turn on office music";
+  queryElement("#sound").innerHTML = icon(sound ? nameVolume : nameMute);
+  queryElement("#sound").title = queryElement("#sound").ariaLabel = sound ? "Mute office music" : "Turn on office music";
 };
-document.addEventListener("click", async (e) => {
-  const b = e.target.closest("button");
-  if (!b || !state) return;
-  const { do: key, id, view: page, task, agent: personId } = b.dataset;
+document.addEventListener(eventClick, async (event) => {
+  const button = event.target.closest(selectorButton);
+  if (!button || !state) return;
+  const { do: key, id, view: page, task, agent: personId } = button.dataset;
   if (page) {
     navigate(page);
     return;
@@ -1008,224 +1011,224 @@ document.addEventListener("click", async (e) => {
     return;
   }
   switch (key) {
-    case "stack":
+    case keyStack:
       Stack.open();
       break;
-    case "automation":
+    case keyAutomation:
       Team.settings();
       break;
-    case "phase":
+    case keyPhase:
       Team.phase();
       break;
-    case "resume-task":
+    case keyResumeTask:
       Team.resume(id);
       break;
-    case "talk":
-      Team.chat(b.dataset.sceneType);
+    case keyTalk:
+      Team.chat(button.dataset.sceneType);
       break;
-    case "end-talk":
+    case keyEndTalk:
       if (await mutate({ action: key, id })) Team.clear();
       break;
-    case "extension":
+    case keyExtension:
       await Stack.invoke(id);
       break;
-    case "toggle-team":
+    case keyToggleTeam:
       closeDialog();
       manual = !manual;
-      projectID = sessionStorage[manual ? "manualProject" : "project"] || "";
-      sessionStorage.team = manual ? "custom" : "sample";
+      projectID = sessionStorage[manual ? sessionStorageManualProject : sessionStorageProject] || "";
+      sessionStorage.team = manual ? teamCustom : teamSample;
       drawKey = msgKey = agentFilter = taskFilter = "";
       target = null;
-      navigate("office");
+      navigate(whichOffice);
       Office.reset();
       await update(true);
       break;
-    case "visit-route":
+    case keyVisitRoute:
       await Projects.select(id, true);
       break;
-    case "select-repo":
+    case keySelectRepo:
       await Projects.select(id);
       break;
-    case "add-repo":
+    case keyAddRepo:
       Projects.connect();
       break;
-    case "context":
+    case keyContext:
       Projects.context();
       break;
-    case "handoff":
+    case keyHandoff:
       Projects.handoff(id);
       break;
-    case "route-reply":
+    case keyRouteReply:
       Projects.reply(id);
       break;
-    case "resend":
-      await mutate({ action: "resend", id });
+    case keyResend:
+      await mutate({ action: actionResend, id });
       break;
-    case "overview":
+    case keyOverview:
       Office.overview();
       break;
-    case "focus":
+    case keyFocus:
       closeDialog();
-      if (view !== "office") navigate("office");
+      if (view !== viewOffice) navigate(whichOffice);
       Office.focus(id);
       break;
-    case "monitor":
+    case keyMonitor:
       inspected = dialogAgent = null;
       try {
-        await Monitors.open(id, +b.dataset.panel || 0);
-      } catch (e) {
-        toast(e.message);
+        await Monitors.open(id, +button.dataset.panel || 0);
+      } catch (error) {
+        toast(error.message);
       }
       break;
-    case "profile":
+    case keyProfile:
       showAgent(id);
       break;
-    case "review":
+    case keyReview:
       Review.goto(id);
       break;
-    case "workflow":
+    case keyWorkflow:
       Review.workflow();
       break;
-    case "actions":
+    case keyActions:
       Review.actions();
       break;
-    case "brand":
+    case keyBrand:
       Branding.edit();
       break;
-    case "download":
+    case keyDownload:
       downloads();
       break;
-    case "settings":
-    case "project":
-      projectInfo(key === "settings");
+    case keySettings:
+    case keyProject:
+      projectInfo(key === keySettings);
       break;
-    case "close":
+    case keyClose:
       closeDialog();
       break;
-    case "pause":
+    case keyPause:
       if (await mutate({ action: key }))
         toast(state.paused ? "Queue paused. Running tasks can finish." : "Queue resumed.");
       break;
-    case "new":
-    case "assign":
+    case keyNew:
+    case keyAssign:
       newTask(id);
       break;
-    case "add":
-    case "edit":
-      editAgent(id, b.dataset.desk);
+    case keyAdd:
+    case keyEdit:
+      editAgent(id, button.dataset.desk);
       break;
-    case "remove":
+    case keyRemove:
       show(
         "Remove agent",
         "<p>Remove " +
           esc(who(id)) +
           ' from this team? Task history and worktrees are kept.</p><div class="foot">' +
-          action("close", "Keep agent") +
-          action("confirm-remove", "Remove agent", "danger", id) +
+          action(keyClose, "Keep agent") +
+          action(keyConfirmRemove, "Remove agent", cssDanger, id) +
           "</div>",
       );
       break;
-    case "confirm-remove":
-      await mutate({ action: "remove", id: Number(id) });
+    case keyConfirmRemove:
+      await mutate({ action: actionRemove, id: Number(id) });
       break;
-    case "message":
+    case keyMessage:
       closeDialog();
       target = Number(id);
-      if (room.classList.contains("expanded")) expand(room);
-      if (view !== "office") navigate("office");
+      if (room.classList.contains(classNameExpanded)) expand(room);
+      if (view !== viewOffice) navigate(whichOffice);
       render();
-      $("#body").focus();
+      queryElement("#body").focus();
       break;
-    case "target":
+    case keyTarget:
       Roster.recipients();
       break;
-    case "proposal":
+    case keyProposal:
       proposal(id);
       break;
-    case "stop-chat":
+    case keyStopChat:
       await mutate({ action: key, id }, false);
       break;
-    case "accept":
-    case "dismiss":
-    case "cancel":
-    case "done":
-    case "retry": {
+    case keyAccept:
+    case keyDismiss:
+    case keyCancel:
+    case keyDone:
+    case keyRetry: {
       const assignments =
-        key === "accept"
-          ? Array.from(dialog.querySelectorAll(".assignment"), (s) => Number(s.value))
+        key === keyAccept
+          ? Array.from(dialog.querySelectorAll(".assignment"), (choice) => Number(choice.value))
           : undefined;
       const out = await mutate({ action: key, id, assignments });
       if (out?.id) await inspect(out.id);
-      if (out && key === "accept") toast("Plan approved. Tasks added to the queue.");
+      if (out && key === keyAccept) toast("Plan approved. Tasks added to the queue.");
       break;
     }
   }
 });
-document.addEventListener("change", (e) => {
-  if (e.target.id === "agent-filter") {
-    agentFilter = e.target.value;
+document.addEventListener(eventChange, (event) => {
+  if (event.target.id === idAgentFilter) {
+    agentFilter = event.target.value;
     renderPage();
   }
-  if (e.target.id === "task-filter") {
-    taskFilter = e.target.value;
+  if (event.target.id === idTaskFilter) {
+    taskFilter = event.target.value;
     renderPage();
   }
 });
-$("#body").oninput = (e) => {
-  e.target.style.height = "auto";
-  e.target.style.height = e.target.scrollHeight + "px";
+queryElement("#body").oninput = (event) => {
+  event.target.style.height = heightAuto;
+  event.target.style.height = event.target.scrollHeight + scrollHeightPx;
 };
-$("#body").onkeydown = (e) => {
-  if (e.key === "Enter" && !e.shiftKey && !e.isComposing) {
-    e.preventDefault();
-    $("#composer").requestSubmit();
+queryElement("#body").onkeydown = (event) => {
+  if (event.key === keyEnter && !event.shiftKey && !event.isComposing) {
+    event.preventDefault();
+    queryElement("#composer").requestSubmit();
   }
 };
-document.addEventListener("submit", async (e) => {
-  e.preventDefault();
-  const f = e.target,
-    d = Object.fromEntries(new FormData(f));
-  if (f.getAttribute("id") === "composer") {
-    const body = $("#body").value.trim();
+document.addEventListener(eventSubmit, async (event) => {
+  event.preventDefault();
+  const form = event.target,
+    fields = Object.fromEntries(new FormData(form));
+  if (form.getAttribute(attributeId) === getAttributeComposer) {
+    const body = queryElement("#body").value.trim();
     if (!body) return;
-    const out = await mutate({ action: "chat", agent: target, body }, false);
+    const out = await mutate({ action: actionChat, agent: target, body }, false);
     if (out) {
-      $("#body").value = "";
-      $("#body").style.height = "auto";
-      $("#messages").scrollTop = $("#messages").scrollHeight;
+      queryElement("#body").value = "";
+      queryElement("#body").style.height = heightAuto;
+      queryElement("#messages").scrollTop = queryElement("#messages").scrollHeight;
     }
-  } else if (f.getAttribute("id") === "agent-form") {
+  } else if (form.getAttribute(attributeId) === getAttributeAgentForm) {
     const out = await mutate({
-      action: "agent",
+      action: actionAgent,
       profile: {
-        ...d,
-        sandbox: Isolation.read(d),
-        id: Number(d.id),
-        avatar: lookups[d.gender][d.tone],
-        tone: Number(d.tone),
-        desk: Number(d.desk === "custom" ? d.customDesk : d.desk),
-        fabric: d.follow ? "" : d.fabric,
-        timeout: Number(d.timeout),
-        lead: !!d.lead,
+        ...fields,
+        sandbox: Isolation.read(fields),
+        id: Number(fields.id),
+        avatar: lookups[fields.gender][fields.tone],
+        tone: Number(fields.tone),
+        desk: Number(fields.desk === deskCustom ? fields.customDesk : fields.desk),
+        fabric: fields.follow ? "" : fields.fabric,
+        timeout: Number(fields.timeout),
+        lead: !!fields.lead,
       },
     });
     if (out) {
       Office.overview();
-      Office.switchTo("desk");
+      Office.switchTo(argument1Desk);
       Roster.reveal(out.id);
       const idx = agent(out.id).desk - 1;
-      Office.refresh(state.agents, Math.floor(idx / 4));
-      toast(d.id ? "Agent updated." : "Agent added on floor " + (Math.floor(idx / 4) + 1) + ".");
+      Office.refresh(state.agents, Math.floor(idx / appIdxDivisor));
+      toast(fields.id ? "Agent updated." : "Agent added on floor " + (Math.floor(idx / appIdxDivisor) + 1) + ".");
     }
-  } else if (f.getAttribute("id") === "task-form") {
-    const out = await mutate({ ...d, action: "task", agent: Number(d.agent) });
+  } else if (form.getAttribute(attributeId) === getAttributeTaskForm) {
+    const out = await mutate({ ...fields, action: actionTask, agent: Number(fields.agent) });
     if (out) await inspect(out.id);
   }
 });
 Roster.init();
 Office.init();
 update(true);
-document.addEventListener("visibilitychange", () => {
+document.addEventListener(eventVisibilitychange, () => {
   if (document.hidden) {
     watcher?.abort();
     clearTimeout(refreshTimer);
