@@ -1,23 +1,22 @@
 "use strict";
-// Loaded on demand so activity updates never carry manifests or skill text.
 const Stack = (() => {
   let items = [],
     found = [],
     revision = "",
-    tab = "library",
+    tab = tabLibrary,
     project = "",
     imported = [],
     scanInfo = "",
     stamp = 0;
   const listFields = ["skills", "domains", "mcp", "credentials"];
-  const value = (k, v = "") => '<input name="' + k + '" value="' + esc(v) + '"';
-  const portable = ({ id, agents, grants, source, ...t }) => t;
-  const active = (t) =>
+  const value = (field, content = "") => '<input name="' + field + '" value="' + esc(content) + '"';
+  const portable = ({ id, agents, grants, source, ...technology }) => technology;
+  const active = (technology) =>
     items.find(
-      (x) =>
-        x.name.toLowerCase() === t.name.toLowerCase() &&
-        x.category.toLowerCase() === t.category.toLowerCase() &&
-        (x.version || "") === (t.version || ""),
+      (entry) =>
+        entry.name.toLowerCase() === technology.name.toLowerCase() &&
+        entry.category.toLowerCase() === technology.category.toLowerCase() &&
+        (entry.version || "") === (technology.version || ""),
     );
   function mount(title, html, wide = true) {
     inspected = dialogAgent = null;
@@ -32,10 +31,10 @@ const Stack = (() => {
     mount("Project stack", '<p id="tech-loading">Reading ' + esc(state.repo) + "…</p>");
     try {
       const [saved, scan] = await Promise.all([
-        api("stack"),
-        api("discover").catch((e) => ({ warnings: [e.message] })),
+        api(pathStack),
+        api(pathDiscover).catch((error) => ({ warnings: [error.message] })),
       ]);
-      if (!dialog.open || id !== stamp || project !== state.selected || !$("#tech-loading")) return;
+      if (!dialog.open || id !== stamp || project !== state.selected || !queryElement("#tech-loading")) return;
       items = saved.entries || [];
       revision = saved.revision;
       found = scan.found || [];
@@ -44,17 +43,17 @@ const Stack = (() => {
         (state.demo
           ? "Illustrative scan"
           : scan.head
-            ? "Git · " + scan.head.slice(0, 8)
+            ? "Git · " + scan.head.slice(0, openSliceEnd)
             : "Scan unavailable") +
-        (scan.warnings?.length ? " · " + scan.warnings.slice(0, 3).join(" · ") : "");
-      tab = items.length || !found.length ? "library" : "scan";
+        (scan.warnings?.length ? " · " + scan.warnings.slice(0, openSliceEndValue).join(" · ") : "");
+      tab = items.length || !found.length ? tabLibrary : tabScan;
       render();
-    } catch (e) {
-      toast(e.message);
+    } catch (error) {
+      toast(error.message);
     }
   }
   function render() {
-    const rows = tab === "scan" ? found : tab === "import" ? imported : items;
+    const rows = tab === tabScan ? found : tab === tabImport ? imported : items;
     mount(
       "Project stack",
       '<section id="registry"><div class="tech-head"><div><h3>' +
@@ -62,76 +61,76 @@ const Stack = (() => {
         '</h3><small class="minor">' +
         esc(scanInfo) +
         "</small></div>" +
-        button(icon("plus") + "Add technology", "add", "primary") +
+        button(icon(namePlus) + "Add technology", keyAdd, cssPrimary) +
         "</div>" +
         '<div class="tech-tabs">' +
         [
-          ["library", "Configured", items.length],
-          ["scan", "Detected", found.length],
-          ...(imported.length ? [["import", "Imported", imported.length]] : []),
+          [textLibrary, textConfigured, items.length],
+          [textScan, textDetected, found.length],
+          ...(imported.length ? [[textImport, textImported, imported.length]] : []),
         ]
           .map(([key, label, count]) =>
-            button(label + " <span>" + count + "</span>", key, key === tab ? "selected" : ""),
+            button(label + " <span>" + count + "</span>", key, key === tab ? cssSelected : ""),
           )
           .join("") +
         "</div>" +
         '<div class="tech-filters"><input id="tech-query" type="search" aria-label="Find a technology" placeholder="Search technologies"><select aria-label="Category" id="tech-filter"><option value="">All categories</option>' +
-        Array.from(new Set(rows.map((x) => x.category)))
+        Array.from(new Set(rows.map((row) => row.category)))
           .sort()
-          .map((x) => "<option>" + esc(x) + "</option>")
+          .map((category) => "<option>" + esc(category) + "</option>")
           .join("") +
         "</select></div>" +
         '<div id="tech-list"></div><p class="minor">' +
-        (tab === "library"
+        (tab === tabLibrary
           ? "Assign technologies to agents for their next run. Scope SBX services separately."
           : "Review suggestions individually. Scanning and importing grant no access.") +
         "</p>" +
         '<div class="wrap">' +
-        button("Rescan", "refresh") +
-        button("Import JSON", "load") +
+        button(textRescan, keyRefresh) +
+        button("Import JSON", keyLoad) +
         '<input id="tech-upload" type="file" accept=".json" hidden>' +
-        (items.length ? button(icon("download") + "Export stack", "export") : "") +
-        '</div><p class="minor">Share definitions in <code>.bitcrew/stack.json</code>. Assignments and approvals stay local.</p></section>',
+        (items.length ? button(icon(nameDownload) + "Export stack", keyExport) : "") +
+        '</div><p class="minor">Share definitions in <code>.openet/stack.json</code>. Assignments and approvals stay local.</p></section>',
     );
     function draw() {
-      const q = $("#tech-query").value.toLowerCase(),
-        cat = $("#tech-filter").value;
+      const term = queryElement("#tech-query").value.toLowerCase(),
+        cat = queryElement("#tech-filter").value;
       const html = rows
-        .map((t, i) => {
+        .map((technology, index) => {
           if (
-            (cat && t.category !== cat) ||
-            ![t.name, t.category, t.version, t.source].join(" ").toLowerCase().includes(q)
+            (cat && technology.category !== cat) ||
+            ![technology.name, technology.category, technology.version, technology.source].join(" ").toLowerCase().includes(term)
           )
             return "";
-          const saved = tab === "library" ? t : active(t),
+          const saved = tab === tabLibrary ? technology : active(technology),
             people = (saved?.agents || []).map(who);
           const desc =
-            tab === "library"
+            tab === tabLibrary
               ? (people.length
-                  ? people.slice(0, 3).join(", ") + (people.length > 3 ? " +" + (people.length - 3) : "")
-                  : "Unassigned") +
-                (t.grants?.length
-                  ? " · " + t.grants.length + (t.grants.length === 1 ? " SBX grant" : " SBX grants")
+                  ? people.slice(0, drawSliceEnd).join(", ") + (people.length > drawLengthLimit ? " +" + (people.length - drawLengthOffset) : "")
+                  : textUnassigned) +
+                (technology.grants?.length
+                  ? " · " + technology.grants.length + (technology.grants.length === 1 ? " SBX grant" : " SBX grants")
                   : "")
-              : t.source;
+              : technology.source;
           return (
             '<article class="tech-item"><span class="tech-monogram">' +
-            esc(Array.from(t.name)[0]?.toUpperCase()) +
+            esc(Array.from(technology.name)[0]?.toUpperCase()) +
             "</span><div><strong>" +
-            esc(t.name) +
+            esc(technology.name) +
             "</strong> <small>" +
-            esc(t.version) +
+            esc(technology.version) +
             '</small><div class="minor">' +
-            esc(t.category) +
+            esc(technology.category) +
             " · " +
             esc(desc) +
             "</div></div>" +
-            button(saved ? (tab === "library" ? "Manage" : "Configured") : "Review", "item-" + i, "tiny") +
+            button(saved ? (tab === tabLibrary ? textManage : textConfigured) : textReview2, indexItem + index, cssTiny) +
             "</article>"
           );
         })
         .join("");
-      $("#tech-list").innerHTML =
+      queryElement("#tech-list").innerHTML =
         html ||
         empty(
           rows.length
@@ -139,151 +138,154 @@ const Stack = (() => {
             : "Add your own technology or review detected dependencies.",
         );
     }
-    $("#tech-query").oninput = $("#tech-filter").onchange = draw;
+    queryElement("#tech-query").oninput = queryElement("#tech-filter").onchange = draw;
     draw();
-    $("#tech-upload").onchange = async (e) => {
+    queryElement("#tech-upload").onchange = async (event) => {
       try {
-        const f = e.target.files[0];
-        if (!f) return;
-        if (f.size > 262144) throw Error();
-        const data = JSON.parse(await f.text());
-        if (data.format !== 1 || !Array.isArray(data.stack) || !data.stack.length || data.stack.length > 500)
+        const file = event.target.files[0];
+        if (!file) return;
+        if (file.size > onchangeSizeLimit) throw Error();
+        const data = JSON.parse(await file.text());
+        if (data.format !== 1 || !Array.isArray(data.stack) || !data.stack.length || data.stack.length > onchangeLengthLimit)
           throw Error();
-        const parsed = data.stack.map((x) => {
+        const parsed = data.stack.map((entry) => {
           if (
-            typeof x?.name !== "string" ||
-            typeof x?.category !== "string" ||
+            typeof entry?.name !== nameString ||
+            typeof entry?.category !== categoryString ||
             !listFields.every(
-              (k) => !x[k] || (Array.isArray(x[k]) && x[k].every((y) => typeof y === "string")),
+              (field) => !entry[field] || (Array.isArray(entry[field]) && entry[field].every((member) => typeof member === memberString)),
             )
           )
             throw Error();
-          const y = { source: f.name };
-          for (const k of [
-            "name",
-            "category",
-            "version",
-            "documentation",
-            "install",
-            "test",
-            "runtime",
+          const portableEntry = { source: file.name };
+          for (const field of [
+            textName,
+            textCategory,
+            textVersion,
+            textDocumentation,
+            textInstall,
+            textTest,
+            textRuntime,
             ...listFields,
           ]) {
-            if (x[k] && !(listFields.includes(k) || typeof x[k] === "string")) throw Error();
-            y[k] = x[k];
+            if (entry[field] && !(listFields.includes(field) || typeof entry[field] === entryString)) throw Error();
+            portableEntry[field] = entry[field];
           }
-          return y;
+          return portableEntry;
         });
         imported = parsed;
-        tab = "import";
+        tab = tabImport;
         render();
       } catch {
         toast("Use a format 1 stack.json file with up to 500 entries and 256 KiB.");
       }
     };
-    $("#registry").onclick = (e) => {
-      const key = e.target.closest("[data-stack]")?.dataset.stack;
+    queryElement("#registry").onclick = (event) => {
+      const key = event.target.closest("[data-stack]")?.dataset.stack;
       if (!key) return;
-      if (key.startsWith("item-")) {
-        const t = rows[Number(key.slice(5))];
-        edit(active(t) || t);
+      if (key.startsWith(argument1Item)) {
+        const technology = rows[Number(key.slice(onclickSliceStart))];
+        edit(active(technology) || technology);
         return;
       }
-      if (key === "add") return edit({});
-      if (key === "refresh") return open();
-      if (key === "load") return $("#tech-upload").click();
-      if (key === "export") {
-        const a = document.createElement("a");
-        a.href = URL.createObjectURL(
-          new Blob([JSON.stringify({ format: 1, stack: items.map(portable) }, null, 2) + "\n"], {
-            type: "application/json",
+      if (key === keyAdd) return edit({});
+      if (key === keyRefresh) return open();
+      if (key === keyLoad) return queryElement("#tech-upload").click();
+      if (key === keyExport) {
+        const link = document.createElement(tagA);
+        link.href = URL.createObjectURL(
+          new Blob([JSON.stringify({ format: 1, stack: items.map(portable) }, null, onclickStringifyArgument3) + "\n"], {
+            type: typeApplicationJson,
           }),
         );
-        a.download = "stack.json";
-        a.click();
-        setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+        link.download = downloadStackJson;
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(link.href), onclickSetTimeoutDelay);
         return;
       }
       tab = key;
       render();
     };
   }
-  function edit(t) {
-    const input = (label, k, hint, attrs = "") =>
-      "<label>" + label + value(k, t[k]) + ' placeholder="' + esc(hint) + '" ' + attrs + "></label>";
-    const lines = (label, k, hint) =>
+  function edit(technology) {
+    const input = (label, field, hint, attrs = "") =>
+      "<label>" + label + value(field, technology[field]) + ' placeholder="' + esc(hint) + '" ' + attrs + "></label>";
+    const lines = (label, field, hint) =>
       "<label>" +
       label +
       '<textarea name="' +
-      k +
+      field +
       '" rows="2" placeholder="' +
       esc(hint) +
       '">' +
-      esc((t[k] || []).join("\n")) +
+      esc((technology[field] || []).join("\n")) +
       "</textarea></label>";
-    const has = t.domains?.length || t.mcp?.length || t.credentials?.length;
+    const has = technology.domains?.length || technology.mcp?.length || technology.credentials?.length;
     const environments = {
       "": "Any environment",
-      native: "Native",
+      native: nativeNative,
       docker: "Docker container",
       sbx: "Docker SBX",
-      ...extras("runtime"),
+      ...extras(kindRuntime),
     };
     mount(
-      t.id ? "Manage technology" : "Add technology",
+      technology.id ? "Manage technology" : "Add technology",
       '<form id="tech-form">' +
         '<div class="tech-fields">' +
-        input("Technology", "name", "Internal SDK", 'required maxlength="80" autofocus') +
-        input("Category", "category", "Any category", 'list="categories" required maxlength="52"') +
-        input("Version or constraint", "version", "Optional", 'maxlength="100"') +
+        input(labelTechnology, fieldName, "Internal SDK", 'required maxlength="80" autofocus') +
+        input(labelCategory, fieldCategory, "Any category", 'list="categories" required maxlength="52"') +
+        input("Version or constraint", fieldVersion, hintOptional, 'maxlength="100"') +
         "<label>Required environment" +
-        field("runtime", environments, t.runtime || "") +
+        field(nameRuntime, environments, technology.runtime || "") +
         "</label></div>" +
         '<datalist id="categories">' +
-        [...new Set([...items, ...found].map((x) => x.category))]
-          .map((x) => '<option value="' + esc(x) + '"></option>')
+        [...new Set([...items, ...found].map((entry) => entry.category))]
+          .map((category) => '<option value="' + esc(category) + '"></option>')
           .join("") +
         "</datalist>" +
         "<details " +
-        (t.documentation || t.skills?.length || t.install || t.test ? "open" : "") +
+        (technology.documentation || technology.skills?.length || technology.install || technology.test ? soOpen : "") +
         '><summary>Documentation, skills and commands</summary><div class="tech-section">' +
-        input("Documentation", "documentation", "docs/sdk.md or https://…") +
-        lines("Skill files · one per line", "skills", ".agents/skills/example/SKILL.md") +
+        input(labelDocumentation, fieldDocumentation, "docs/sdk.md or https://…") +
+        lines("Skill files · one per line", fieldSkills, ".agents/skills/example/SKILL.md") +
         '<div class="tech-fields">' +
-        input("Installation hint", "install", "npm ci") +
-        input("Test command", "test", "npm test") +
-        '</div><small class="minor">Agents receive the selected Markdown and command hints. Bitcrew never executes these strings itself. Use trusted content only.</small></div></details>' +
+        input("Installation hint", fieldInstall, "npm ci") +
+        input("Test command", fieldTest, "npm test") +
+        '</div><small class="minor">Agents receive the selected Markdown and command hints. Openet never executes these strings itself. Use trusted content only.</small></div></details>' +
         "<details " +
-        (has ? "open" : "") +
+        (has ? hasOpen : "") +
         '><summary>Sandbox services</summary><div class="tech-section">' +
-        lines("Allowed domains", "domains", "api.example.com") +
-        lines("Registered SBX MCP servers", "mcp", "dev-tools") +
-        lines("Credential references", "credentials", "github=BITCREW_SECRET_GITHUB_DEV") +
-        '<small class="minor">One per line. Enter names only. Keep secret values in the environment that starts Bitcrew. SBX applies these additional services to approved edit runs only. Machine-wide rules still apply.</small></div></details>' +
+        lines("Allowed domains", fieldDomains, hintApiExampleCom) +
+        lines("Registered SBX MCP servers", fieldMcp, hintDevTools) +
+        lines("Credential references", fieldCredentials, hintGithubOPENETSECRETGITHUBDEV) +
+        '<small class="minor">One per line. Enter names only. Keep secret values in the environment that starts Openet. SBX applies these additional services to approved edit runs only. Machine-wide rules still apply.</small></div></details>' +
         '<div class="tech-head"><h4>Agent access</h4>' +
-        (state.agents.length ? button("Assign all", "all", "tiny") : "") +
+        (state.agents.length ? button("Assign all", keyAll, cssTiny) : "") +
         "</div>" +
         (state.agents.length
           ? '<div id="assignments">' +
             state.agents
-              .map((a) => {
+              .map((agent) => {
                 const capable =
-                  a.sandbox?.mode === "sbx" && a.access === "edit" && !a.sandbox.keep && !a.sandbox.reuse;
+                  (state.environments || []).some((environment) => environment.grants && environment.id === agent.sandbox?.mode) &&
+                  agent.access === accessEdit &&
+                  !agent.sandbox.keep &&
+                  !agent.sandbox.reuse;
                 return (
                   '<div class="tech-member"><label class="check"><input type="checkbox" name="members" value="' +
-                  a.id +
+                  agent.id +
                   '" ' +
-                  (t.agents?.includes(a.id) ? "checked" : "") +
+                  (technology.agents?.includes(agent.id) ? includesChecked : "") +
                   ">" +
-                  esc(a.name) +
+                  esc(agent.name) +
                   ' <small class="minor">' +
-                  esc(a.role) +
+                  esc(agent.role) +
                   "</small></label>" +
                   (capable
                     ? '<label class="check"><input type="checkbox" name="grants" value="' +
-                      a.id +
+                      agent.id +
                       '" ' +
-                      (t.grants?.includes(a.id) ? "checked" : "") +
+                      (technology.grants?.includes(agent.id) ? includesChecked : "") +
                       ">Allow services</label>"
                     : '<small class="minor">Context only</small>') +
                   "</div>"
@@ -294,21 +296,21 @@ const Stack = (() => {
           : '<p class="minor">Create an agent to assign this entry later.</p>') +
         '<small class="minor">Service access requires an SBX edit agent with automatic cleanup. Changes apply to new runs.</small>' +
         '<div class="foot">' +
-        (t.id ? button("Remove", "remove", "danger") : "") +
-        button("Back", "back") +
+        (technology.id ? button(textRemove, keyRemove, cssDanger) : "") +
+        button(textBack, keyBack) +
         '<button type="submit" class="primary">Save technology</button></div></form>',
     );
-    const f = $("#tech-form");
+    const form = queryElement("#tech-form");
     function refresh() {
-      const ext = ["domains", "mcp", "credentials"].some((k) => f.elements[k].value.trim());
-      for (const box of f.querySelectorAll("[name=grants]")) {
+      const ext = [textDomains, textMcp, textCredentials].some((field) => form.elements[field].value.trim());
+      for (const box of form.querySelectorAll("[name=grants]")) {
         box.disabled = !ext || !box.closest(".tech-member").querySelector("[name=members]").checked;
         if (box.disabled) box.checked = false;
       }
     }
-    f.oninput = (e) => {
-      if (["domains", "mcp", "credentials"].includes(e.target.name))
-        for (const x of f.querySelectorAll("[name=grants]")) x.checked = false;
+    form.oninput = (event) => {
+      if ([nameDomains, nameMcp, nameCredentials].includes(event.target.name))
+        for (const checkbox of form.querySelectorAll("[name=grants]")) checkbox.checked = false;
       refresh();
     };
     refresh();
@@ -318,112 +320,112 @@ const Stack = (() => {
         await open();
       }
     }
-    f.onclick = (e) => {
-      const el = e.target.closest("[data-stack]"),
+    form.onclick = (event) => {
+      const el = event.target.closest("[data-stack]"),
         key = el?.dataset.stack;
-      if (key === "back") render();
-      if (key === "all") {
-        for (const x of f.querySelectorAll("[name=members]")) x.checked = true;
+      if (key === keyBack) render();
+      if (key === keyAll) {
+        for (const checkbox of form.querySelectorAll("[name=members]")) checkbox.checked = true;
         refresh();
       }
-      if (key === "remove") {
-        el.dataset.stack = "confirm";
+      if (key === keyRemove) {
+        el.dataset.stack = stackConfirm;
         el.textContent = "Confirm removal";
       }
-      if (key === "confirm") save({ action: "stack-remove", binding: { id: t.id } });
+      if (key === keyConfirm) save({ action: actionStackRemove, binding: { id: technology.id } });
     };
-    f.onsubmit = (e) => {
-      e.preventDefault();
-      e.stopPropagation();
-      const data = new FormData(f),
-        b = {
-          id: t.id || "",
-          agents: data.getAll("members").map(Number),
-          grants: data.getAll("grants").map(Number),
+    form.onsubmit = (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      const data = new FormData(form),
+        binding = {
+          id: technology.id || "",
+          agents: data.getAll(argument1Members).map(Number),
+          grants: data.getAll(argument1Grants).map(Number),
         };
-      for (const k of ["name", "category", "version", "runtime", "documentation", "install", "test"])
-        b[k] = data.get(k).trim();
-      for (const k of listFields)
-        b[k] = [
+      for (const field of [textName, textCategory, textVersion, textRuntime, textDocumentation, textInstall, textTest])
+        binding[field] = data.get(field).trim();
+      for (const field of listFields)
+        binding[field] = [
           ...new Set(
             data
-              .get(k)
+              .get(field)
               .split("\n")
-              .map((x) => x.trim())
+              .map((line) => line.trim())
               .filter(Boolean),
           ),
         ];
-      if (b.grants.length) {
-        for (const x of f.elements) x.disabled = true;
-        const box = document.createElement("div");
-        box.className = "note";
+      if (binding.grants.length) {
+        for (const control of form.elements) control.disabled = true;
+        const box = document.createElement(tagDiv);
+        box.className = classNameNote;
         box.textContent =
           "Allow " +
-          [...b.domains, ...b.mcp, ...b.credentials].join(", ") +
+          [...binding.domains, ...binding.mcp, ...binding.credentials].join(", ") +
           " for " +
-          b.grants.map(who).join(", ") +
+          binding.grants.map(who).join(", ") +
           " on future SBX edits?";
         box.insertAdjacentHTML(
-          "beforeend",
+          argument1Beforeend,
           '<div class="foot">' +
-            button("Go back", "cancel-grant") +
-            button("Authorize and save", "allow", "primary") +
+            button("Go back", keyCancelGrant) +
+            button("Authorize and save", keyAllow, cssPrimary) +
             "</div>",
         );
-        box.onclick = (e) => {
-          const k = e.target.dataset.stack;
-          if (k === "cancel-grant") {
+        box.onclick = (event) => {
+          const stackKey = event.target.dataset.stack;
+          if (stackKey === stackKeyCancelGrant) {
             box.remove();
-            for (const x of f.elements) x.disabled = false;
+            for (const control of form.elements) control.disabled = false;
             refresh();
           }
-          if (k === "allow") save({ action: "stack-save", binding: b });
+          if (stackKey === stackKeyAllow) save({ action: actionStackSave, binding: binding });
         };
-        f.append(box);
-        box.scrollIntoView({ block: "nearest" });
+        form.append(box);
+        box.scrollIntoView({ block: blockNearest });
         return;
       }
-      save({ action: "stack-save", binding: b });
+      save({ action: actionStackSave, binding: binding });
     };
   }
   function extras(kind) {
     return Object.fromEntries(
       Object.entries(state.extensions || {})
-        .filter(([id, k]) => k === kind)
+        .filter(([id, adapterKind]) => adapterKind === kind)
         .map(([id]) => [id, id]),
     );
   }
-  function tools(t) {
-    if (!t.commit || !["review", "done"].includes(t.state)) return "";
+  function tools(task) {
+    if (!task.commit || ![stateReview, stateDone].includes(task.state)) return "";
     return Object.entries(state.extensions)
-      .filter(([id, k]) => ["review", "forge"].includes(k) || (k === "deploy" && t.state === "done"))
-      .map(([id, k]) => action("extension", esc(k + " · " + id), "", id))
+      .filter(([id, adapterKind]) => [adapterKindReview, adapterKindForge].includes(adapterKind) || (adapterKind === adapterKindDeploy && task.state === stateDone))
+      .map(([id, adapterKind]) => action(keyExtension, esc(adapterKind + " · " + id), "", id))
       .join("");
   }
   async function invoke(id) {
     const task = inspected;
     if (!task) return;
-    const t = await api("tasks/" + task);
+    const details = await api(taskTasks + task);
     if (inspected !== task) return;
     mount(
       "Run " + esc(id),
       "<p>This trusted " +
         esc(state.extensions[id]) +
         " adapter runs locally in the task worktree. It can send data or change external systems with your account.</p><code>" +
-        esc(t.commit) +
+        esc(details.commit) +
         '</code><button id="run-ext" class="primary">Run adapter</button>',
       false,
     );
-    $("#run-ext").onclick = async (e) => {
-      e.target.disabled = true;
-      e.target.textContent = "Running…";
+    queryElement("#run-ext").onclick = async (event) => {
+      event.target.disabled = true;
+      event.target.textContent = "Running…";
       try {
-        const data = await api("extension", { id, task, commit: t.commit, confirm: true });
-        if ($("#run-ext") === e.target && dialog.open) mount(esc(id), "<pre>" + esc(data.result) + "</pre>");
+        const data = await api(pathExtension, { id, task, commit: details.commit, confirm: true });
+        if (queryElement("#run-ext") === event.target && dialog.open) mount(esc(id), "<pre>" + esc(data.result) + "</pre>");
       } catch (err) {
         toast(err.message);
-        e.target.disabled = false;
-        e.target.textContent = "Retry";
+        event.target.disabled = false;
+        event.target.textContent = textContentRetry;
       }
     };
   }
