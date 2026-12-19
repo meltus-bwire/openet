@@ -1,41 +1,72 @@
-// Private, single-job gateway. The agent has no public route. Only the
-// gateway receives a real credential. Never redirect, tunnel, or relay a URL
-// chosen by the guest. Do not log headers, bodies, keys or provider output.
 "use strict";
-const http = require("node:http");
-const https = require("node:https");
-const claude = process.argv[2] === "claude";
-const hostname = claude ? "api.anthropic.com" : "api.openai.com";
-const key = process.env.BITCREW_PROVIDER_KEY;
-if (!key || !["codex", "claude"].includes(process.argv[2])) process.exit(1);
-const server = http.createServer((req, res) => {
-  if (req.url === "/health" && req.method === "GET") return res.end("ready");
-  const target = req.url.split("?")[0];
-  const allowed = claude
-    ? ["/v1/messages", "/v1/messages/count_tokens"]
-    : ["/v1/responses", "/v1/responses/compact", "/v1/chat/completions"];
-  if (req.method !== "POST" || !allowed.includes(target)) {
-    res.writeHead(403).end();
+const closeEvent = "close";
+const errorEvent = "error";
+const httpModule = "node:http";
+const httpsModule = "node:https";
+const healthReply = "ready";
+const allInterfaces = "0.0.0.0";
+const jsonMediaType = "application/json";
+const gatewayArgvIndex = 2;
+const contentTypeHeader = "content-type";
+const stringType = "string";
+const methodGET = "GET";
+const methodPOST = "POST";
+const http = require(httpModule);
+const https = require(httpsModule);
+
+const listenPort = 8642;
+const upstreamPort = 443;
+const upstreamTimeoutMilliseconds = 180000;
+const maximumConnections = 12;
+const forbidden = 403;
+const badGateway = 502;
+
+function readUpstream(text) {
+  try {
+    const upstream = JSON.parse(text);
+    const valid =
+      typeof upstream.host === stringType &&
+      upstream.host !== "" &&
+      Array.isArray(upstream.paths) &&
+      typeof upstream.keyHeader === stringType &&
+      upstream.keyHeader !== "";
+    return valid ? upstream : null;
+  } catch (error) {
+    return null;
+  }
+}
+
+const upstream = readUpstream(process.argv[gatewayArgvIndex]);
+const key = process.env.OPENET_PROVIDER_KEY;
+if (!key || !upstream) process.exit(1);
+
+const server = http.createServer((request, response) => {
+  if (request.url === "/health" && request.method === methodGET) return response.end(healthReply);
+  const target = request.url.split("?")[0];
+  if (request.method !== methodPOST || !upstream.paths.includes(target)) {
+    response.writeHead(forbidden).end();
     return;
   }
   const headers = { "content-type": "application/json" };
-  for (const h of ["accept", "anthropic-version", "anthropic-beta", "user-agent"]) {
-    if (req.headers[h]) headers[h] = req.headers[h];
+  for (const header of upstream.forwardHeaders || []) {
+    if (request.headers[header]) headers[header] = request.headers[header];
   }
-  if (claude) headers["x-api-key"] = key;
-  else headers.authorization = "Bearer " + key;
-  const upstream = https.request({ hostname, port: 443, path: req.url, method: "POST", headers }, (reply) => {
-    res.writeHead(reply.statusCode, { "content-type": reply.headers["content-type"] || "application/json" });
-    reply.on("error", () => res.destroy());
-    reply.pipe(res);
+  headers[upstream.keyHeader] = (upstream.keyPrefix || "") + key;
+  const outgoing = https.request(
+    { hostname: upstream.host, port: upstreamPort, path: request.url, method: methodPOST, headers },
+    (reply) => {
+      response.writeHead(reply.statusCode, { "content-type": reply.headers[contentTypeHeader] || jsonMediaType });
+      reply.on(errorEvent, () => response.destroy());
+      reply.pipe(response);
+    },
+  );
+  outgoing.setTimeout(upstreamTimeoutMilliseconds, () => outgoing.destroy());
+  response.on(closeEvent, () => outgoing.destroy());
+  outgoing.on(errorEvent, () => {
+    if (!response.headersSent) response.writeHead(badGateway);
+    response.end();
   });
-  upstream.setTimeout(180000, () => upstream.destroy());
-  res.on("close", () => upstream.destroy());
-  upstream.on("error", () => {
-    if (!res.headersSent) res.writeHead(502);
-    res.end();
-  });
-  req.pipe(upstream);
+  request.pipe(outgoing);
 });
-server.maxConnections = 12;
-server.listen(8642, "0.0.0.0");
+server.maxConnections = maximumConnections;
+server.listen(listenPort, allInterfaces);
