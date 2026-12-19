@@ -1,0 +1,57 @@
+# Progress Tracker
+
+Current state of the project. Read at the start of a task. Update at the end.
+
+## Update rules
+
+- Record what changed in the project, not what you did while working.
+- Add an entry only for a task that is complete and passes all checks in `ai-workflow-rules.md`.
+- One line per task, max 100 characters. State the outcome a user or developer now has.
+- Edit only entries for your current task. Do not reword, reorder, or remove others' entries.
+- Do not record: files read, commands run, attempts, debugging steps, reasoning, or file lists. Git holds those.
+- Keep to the limits in each section. When Done exceeds 15 rows, delete the oldest.
+
+| Write | Do not write |
+|---|---|
+| `Added password reset by email link` | `Read auth module, tried two approaches, fixed lint, ran tests` |
+| `Fixed duplicate invoices on retry` | `Updated invoice.ts, retry.ts and 3 test files` |
+
+## Now
+
+Max 3. One owner each.
+
+| Task | Owner | Ref |
+|---|---|---|
+| {task} | {name or agent} | {#issue} |
+
+## Next
+
+Max 5, in priority order. Humans set this list.
+
+1. {task} ({#issue})
+
+## Blocked
+
+| Task | Blocked by | Needs |
+|---|---|---|
+| {task} | {cause} | {decision or action, and from whom} |
+
+## Known issues
+
+Confirmed defects not yet fixed. Max 10.
+
+| Issue | Impact | Ref |
+|---|---|---|
+| `TestLegacyImport` fails where `python3` is the Windows Store stub | Windows developers running `go test ./...` | none |
+
+## Done
+
+Newest first. Max 15.
+
+| Date | Change | Ref |
+|---|---|---|
+| 2026-12-19 | No magic values in Go, JavaScript or Python; dashboard constants live in web/constants.js | none |
+| 2026-12-19 | Providers, reviewers, environments, speech engines, manifests and actions are catalog entries | none |
+| 2026-12-19 | Workspace is split into project, planning, handoff, tasks, conversation, reviewflow, workspace | none |
+| 2026-12-19 | No single-character names in Go, JavaScript or Python; only functions carry docstrings | none |
+| 2026-12-19 | Slow adapter and publish replies arrive, Windows shims keep empty arguments, stale worktrees are removed | none |
