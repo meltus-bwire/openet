@@ -1,21 +1,61 @@
-# Bitcrew 0.6.1
+# Openet
 
-Run a coding team across multiple Git repositories from one local browser tab. A native Go executable serves the dashboard, schedules provider processes, and manages Git worktrees. You control which projects are connected, which agents may edit, which plans run, and when to publish or merge changes.
+Run a team of AI coding agents on your Git repositories from one local browser tab. A lead agent plans the work, workers build in their own worktrees or sandboxes, and you review every change before it is published or merged. Everything runs on your machine in a single executable.
 
-## Explore without an account
+## Set up
 
-Extract the ZIP for your operating system and processor. Choose amd64 for Intel or AMD and arm64 for Apple silicon and other 64-bit ARM machines. The builds are unsigned. Compare the ZIP with SHA256SUMS.txt before using it, or build from source.
+### 1. Check the requirements
 
-In a terminal in the extracted directory on macOS or Linux, run
+| What | Needed for |
+|---|---|
+| Git | Always |
+| [Codex CLI](https://developers.openai.com/codex/cli/) or [Claude Code](https://code.claude.com/docs/en/quickstart), signed in | Real agent work. The demo needs neither |
+| GitHub CLI (`gh`), signed in | Publishing pull requests and syncing reviews. Optional |
+| [CodeRabbit CLI](https://docs.coderabbit.ai/cli/) | Local code reviews. Optional |
+| Docker or Docker Sandboxes (`sbx`) | Running agents in isolation. Optional |
+| Go 1.23 or newer | Only to install with Go or build from source |
+
+Providers may need their own runtime and paid usage.
+
+### 2. Install Openet
+
+Pick one way.
+
+- **Release ZIP.** Download the ZIP for your system from the [releases page](https://github.com/meltus-bwire/openet/releases). Choose amd64 for Intel or AMD and arm64 for Apple silicon and other 64-bit ARM machines. The builds are unsigned, so compare the ZIP with `SHA256SUMS.txt`. Extract it and put `openet` on your PATH.
+- **With Go.**
+
+  ```sh
+  go install github.com/meltus-bwire/openet/cmd/openet@latest
+  ```
+
+- **From source.**
+
+  ```sh
+  git clone https://github.com/meltus-bwire/openet.git
+  cd openet
+  go build -trimpath -o openet ./cmd/openet
+  ```
+
+  Use `-o openet.exe` on Windows.
+
+The commands below assume `openet` is on your PATH. Otherwise run `./openet`, or `.\openet.exe` in Windows PowerShell, from the folder that holds it.
+
+### 3. Check your machine
 
 ```sh
-./bitcrew --demo
+openet --doctor
 ```
 
-In Windows PowerShell, run
+It lists each tool Openet can use and whether it was found. Install what is missing for the features you want.
 
-```powershell
-.\bitcrew.exe --demo
+## Use
+
+### Try the demo
+
+No account or repository is needed.
+
+```sh
+openet --demo
 ```
 
 **Example team** opens two simulated projects. **My team** switches to empty rosters you can configure. The demo uses temporary data and illustrative code. It never reads a repository or pushes changes. The optional local dialogue model can respond to chat.
@@ -28,43 +68,56 @@ Try this walkthrough in the example team.
 4. Inspect the patch. Approve it or **Request changes**. In **Projects**, use **Send update** to return the agreed field name and format to Kai. Open **orbit-web** to see the reply.
 5. Open **Code review** in orbit-web to inspect the existing two-file sample. Select **Reviewer** to see the workflow options.
 
-## Connect real repositories
+### Run on your repositories
 
-Install Git. For Native mode install either the [Codex CLI](https://developers.openai.com/codex/cli/) or [Claude Code](https://code.claude.com/docs/en/quickstart). Sign in to the chosen provider in your terminal. The provider may require a separate runtime and paid usage. Use trusted repositories with at least one commit. Commit the code your agents should work from. Local review works without a remote.
+Use trusted repositories with at least one commit, and commit the code your agents should work from. Local review works without a remote.
 
 ```sh
-./bitcrew --doctor
-./bitcrew --repo ./frontend --repo ./backend --jobs 2
+cd path/to/your/repository
+openet
 ```
 
-```powershell
-.\bitcrew.exe --doctor
-.\bitcrew.exe --repo C:\Projects\frontend --repo C:\Projects\backend --jobs 2
+To work across several repositories at once, name each one:
+
+```sh
+openet --repo ./frontend --repo ./backend --jobs 2
 ```
 
-The paths above are examples. To run a single project, put Bitcrew on PATH and run `bitcrew` in that repository. **Projects → Connect project** accepts another absolute local repository path while the program is running. Repeat the repo flags at the next launch to reopen both histories together. The agent roster, tasks, context paths, project branding overrides, workflow and worktrees persist for each checkout.
+Openet prints a private link and opens it in your browser.
+
+The paths above are examples. To run a single project, put Openet on PATH and run `openet` in that repository. **Projects → Connect project** accepts another absolute local repository path while the program is running. Repeat the repo flags at the next launch to reopen both histories together. The agent roster, tasks, context paths, project branding overrides, workflow and worktrees persist for each checkout.
 
 Use **one job** for the lightest setup. At two or more jobs, different agents can run concurrently, including on different projects. Each agent gets one slot at a time. Chat and lead planning use the same shared limit. Closing the tab lets the CLI keep working. Stop it with Ctrl+C. If the browser does not open, copy the full private URL printed in your terminal, including its fragment. Keep the link private.
+
+### Your first session
+
+1. **Build the team.** Select **Create agent**. The first agent becomes the lead. Add workers and choose **Read only** or **Edit worktree** for each.
+2. **Ask for a plan.** Select the lead in **Team chat** and describe what you want built. Check the proposed tasks and assignees, then approve.
+3. **Watch the work.** Each task runs in its own worktree. Select an agent in the office to follow its editor, log and tools.
+4. **Review.** Open **Code review**, read the patch, then approve it or choose **Request changes**.
+5. **Publish, if you want.** With GitHub enabled, **Publish PR** pushes the reviewed commit and opens a pull request. Openet never merges for you.
+
+The sections below cover each area in detail.
 
 ## Configure a project
 
 - **Team** — Select **Create agent**. The first agent becomes lead. Add workers with distinct roles, instructions, provider, optional model, supported effort, access and a 1–180 minute time limit. A blank model uses the provider default. Choose **Read only** for analysis or **Edit worktree** for implementation. To change a profile or designate a different lead, select the agent, then **Profile**. Wait for active work to finish before editing a profile.
-- **Project context** — Select **Projects → Context files** for the active project. Enter up to eight project-relative Markdown paths, one per line. A blank list discovers AGENTS.md, CLAUDE.md, docs/project.md, docs/plan.md, docs/architecture.md, .bitcrew/context.md, CONTEXT.md and README.md when present. Bitcrew includes the first 8 KiB of each file from this project's main checkout before each provider call. Uncommitted context changes can therefore reach the provider even though coding tasks start from a commit. Keep credentials and sensitive unrelated material out of these files.
+- **Project context** — Select **Projects → Context files** for the active project. Enter up to eight project-relative Markdown paths, one per line. A blank list discovers AGENTS.md, CLAUDE.md, docs/project.md, docs/plan.md, docs/architecture.md, .openet/context.md, CONTEXT.md and README.md when present. Openet includes the first 8 KiB of each file from this project's main checkout before each provider call. Uncommitted context changes can therefore reach the provider even though coding tasks start from a commit. Keep credentials and sensitive unrelated material out of these files.
 - **Appearance** — Choose gender and skin tone from eight character presets, then choose an original outfit, hoodie or branded hoodie and fabric color. Leave **Company color** checked to follow theme changes.
-- **Planning** — Select your lead in **Team chat**. Ask for a plan with independent tasks. Check the proposal and assignees before approval. **New task** directly queues an assignment. **Pause queue** lets running jobs finish. Cancel runs from the task view. Retry creates a fresh task and retains the previous worktree.
+- **Planning** — Select your lead in **Team chat**. Ask for a plan with independent tasks. Check the proposal and assignees before approval. **New task** directly queues an assignment. **Pause queue** lets running jobs finish. Cancel runs from the task view. Retry creates a fresh task and retains the previous worktree. Read-only tasks leave no worktree or branch behind, and a worktree is removed once a revision replaces its submission.
 
 ## Let the agents talk
 
 Choose **Team chat → Discuss**. Select Coffee break, Side chat or Stand-up, two to four speakers, and a turn count. Try “What should the API return when a session expires?” or leave the topic empty. Each turn sees prior lines and current project activity. The speaker's name, model and words appear in the office and team chat. Read the thread there after a scene ends. End a running conversation with the stop button next to Discuss.
 
-With a local project, the default is each agent's configured provider, model and execution environment. Each turn is a separate read-only job. Provider usage can incur charges. The model receives the topic, teammates, assigned stack names, recent conversation, task titles, blockers and review status. Choose providers allowed to see that information. Dialogue cannot approve a plan, launch a command through Bitcrew or resolve a blocker. Model suggestions can be wrong. Verify them before acting.
+With a local project, the default is each agent's configured provider, model and execution environment. Each turn is a separate read-only job. Provider usage can incur charges. The model receives the topic, teammates, assigned stack names, recent conversation, task titles, blockers and review status. Choose providers allowed to see that information. Dialogue cannot approve a plan, launch a command through Openet or resolve a blocker. Model suggestions can be wrong. Verify them before acting.
 
 **Automatic conversations** starts at zero calls. Set a daily allowance in Discuss to let visible idle breaks and stand-ups invite teammates. They share the project's UTC-day allowance, have a three-minute cooldown and yield to coding work between turns. An attempted automatic turn consumes one call even if it fails. Manual conversations have their own explicit turn count. Jobs can continue after you leave the page. Closing the CLI ends an unfinished conversation.
 
 For an optional offline conversation model, install a compatible llama.cpp CLI and obtain a trusted chat GGUF with a built-in conversation template. Example for Linux, using your own paths
 
 ```sh
-bitcrew --repo . --llama-cli /absolute/path/llama-cli \
+openet --repo . --llama-cli /absolute/path/llama-cli \
   --dialogue-model /absolute/path/chat.gguf --dialogue-label "Office model"
 ```
 
@@ -72,11 +125,11 @@ The optional model replaces the provider for group dialogue only in local projec
 
 ## Configure an open technology stack
 
-1. Open **Projects → Project stack** for the active repository. **Detected** scans the committed tree. You can also run `bitcrew --scan-stack --repo .` to print suggestions as JSON.
+1. Open **Projects → Project stack** for the active repository. **Detected** scans the committed tree. You can also run `openet --scan-stack --repo .` to print suggestions as JSON.
 2. Review a suggestion or choose **Add technology**. Enter any name, category and version. Use arbitrary tools, libraries, frameworks or private platforms. Optional fields include a runtime requirement, documentation, skills, test and install hints.
 3. Assign specific engineers or the current team. Assigned local Markdown is read from the project when work starts. HTTPS documentation is supplied as a URL. Commands are hints for the model. Only assign trusted material, especially to agents with edit permission.
 4. Configure any additional SBX services. Individually check **Allow services** for the relevant agents, then confirm exactly what will be granted. Review access when changing roles. Edits affect subsequent runs. Already running jobs retain their original configuration.
-5. Use **Export stack** and commit the result as `.bitcrew/stack.json` to share it, or use **Import JSON** in another project. Names, paths, commands and environment variable references are shared. Local assignments and grants are excluded. Inspect the exported file before sharing.
+5. Use **Export stack** and commit the result as `.openet/stack.json` to share it, or use **Import JSON** in another project. Names, paths, commands and environment variable references are shared. Local assignments and grants are excluded. Inspect the exported file before sharing.
 
 Example manifest
 
@@ -88,12 +141,12 @@ Example manifest
     {"name": "Internal SDK", "category": "Spatial data", "version": "3",
      "documentation": "docs/sdk.md", "skills": ["skills/maps/SKILL.md"],
      "runtime": "sbx", "domains": ["api.example.com"], "mcp": ["maps-dev"],
-     "credentials": ["github=BITCREW_SECRET_GITHUB_DEV"]}
+     "credentials": ["github=OPENET_SECRET_GITHUB_DEV"]}
   ]
 }
 ```
 
-For the second entry, substitute your own files, domain, registered SBX MCP name and supported SBX service. Supply the named environment variable through your secret manager to the Bitcrew process at launch. Never enter real credentials into stack fields. The CLI takes these prefixed variables out of the child environment and supplies approved values to `sbx secret set --sandbox` on stdin. Separate sandbox grants are available only to disposable SBX edit jobs. Additional network rules use exact DNS names. SBX's own global policy, preexisting secrets, configured MCP servers and network restrictions still apply. Treat access to each service as a separate trust decision.
+For the second entry, substitute your own files, domain, registered SBX MCP name and supported SBX service. Supply the named environment variable through your secret manager to the Openet process at launch. Never enter real credentials into stack fields. The CLI takes these prefixed variables out of the child environment and supplies approved values to `sbx secret set --sandbox` on stdin. Separate sandbox grants are available only to disposable SBX edit jobs. Additional network rules use exact DNS names. SBX's own global policy, preexisting secrets, configured MCP servers and network restrictions still apply. Treat access to each service as a separate trust decision.
 
 ## Coordinate projects
 
@@ -105,23 +158,23 @@ For the second entry, substitute your own files, domain, registered SBX MCP name
 
 ## Reuse an SBX desk
 
-In **Edit agent**, choose Docker Sandboxes, Edit worktree and **Reuse a dedicated microVM for edit tasks**. Bitcrew creates it on the first edit, then stops it between jobs. Tools and home files persist, including anything the agent installed there. Every task receives fresh project files. Chat and planning use separate disposable snapshots. To start clean, disable reuse, save, then re-enable it. A change to provider, CPU, memory or Claude permission mode also detaches the old VM. See **Activity** for the old name and inspect it before using `sbx rm NAME`. Interrupted jobs may leave separate temporary directories shown in the log. Keep the default disposable mode for untrusted changes or scoped stack grants.
+In **Edit agent**, choose Docker Sandboxes, Edit worktree and **Reuse a dedicated microVM for edit tasks**. Openet creates it on the first edit, then stops it between jobs. Tools and home files persist, including anything the agent installed there. Every task receives fresh project files. Chat and planning use separate disposable snapshots. To start clean, disable reuse, save, then re-enable it. A change to provider, CPU, memory or Claude permission mode also detaches the old VM. See **Activity** for the old name and inspect it before using `sbx rm NAME`. Interrupted jobs may leave separate temporary directories shown in the log. Keep the default disposable mode for untrusted changes or scoped stack grants.
 
 ## Install custom adapters
 
-Use `bitcrew --adapters /absolute/path/adapters.json` with a trusted file outside the project. The list can contain providers, execution runtimes, code reviewers, Git hosting tools or deployment tools. See **Architecture → Adapter protocol** for the request and response format. These programs execute with your operating system permissions. Install only programs you trust.
+Use `openet --adapters /absolute/path/adapters.json` with a trusted file outside the project. The list can contain providers, execution runtimes, code reviewers, Git hosting tools or deployment tools. See **Architecture → Adapter protocol** for the request and response format. These programs execute with your operating system permissions. Install only programs you trust.
 
 ## Brand your office
 
 Open **Settings → Company branding**. Enter a name, upload a logo or use the automatic initial, set an accent color, and preview a wall finish. Choose **Company color**, **Natural oak** or **Graphite**. PNG, JPEG and WebP files up to 5 MiB are converted locally to a compact PNG up to 96 pixels per side. The dashboard, browser tab, office and meeting signs, lighting, desk accessories, laptop lids and over-the-shoulder tools use the brand. **Dress everyone in branded hoodies** covers current and future agents. Turn it off to restore personal outfits.
 
-**Entire office** is the default when saving. It replaces existing project branding for all checkouts sharing the same Bitcrew data directory, including projects that are closed or added later. All projects in the current process update immediately. Restart separate CLI processes to pick up the saved office. Use a separate `--state-dir` for a different company. Demo changes are temporary and scoped to the selected demo team.
+**Entire office** is the default when saving. It replaces existing project branding for all checkouts sharing the same Openet data directory, including projects that are closed or added later. All projects in the current process update immediately. Restart separate CLI processes to pick up the saved office. Use a separate `--state-dir` for a different company. Demo changes are temporary and scoped to the selected demo team.
 
 Use **This project only** for a client-specific look. To rejoin the office theme, open that project's branding editor and click **Use office branding for this project**. Older per-project branding stays in effect until the first office-wide save. **Reset** previews the original theme before you save.
 
 ## Grow a team
 
-Each new agent gets the first available desk. Bitcrew reuses vacancies and adds floors as needed. A floor has four desks. Each has two monitors and a laptop. Choose a vacant desk or **Enter desk number** to position an agent manually, including on a new floor. Click the arrows beside the floor number to cycle through occupied floors. Click the number to jump to a floor. Search **Agents** by name, role, status, `floor 5` or `desk 17` and select a result to move to that engineer's screens.
+Each new agent gets the first available desk. Openet reuses vacancies and adds floors as needed. A floor has four desks. Each has two monitors and a laptop. Choose a vacant desk or **Enter desk number** to position an agent manually, including on a new floor. Click the arrows beside the floor number to cycle through occupied floors. Click the number to jump to a floor. Search **Agents** by name, role, status, `floor 5` or `desk 17` and select a result to move to that engineer's screens.
 
 There is no fixed team size. Only the four visible stations animate. The roster shows 20 results per page and idle agents start no provider processes. The `--jobs` setting controls simultaneous calls separately, from 1 to 16. Very large teams consume more memory and storage. The lead receives the worker directory for planning, which counts toward the model's context limit. Direct assignments remain available.
 
@@ -135,24 +188,24 @@ Select an agent, then **Profile → Edit agent → Execution environment**. Conf
 | Docker container | A new Linux container for each call | Provider-only gateway using an API key, or offline |
 | Docker Sandboxes · SBX | A fresh microVM or a dedicated edit VM | Your SBX network policy and provisioned credentials |
 
-Both isolated modes use only a temporary copy of tracked files at the relevant commit. No host Git metadata, home directory or Docker socket is mounted into the agent by Bitcrew. Avoid committing credentials. Context Markdown is separately read from the main checkout and included in prompts. Read-only tasks, chat and lead planning always use disposable read-only project mounts. Successful edit results are imported into the task worktree after stopping the guest. Follow the terminal events while the sandbox runs. Its patch appears after import. The guest does not have the host Git history, untracked dependencies or initialized submodules.
+Both isolated modes use only a temporary copy of tracked files at the relevant commit. No host Git metadata, home directory or Docker socket is mounted into the agent by Openet. Avoid committing credentials. Context Markdown is separately read from the main checkout and included in prompts. Read-only tasks, chat and lead planning always use disposable read-only project mounts. Successful edit results are imported into the task worktree after stopping the guest. Follow the terminal events while the sandbox runs. Its patch appears after import. The guest does not have the host Git history, untracked dependencies or initialized submodules.
 
-Set the CPU count and memory in MiB. Suggested starting values are 1 CPU and 1024 MiB. The minimum specified memory is 512 MiB. A zero uses the runtime default, which may be unlimited. This limit applies to the worker, separate from the host supervisor, Docker gateway and external reviewers. If the runtime cannot start with the requested settings, Bitcrew reports the failure and never retries on the host.
+Set the CPU count and memory in MiB. Suggested starting values are 1 CPU and 1024 MiB. The minimum specified memory is 512 MiB. A zero uses the runtime default, which may be unlimited. This limit applies to the worker, separate from the host supervisor, Docker gateway and external reviewers. If the runtime cannot start with the requested settings, Openet reports the failure and never retries on the host.
 
-Leave **Remove the edit sandbox after each run** checked for automatic cleanup. If you disable it, inspect the stopped runtime and private copy named in the run log. An isolated edit run uses a fresh sandbox each time. The Docker gateway and networks are temporary even when retaining the stopped worker. After a host crash, check `docker ps -a`, `docker network ls` or `sbx ls` for leftover resources beginning with `bitcrew-`. Only remove the specific resources you have inspected. Retained files can contain source or sensitive output.
+Leave **Remove the edit sandbox after each run** checked for automatic cleanup. If you disable it, inspect the stopped runtime and private copy named in the run log. An isolated edit run uses a fresh sandbox each time. The Docker gateway and networks are temporary even when retaining the stopped worker. After a host crash, check `docker ps -a`, `docker network ls` or `sbx ls` for leftover resources beginning with `openet-`. Only remove the specific resources you have inspected. Retained files can contain source or sensitive output.
 
 ### Docker on Linux
 
-Install a current [Docker Engine](https://docs.docker.com/engine/install/) with Linux containers, an accessible local daemon, and support for isolated internal bridges and multiple networks. Use a trusted Docker context on the same computer as Bitcrew. Build the optional provider image once from the embedded recipe. The build downloads dependencies and can use over 1 GB of disk before build caches and working copies. The build context contains only the recipe and gateway.
+Install a current [Docker Engine](https://docs.docker.com/engine/install/) with Linux containers, an accessible local daemon, and support for isolated internal bridges and multiple networks. Use a trusted Docker context on the same computer as Openet. Build the optional provider image once from the embedded recipe. The build downloads dependencies and can use over 1 GB of disk before build caches and working copies. The build context contains only the recipe and gateway.
 
 ```sh
-bitcrew --build-runner
-bitcrew --doctor
+openet --build-runner
+openet --doctor
 ```
 
-For **Provider only**, have your secret manager set ANTHROPIC_API_KEY for Claude Code, or CODEX_API_KEY or OPENAI_API_KEY for Codex, in the environment that launches Bitcrew. A host subscription login does not supply these keys. API usage can incur separate charges. Never paste keys into the dashboard. The short-lived gateway holds the key and can be inspected by Docker administrators. The isolated agent receives a placeholder. The gateway allows selected inference endpoints only. Features requiring unrelated hosts, package downloads or additional provider endpoints may fail. **Offline** disables networking, which also prevents calls to hosted models.
+For **Provider only**, have your secret manager set ANTHROPIC_API_KEY for Claude Code, or CODEX_API_KEY or OPENAI_API_KEY for Codex, in the environment that launches Openet. A host subscription login does not supply these keys. API usage can incur separate charges. Never paste keys into the dashboard. The short-lived gateway holds the key and can be inspected by Docker administrators. The isolated agent receives a placeholder. The gateway allows selected inference endpoints only. Features requiring unrelated hosts, package downloads or additional provider endpoints may fail. **Offline** disables networking, which also prevents calls to hosted models.
 
-If the doctor reports unavailable CPU or memory limits, enable cgroup delegation on your Docker host or explicitly choose zero for the affected settings. For a rootless daemon that maps your UID unchanged inside containers, launch with BITCREW_DOCKER_USER=host. The usual rootless mapping is container UID 0 to the non-root daemon user.
+If the doctor reports unavailable CPU or memory limits, enable cgroup delegation on your Docker host or explicitly choose zero for the affected settings. For a rootless daemon that maps your UID unchanged inside containers, launch with OPENET_DOCKER_USER=host. The usual rootless mapping is container UID 0 to the non-root daemon user.
 
 ### Claude Code permissions in SBX
 
@@ -161,7 +214,7 @@ Select **Claude Code**, **Edit worktree** and **Docker Sandboxes · SBX** to see
 - **Full permissions in SBX** is the default since 0.5.2, including for existing Claude SBX edit profiles. On the next edit task Claude can run shell commands, edit files and run tests inside the microVM without per-tool approval. Use trusted projects and limit the network access and credentials you grant through SBX.
 - **Accept edits (acceptEdits)** restores the previous behavior for that agent. Claude can edit files automatically. Commands that need confirmation can fail during an unattended task.
 
-The task details and run log show the selected mode. Chat, lead planning, handoffs and read-only tasks still use only Read, Glob and Grep. Native and regular Docker edits keep `acceptEdits`. Codex permissions and Bitcrew's review and merge controls are unchanged.
+The task details and run log show the selected mode. Chat, lead planning, handoffs and read-only tasks still use only Read, Glob and Grep. Native and regular Docker edits keep `acceptEdits`. Codex permissions and Openet's review and merge controls are unchanged.
 
 ### Docker Sandboxes on Linux
 
@@ -171,19 +224,19 @@ Follow the [official SBX installation instructions](https://docs.docker.com/ai/s
 sbx --version
 sbx login
 sbx policy ls
-bitcrew --doctor
+openet --doctor
 ```
 
-Use a recent standalone SBX CLI with the documented create and exec flags. Configure [SBX credentials](https://docs.docker.com/ai/sandboxes/configuration/credentials/) for the selected provider before dispatch. Use a noninteractive credential available to new sandboxes, such as an Anthropic API key in the SBX secret store. Bitcrew does not change your global SBX network policy, import host logins or select cloud VMs. The optional Docker provider image is unnecessary for SBX.
+Use a recent standalone SBX CLI with the documented create and exec flags. Configure [SBX credentials](https://docs.docker.com/ai/sandboxes/configuration/credentials/) for the selected provider before dispatch. Use a noninteractive credential available to new sandboxes, such as an Anthropic API key in the SBX secret store. Openet does not change your global SBX network policy, import host logins or select cloud VMs. The optional Docker provider image is unnecessary for SBX.
 
 #### Slow first startup in a conversation
 
-Bitcrew 0.6.1 allows SBX to fetch the agent kit and start the guest within the speaker's **Profile → Limit (min)**. For group discussions the two-minute model reply timer starts after sandbox creation. The overall agent limit still applies. You can stop the conversation while SBX is starting. Each speaker still runs in a disposable read-only sandbox, even with dedicated edit machines enabled.
+Openet allows SBX to fetch the agent kit and start the guest within the speaker's **Profile → Limit (min)**. For group discussions the two-minute model reply timer starts after sandbox creation. The overall agent limit still applies. You can stop the conversation while SBX is starting. Each speaker still runs in a disposable read-only sandbox, even with dedicated edit machines enabled.
 
-If startup times out, check SBX separately from Bitcrew in a terminal. This example creates a temporary Claude sandbox with no project mounted, then removes only that test sandbox on success. The first launch may download a kit. Run it as the same user who starts Bitcrew.
+If startup times out, check SBX separately from Openet in a terminal. This example creates a temporary Claude sandbox with no project mounted, then removes only that test sandbox on success. The first launch may download a kit. Run it as the same user who starts Openet.
 
 ```sh
-name="bitcrew-check-$(date +%s)-$$"
+name="openet-check-$(date +%s)-$$"
 time sbx create --name "$name" --skills off --static-mcp none claude && sbx rm --force "$name"
 ```
 
@@ -207,14 +260,14 @@ Open **Settings → Office**. Check **Speak dialogue and stand-up updates**, cho
 
 - **Built-in English** plays two offline synthetic voices selected by the agent profile. No setup, account, API key or external voice service is needed. The recordings cover social dialogue, example tasks and six stand-up statuses. Generated dialogue and custom task titles stay in captions when using the recorded pack.
 - **Automatic** uses built-in lines and reads custom titles through a local English browser voice or, in local Linux mode, Festival or eSpeak NG. If none works, the status is still spoken using the built-in voice.
-- **Browser** lets you select a local English voice for each profile type. Bitcrew updates the choices when the browser finishes loading voices. Remote voices are excluded.
+- **Browser** lets you select a local English voice for each profile type. Openet updates the choices when the browser finishes loading voices. Remote voices are excluded.
 - **Festival** and **eSpeak NG** appear when the corresponding executable is on PATH in local Linux mode. They generate audio on demand. The browser plays the result. Demo mode has no access to host speech executables.
 
 Optional Ubuntu setup for custom titles with Festival
 
 ```sh
 sudo apt install festival festvox-us-slt-hts festvox-kallpc16k
-bitcrew --doctor
+openet --doctor
 ```
 
 Festival uses `text2wave` directly, with SLT and Kal when available and the configured default otherwise. Leave port 1314 alone. To use eSpeak NG instead, install `espeak-ng`. Restart the CLI after installing tools. If a test stays silent, unmute the tab, check the system output and try **Built-in English**. Some browsers require a click after a reload to allow audio. Animated dialogue needs motion to be running in a visible tab with Settings closed.
@@ -229,13 +282,13 @@ Each new task gets a branch and worktree based on the project's committed HEAD. 
 
 ```sh
 git worktree list
-git diff HEAD...bitcrew/bc-101-EXAMPLE
-git merge --no-ff bitcrew/bc-101-EXAMPLE
+git diff HEAD...openet/bc-101-EXAMPLE
+git merge --no-ff openet/bc-101-EXAMPLE
 ```
 
-For optional GitHub integration, install and authenticate the GitHub CLI (`gh auth login`), then enable **Sync GitHub pull requests** under **Settings → Workflow**. Choose You, CodeRabbit, Greptile, Copilot or a custom reviewer login. Bitcrew checks reviewer names against existing PR feedback. Install and configure any external reviewer separately on GitHub.
+For optional GitHub integration, install and authenticate the GitHub CLI (`gh auth login`), then enable **Sync GitHub pull requests** under **Settings → Workflow**. Choose You, CodeRabbit, Greptile, Copilot or a custom reviewer login. Openet checks reviewer names against existing PR feedback. Install and configure any external reviewer separately on GitHub.
 
-**Publish PR** asks for confirmation before pushing the reviewed commit to a GitHub origin and opening or updating a PR. A push can succeed even if PR creation fails. Check the remote before retrying. The active project's visible dashboard checks recent PRs about every 20 seconds. Use **Sync PRs** for an immediate check. Merge on GitHub. Bitcrew records a merge for the matching commit. No automatic merge is performed.
+**Publish PR** asks for confirmation before pushing the reviewed commit to a GitHub origin and opening or updating a PR. A push can succeed even if PR creation fails. Check the remote before retrying. The active project's visible dashboard checks recent PRs about every 20 seconds. Use **Sync PRs** for an immediate check. Merge on GitHub. Openet records a merge for the matching commit. No automatic merge is performed.
 
 Worktrees remain available for inspection after review, failure or cancellation. After integrating your changes and verifying the worktree is clean, use `git worktree remove <task-folder>` and `git branch -d <task-branch>` if you want to reclaim space.
 
@@ -244,9 +297,9 @@ Worktrees remain available for inspection after review, failure or cancellation.
 Open **Code review → Reviewer → CodeRabbit**. Choosing a reviewer alone sends nothing. Select a submitted edit with a commit and use either route.
 
 - **Review with CLI** works before publishing a PR. Install the [CodeRabbit CLI](https://docs.coderabbit.ai/cli/) and run `coderabbit auth login`. Confirm the request to review the committed change from the recorded base. The CLI runs on the host in the task worktree, outside the coding sandbox. It can send the code and context to CodeRabbit. You can cancel a running review. An interrupted review or one with missed files is marked incomplete. Findings from partial runs can still be useful.
-- **Request PR review** requires a connected GitHub repository, authenticated gh, an open PR and the CodeRabbit GitHub app installed on that repository. After confirmation Bitcrew checks the PR URL and current head, then posts `@coderabbitai review` on the PR. Each submission can issue that request once. The review may take several minutes. A posted request does not guarantee the bot ran.
+- **Request PR review** requires a connected GitHub repository, authenticated gh, an open PR and the CodeRabbit GitHub app installed on that repository. After confirmation Openet checks the PR URL and current head, then posts `@coderabbitai review` on the PR. Each submission can issue that request once. The review may take several minutes. A posted request does not guarantee the bot ran.
 
-Use **Sync PRs** to refresh feedback. Expand **Findings** or read notes alongside the diff. Bitcrew matches inline GitHub comments to the submitted commit, path, line and diff side. Each source shows up to 60 findings. Review costs depend on your provider plan. GitHub comments never become automatic instructions. To follow up, choose **Request changes** and enter your own directions. Other configured reviewer accounts are tracked through GitHub feedback.
+Use **Sync PRs** to refresh feedback. Expand **Findings** or read notes alongside the diff. Openet matches inline GitHub comments to the submitted commit, path, line and diff side. Each source shows up to 60 findings. Review costs depend on your provider plan. GitHub comments never become automatic instructions. To follow up, choose **Request changes** and enter your own directions. Other configured reviewer accounts are tracked through GitHub feedback.
 
 ## Options
 
@@ -256,7 +309,7 @@ Use **Sync PRs** to refresh feedback. Expand **Findings** or read notes alongsid
 | `--demo` | Temporary simulator |
 | `--port N` | Local port, default 7432. Use 0 to choose a free port |
 | `--jobs N` | Shared concurrent provider limit from 1 to 16, default 2 |
-| `--state-dir PATH` | Data and worktree parent outside the projects, default ~/.bitcrew |
+| `--state-dir PATH` | Data and worktree parent outside the projects, default ~/.openet |
 | `--no-open` | Print the URL without opening a browser |
 | `--doctor` | Check Git, coding and review CLIs, speech tools, Docker image and daemon limit support |
 | `--build-runner` | Build the optional local Docker image using the embedded recipe |
@@ -266,19 +319,41 @@ Use **Sync PRs** to refresh feedback. Expand **Findings** or read notes alongsid
 
 Git worktrees separate file changes. They provide no operating-system sandbox. Only connect projects, hooks, integrations and providers you trust. Providers can send code, context and chats to their services. Agent-generated briefs and replies can contain sensitive information. Connect projects together only when they are allowed to share information. Provider permissions and supported non-interactive commands vary by version.
 
-History, prompts, diffs and logs may contain sensitive data and are stored locally without encryption. Back up both the repository and its Bitcrew data. The resolved checkout path determines the data directory. An exclusive lock prevents concurrent writers. Interrupted runs are marked failed, queued work reopens paused, and interrupted handoffs require retry. Inspect existing worktrees before retrying.
+History, prompts, diffs and logs may contain sensitive data and are stored locally without encryption. Back up both the repository and its Openet data. The resolved checkout path determines the data directory. An exclusive lock prevents concurrent writers. Interrupted runs are marked failed, queued work reopens paused, and interrupted handoffs require retry. Inspect existing worktrees before retrying.
 
 For an upgrade from 0.1, stop the older CLI. The first launch uses Python 3 once to read the earlier SQLite snapshot in read-only mode. The new JSON snapshot sits alongside the original database. Fresh installations require no Python.
 
-## Build and inspect the source
+## Develop Openet
 
-Use Go 1.23 or newer from the directory containing go.mod. The standard library and included web assets are sufficient. No GUI SDK or front-end build step is required.
+Use Go 1.23 or newer from the directory containing go.mod. The standard library and the included web assets are sufficient. There is no front-end build step.
 
 ```sh
-go test ./...
 go vet ./...
-go build -trimpath -ldflags="-s -w" -o bitcrew .
-./bitcrew --demo
+go test -count=1 ./...
+go build -trimpath -o openet ./cmd/openet
+./openet --demo
 ```
 
-Use `-o bitcrew.exe` on Windows. Run `go run ./cmd/package` to produce six release ZIPs, the source archive and checksums in dist. The optional Go race test requires cgo. See [ARCHITECTURE.md](ARCHITECTURE.md) for the implementation, limits, and browser tests. [art/README.md](art/README.md) covers the office assets.
+A local build reports its version as `dev`. Run `go run ./cmd/package` to produce six release ZIPs, the source archive and checksums in dist. The optional Go race test requires cgo.
+
+- [docs/architecture.md](docs/architecture.md) explains how Openet works, its limits and the browser tests.
+- [docs/modules.md](docs/modules.md) holds the module rules that the tests enforce.
+- [AGENTS.md](AGENTS.md) and `docs/context/` hold the working rules for contributors and AI agents.
+- [art/README.md](art/README.md) covers the office assets.
+
+## Releases
+
+Versions are never edited by hand. Every merge to `main` runs the release workflow, which reads the conventional commits since the last `v*` tag and picks the next version:
+
+| Commits since the last release | Next version |
+|---|---|
+| `fix:` or `perf:` | patch, 1.4.2 to 1.4.3 |
+| `feat:` | minor, 1.4.2 to 1.5.0 |
+| `!` after the type, or a `BREAKING CHANGE:` footer | major, 1.4.2 to 2.0.0 (minor while below 1.0.0) |
+| only `chore:`, `docs:`, `refactor:`, `test:`, `build:`, `ci:`, `style:` | no release |
+
+The workflow then tags the commit, builds the ZIPs with that version and publishes a GitHub release. To see what the next release would be, run `go run ./cmd/package -next -initial 0.6.1` in a clone with full history.
+
+## License
+
+Code is released under the [MIT License](LICENSE). The Geist font in web/ keeps its own license, in [web/Geist-LICENSE.txt](web/Geist-LICENSE.txt).
