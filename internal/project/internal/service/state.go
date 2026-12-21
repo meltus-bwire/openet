@@ -203,6 +203,9 @@ func OpenProject(env *Env, repo, base string, jobs int) (*Project, error) {
 	if err = os.MkdirAll(folder, privateDirectoryMode); err != nil {
 		return nil, err
 	}
+	if resolved, failure := filepath.EvalSymlinks(folder); failure == nil {
+		folder = resolved
+	}
 	lock, err := shared.ProjectLock(filepath.Join(folder, fileActiveLock))
 	if err != nil {
 		return nil, fmt.Errorf("cannot lock project, check for another Openet window: %w", err)
