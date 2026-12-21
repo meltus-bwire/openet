@@ -20,3 +20,14 @@ const (
 	flagTools                      = "--tools"
 	flagVerbose                    = "--verbose"
 )
+
+const (
+	flagSettings    = "--settings"
+	hookStop        = "Stop"
+	hookTypeCommand = "command"
+	keyCommand      = "command"
+	keyHooks        = "hooks"
+	keyType         = "type"
+	openingPrompt   = "Read the file %s in the project root and carry out the task it describes. Do not edit, move or delete that file."
+	stopHookCommand = `cat > "$CLAUDE_PROJECT_DIR/%s"`
+)
