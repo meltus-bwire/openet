@@ -49,6 +49,7 @@ func Run() error {
 	build := flag.Bool(optionBuildRunner, false, "build the optional local Docker provider image")
 	discover := flag.Bool(optionScanStack, false, "inspect the selected Git project and print suggestions as JSON")
 	adapters := flag.String(optionAdapters, "", "trusted local extension definitions (absolute JSON path)")
+	reviewers := flag.String(optionReviewers, "", "trusted local reviewer definitions (absolute JSON path)")
 	llama := flag.String(optionLlamaCli, "", "absolute path to the optional llama.cpp command")
 	model := flag.String(optionDialogueModel, "", "optional local GGUF chat model for office conversations only")
 	label := flag.String(optionDialogueLabel, "Local GGUF", "display name of the office conversation model")
@@ -61,6 +62,11 @@ func Run() error {
 	var registry extensionapi.Registry
 	if *adapters != "" {
 		if registry, err = extensionapi.Load(*adapters); err != nil {
+			return err
+		}
+	}
+	if *reviewers != "" {
+		if err = reviewapi.LoadReviewers(*reviewers); err != nil {
 			return err
 		}
 	}
