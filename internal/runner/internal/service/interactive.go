@@ -87,7 +87,7 @@ func (runner *Runner) attend(ctx context.Context, agent agentapi.Agent, program 
 		return "", err
 	}
 	defer hosted.Close()
-	log("Interactive run · open Live terminal in the agent's details to watch or type")
+	log("Interactive run · open the agent's Terminal to watch or type")
 	ticker := time.NewTicker(signalPollMilliseconds * time.Millisecond)
 	defer ticker.Stop()
 	answer := ""
