@@ -81,6 +81,7 @@ type guest struct {
 	agent      agentapi.Agent
 	base, name string
 	write      bool
+	terminal   bool
 	cleanup    []func() error
 	secrets    map[string]string
 }
@@ -153,6 +154,9 @@ func (guest *guest) sbx(argv []string) ([]string, error) {
 		return nil, errors.New("unsupported SBX mount path")
 	}
 	run := []string{flagNoInput, argumentExec, flagI, flagNoProgress}
+	if guest.terminal {
+		run = append(run, flagT)
+	}
 	if guest.write {
 		flags = append(flags, source)
 	} else {
@@ -283,6 +287,9 @@ func (guest *guest) docker(argv []string) ([]string, error) {
 	}
 	net := netNone
 	flags := append([]string{argumentRun, flagI, flagName, guest.name}, common...)
+	if guest.terminal {
+		flags = append(flags, flagT)
+	}
 	if host.PidsLimit {
 		flags = append(flags, flagPidsLimit, argument256)
 	}
@@ -351,6 +358,13 @@ func (runner *Runner) sandbox(ctx context.Context, agent agentapi.Agent, dir, pr
 		currentGuest.agent.Sandbox.Keep = false
 	}
 	argv := args(agent, write, true)
+	attended := runner.attended(agent, write)
+	var session providerapi.Launch
+	if attended {
+		session = interactiveLaunch(agent, true)
+		argv = session.Arguments
+		currentGuest.terminal = true
+	}
 	launch, supported := launchers[tool]
 	if !supported {
 		return "", fmt.Errorf("no launcher is registered for the %s environment", tool)
@@ -361,7 +375,9 @@ func (runner *Runner) sandbox(ctx context.Context, agent agentapi.Agent, dir, pr
 		if write {
 			logPermission(agent, log)
 		}
-		if environmentOf(agent).SlowStart && agent.Conversation {
+		if attended {
+			result, err = runner.attend(ctx, agent, tool, argv, base, filepath.Join(base, folderSource), prompt, session.Files, log)
+		} else if environmentOf(agent).SlowStart && agent.Conversation {
 			log(SBXReady)
 			replyCtx, cancel := context.WithTimeout(ctx, ReplyMinutes*time.Minute)
 			result, err = infrastructure.RunStream(replyCtx, tool, argv, base, prompt, log)
