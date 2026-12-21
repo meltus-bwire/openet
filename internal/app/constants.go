@@ -44,6 +44,7 @@ const (
 	optionRepo                  = "repo"
 	optionScanStack             = "scan-stack"
 	optionStateDir              = "state-dir"
+	optionReviewers             = "reviewers"
 	optionVersion               = "version"
 	pathMissing                 = "missing"
 	programName                 = "openet"
