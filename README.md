@@ -331,6 +331,43 @@ Open **Code review → Reviewer → CodeRabbit**. Choosing a reviewer alone send
 - **Review with CLI** works before publishing a PR. Install the [CodeRabbit CLI](https://docs.coderabbit.ai/cli/) and run `coderabbit auth login`. Confirm the request to review the committed change from the recorded base. The CLI runs on the host in the task worktree, outside the coding sandbox. It can send the code and context to CodeRabbit. You can cancel a running review. An interrupted review or one with missed files is marked incomplete. Findings from partial runs can still be useful.
 - **Request PR review** requires a connected GitHub repository, authenticated gh, an open PR and the CodeRabbit GitHub app installed on that repository. After confirmation Openet checks the PR URL and current head, then posts `@coderabbitai review` on the PR. Each submission can issue that request once. The review may take several minutes. A posted request does not guarantee the bot ran.
 
+### Add your own reviewer
+
+Any review tool that runs from a command line, or reviews pull requests from a GitHub account, can be added without changing Openet. Describe it in a JSON file you trust, kept outside the project, and start Openet with `openet --reviewers /absolute/path/reviewers.json`. The reviewers appear in **Code review → Reviewer** beside the built-in ones.
+
+```json
+[
+  {
+    "name": "Semgrep",
+    "accounts": ["semgrep-app"],
+    "requestComment": "@semgrep review",
+    "local": {
+      "executable": "semgrep",
+      "arguments": ["scan", "--sarif", "--baseline-commit", "{base}"],
+      "format": "sarif",
+      "setupHint": "install Semgrep and run semgrep login"
+    }
+  }
+]
+```
+
+| Field | Meaning |
+|---|---|
+| `name` | The name shown in the reviewer list. It cannot repeat a built-in or earlier name |
+| `accounts` | GitHub accounts whose pull request comments count as this reviewer's feedback, in lower case without `[bot]` |
+| `requestComment` | The comment **Request PR review** posts to ask for a review. Leave it out when the tool cannot be asked that way |
+| `local.executable` | The command **Review with CLI** runs in the task worktree: a name on your PATH or a full path |
+| `local.arguments` | Its arguments. `{base}` is replaced by the commit the change starts from |
+| `local.format` | How to read what the command prints: `sarif` or `text` |
+| `local.setupHint` | The message shown when the command is not installed |
+
+A reviewer needs `accounts`, `local` or both. Openet reads only what the command prints to standard output.
+
+- **`sarif`** reads a SARIF 2.1.0 log and shows each result with its file, line, level and message, up to 60. The exit code is ignored, because many tools exit with an error when they find something. Output that is not a SARIF log marks the review incomplete.
+- **`text`** works with any tool. Exit code 0 means no issues and the output becomes the report message. Any other exit code means issues were found and the output is shown as one finding. A failing exit with no output marks the review incomplete.
+
+The command runs with your permissions in the task worktree, like an adapter. Automatic review and automatic corrections work with a custom reviewer that has a local command.
+
 Use **Sync PRs** to refresh feedback. Expand **Findings** or read notes alongside the diff. Openet matches inline GitHub comments to the submitted commit, path, line and diff side. Each source shows up to 60 findings. Review costs depend on your provider plan. GitHub comments never become automatic instructions. To follow up, choose **Request changes** and enter your own directions. Other configured reviewer accounts are tracked through GitHub feedback.
 
 ## Options

@@ -106,7 +106,8 @@ Each kind of variant lives in one catalog. Add an entry there and nothing else c
 |---|---|
 | A coding agent (provider) | `internal/provider/internal/service/catalog.go` |
 | An execution environment | `internal/environment/internal/service/catalog.go`, plus a launcher in `internal/runner/internal/service/sandbox.go` and a shell in `internal/runner/internal/service/shell.go` when it is isolated |
-| A reviewer | `internal/review/internal/service/catalog.go` |
+| A reviewer | `internal/review/internal/service/catalog.go`, or no code at all: a definition in the user's `--reviewers` file |
+| A review output format | `internal/review/internal/service/formats.go` |
 | A speech engine | `internal/speech/internal/service/speech.go` |
 | A manifest type or dependency category | `internal/stack/internal/service/discovery.go` |
 | A dashboard action | `internal/workspace/internal/service/actions.go` |
