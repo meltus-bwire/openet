@@ -57,16 +57,24 @@ func (endpoints endpoints) open(writer http.ResponseWriter, request *http.Reques
 		return
 	}
 	project := endpoints.projectOf(request)
-	if received.Live {
+	if received.Agent != 0 && !received.Fresh {
 		session, err := endpoints.registry.LiveSession(project, received.Agent)
-		if err != nil {
+		if err != nil && received.Live {
 			shared.Reply(writer, http.StatusBadRequest, err)
+			return
+		}
+		if err != nil {
+			endpoints.shell(writer, request, project, received)
 			return
 		}
 		_ = session.Resize(received.Columns, received.Rows)
 		shared.Reply(writer, http.StatusOK, map[string]any{keyID: session.ID, keyTitle: session.Title, keyLive: true})
 		return
 	}
+	endpoints.shell(writer, request, project, received)
+}
+
+func (endpoints endpoints) shell(writer http.ResponseWriter, request *http.Request, project *projectapi.Project, received command) {
 	var wanted service.Request
 	var err error
 	if received.Agent != 0 {
