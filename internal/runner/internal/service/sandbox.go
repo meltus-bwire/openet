@@ -246,23 +246,33 @@ func (guest *guest) gateway(common []string) (string, error) {
 	return lan, nil
 }
 
+var dockerHardening = []string{flagPull, argumentNever, flagReadOnly, flagCapDrop, argumentALL, flagSecurityOpt, argumentNoNewPrivileges, flagLogDriver, argumentNone}
+
+func inspectDocker(ctx context.Context, folder, image string, sandbox agentapi.Sandbox) (dockerHost, error) {
+	var host dockerHost
+	raw, err := shared.CLIAt(ctx, folder, toolDocker, argumentInfo, flagFormat, "{{json .}}")
+	if err != nil {
+		return host, err
+	}
+	if err = json.Unmarshal([]byte(raw), &host); err != nil {
+		return host, err
+	}
+	if err = host.check(sandbox); err != nil {
+		return host, err
+	}
+	if _, err = shared.CLIAt(ctx, folder, toolDocker, argumentImage, argumentInspect, flagFormat, "{{.Id}}", image); err != nil {
+		return host, errors.New("build the local provider image first with openet --build-runner")
+	}
+	return host, nil
+}
+
 func (guest *guest) docker(argv []string) ([]string, error) {
 	sandbox := guest.agent.Sandbox
-	raw, err := guest.call(guest.ctx, toolDocker, argumentInfo, flagFormat, "{{json .}}")
+	host, err := inspectDocker(guest.ctx, guest.base, guest.image, sandbox)
 	if err != nil {
 		return nil, err
 	}
-	var host dockerHost
-	if err = json.Unmarshal([]byte(raw), &host); err != nil {
-		return nil, err
-	}
-	if err = host.check(sandbox); err != nil {
-		return nil, err
-	}
-	if _, err = guest.call(guest.ctx, toolDocker, argumentImage, argumentInspect, flagFormat, "{{.Id}}", guest.image); err != nil {
-		return nil, errors.New("build the local provider image first with openet --build-runner")
-	}
-	common := []string{flagPull, argumentNever, flagReadOnly, flagCapDrop, argumentALL, flagSecurityOpt, argumentNoNewPrivileges, flagLogDriver, argumentNone}
+	common := dockerHardening
 	src := filepath.Join(guest.base, folderSource)
 	if strings.ContainsAny(src, ",\r\n\"") {
 		return nil, errors.New("unsupported Docker mount path")
