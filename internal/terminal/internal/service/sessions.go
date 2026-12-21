@@ -37,6 +37,7 @@ type Session struct {
 	closed   bool
 	done     chan struct{}
 	typed    atomic.Bool
+	lastOut  atomic.Int64
 	finished chan struct{}
 	finish   sync.Once
 }
@@ -56,6 +57,7 @@ func (session *Session) pump() {
 		count, err := session.console.Read(buffer)
 		session.mutex.Lock()
 		if count > 0 {
+			session.lastOut.Store(time.Now().UnixNano())
 			session.output = append(session.output, buffer[:count]...)
 			if excess := len(session.output) - retainedBytes; excess > 0 {
 				session.output = append([]byte{}, session.output[excess:]...)
@@ -112,6 +114,13 @@ func (session *Session) Type(data []byte) error {
 // Typed reports whether the user has typed into the session.
 // @returns true once any keystroke was sent.
 func (session *Session) Typed() bool { return session.typed.Load() }
+
+// Quiet reports whether the shell has printed nothing for a while.
+// @param span how long the shell must have been silent
+// @returns true when no output arrived during the span.
+func (session *Session) Quiet(span time.Duration) bool {
+	return time.Since(time.Unix(0, session.lastOut.Load())) >= span
+}
 
 // Live reports whether the session carries an agent's interactive run.
 // @returns true for a run session, false for a plain shell.
@@ -186,6 +195,7 @@ func (registry *Registry) Open(request Request, columns, rows int, fresh bool) (
 		return nil, err
 	}
 	session := &Session{ID: shared.Nonce(), Title: request.Title, request: request, console: console, changed: make(chan struct{}), done: make(chan struct{}), finished: make(chan struct{})}
+	session.lastOut.Store(time.Now().UnixNano())
 	registry.sessions[session.ID] = session
 	go session.pump()
 	return session, nil

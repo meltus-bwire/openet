@@ -128,6 +128,8 @@ const (
 const (
 	liveKeySuffix                 = ":live"
 	maximumInteractiveAnswerBytes = 24000
+	maximumSignalBytes            = 1048576
+	settleSeconds                 = 5
 	settingsFile                  = ".openet-settings.json"
 	shimBatch                     = ".bat"
 	shimCommand                   = ".cmd"

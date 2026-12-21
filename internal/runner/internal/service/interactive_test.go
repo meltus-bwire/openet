@@ -14,12 +14,14 @@ import (
 
 type fakeSession struct {
 	typed    atomic.Bool
+	busy     atomic.Bool
 	ended    chan struct{}
 	finished chan struct{}
 	closed   atomic.Bool
 }
 
 func (session *fakeSession) Typed() bool               { return session.typed.Load() }
+func (session *fakeSession) Quiet(time.Duration) bool  { return !session.busy.Load() }
 func (session *fakeSession) Ended() <-chan struct{}    { return session.ended }
 func (session *fakeSession) Finished() <-chan struct{} { return session.finished }
 func (session *fakeSession) Close()                    { session.closed.Store(true) }
@@ -135,5 +137,92 @@ func TestOnlyEditTaskRunsOfInteractiveAgentsAreAttended(test *testing.T) {
 	agent.Provider = "claude"
 	if (&Runner{}).attended(agent, true) {
 		test.Fatal("without a session host runs stay headless")
+	}
+}
+
+func TestInteractiveRunKeepsGoingWhenTheAgentContinuesAfterAStop(test *testing.T) {
+	runner, session, agent, folder := interactiveFixture(test)
+	session.busy.Store(true)
+	type outcome struct {
+		answer string
+		err    error
+	}
+	done := make(chan outcome, 1)
+	go func() {
+		answer, err := runner.attend(context.Background(), agent, "agent", nil, folder, folder, "the task", nil, func(string) {})
+		done <- outcome{answer, err}
+	}()
+	time.Sleep(200 * time.Millisecond)
+	signalTurn(test, folder, "stop that another hook rejected")
+	select {
+	case early := <-done:
+		test.Fatalf("the run ended while the agent was still working: %+v", early)
+	case <-time.After(1500 * time.Millisecond):
+	}
+	signalTurn(test, folder, "final answer")
+	time.Sleep(700 * time.Millisecond)
+	session.busy.Store(false)
+	select {
+	case final := <-done:
+		if final.err != nil || final.answer != "final answer" {
+			test.Fatalf("got %+v", final)
+		}
+	case <-time.After(5 * time.Second):
+		test.Fatal("the run did not end after the agent went quiet")
+	}
+}
+
+func TestInteractiveRunRefusesNamesAlreadyInTheTaskFolder(test *testing.T) {
+	for _, name := range []string{taskFile, settingsFile, signalFile} {
+		runner, _, agent, folder := interactiveFixture(test)
+		launch := interactiveLaunch(agent, false)
+		path := filepath.Join(folder, name)
+		if err := os.WriteFile(path, []byte("mine"), 0o600); err != nil {
+			test.Fatal(err)
+		}
+		_, err := runner.attend(context.Background(), agent, "agent", launch.Arguments, folder, folder, "the task", launch.Files, func(string) {})
+		if err == nil || !strings.Contains(err.Error(), name) {
+			test.Fatalf("%s: an existing file should stop the run, got %v", name, err)
+		}
+		if kept, _ := os.ReadFile(path); string(kept) != "mine" {
+			test.Fatalf("%s: the existing file was changed to %q", name, kept)
+		}
+		if names := leftovers(test, folder); len(names) != 1 || names[0] != name {
+			test.Fatalf("%s: only the existing file should remain, found %v", name, names)
+		}
+		if runner.Sessions.(*fakeHost).key != "" {
+			test.Fatalf("%s: the agent was started despite the collision", name)
+		}
+	}
+}
+
+func TestInteractiveRunNeverWritesThroughALink(test *testing.T) {
+	runner, _, agent, folder := interactiveFixture(test)
+	target := filepath.Join(test.TempDir(), "outside.txt")
+	if err := os.WriteFile(target, []byte("outside"), 0o600); err != nil {
+		test.Fatal(err)
+	}
+	if err := os.Symlink(target, filepath.Join(folder, taskFile)); err != nil {
+		test.Skip("this machine cannot create symbolic links: " + err.Error())
+	}
+	if _, err := runner.attend(context.Background(), agent, "agent", nil, folder, folder, "the task", nil, func(string) {}); err == nil {
+		test.Fatal("a link in place of the task file should stop the run")
+	}
+	if kept, _ := os.ReadFile(target); string(kept) != "outside" {
+		test.Fatalf("the link target was written: %q", kept)
+	}
+}
+
+func TestSignalIsReadOnlyFromARegularFile(test *testing.T) {
+	_, _, agent, folder := interactiveFixture(test)
+	target := filepath.Join(test.TempDir(), "elsewhere.json")
+	if err := os.WriteFile(target, []byte(`{"last_assistant_message":"from outside"}`), 0o600); err != nil {
+		test.Fatal(err)
+	}
+	if err := os.Symlink(target, filepath.Join(folder, signalFile)); err != nil {
+		test.Skip("this machine cannot create symbolic links: " + err.Error())
+	}
+	if message, complete := readSignal(agent, folder); complete {
+		test.Fatalf("a linked signal was accepted: %q", message)
 	}
 }
