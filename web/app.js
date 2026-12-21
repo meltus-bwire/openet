@@ -517,6 +517,7 @@ function showAgent(id, refresh = false) {
       (Projects.targets().length ? action(keyHandoff, txtHandoff, "", member.id) : "") +
       action(keyEdit, "Edit agent", "", member.id) +
       Terminals.button(member.id) +
+      Terminals.liveButton(member) +
       '</div><div class="section"><h4>Tasks</h4>' +
       (assigned.map(taskLine).join("") || empty("No tasks assigned")) +
       "</div>",
@@ -639,6 +640,7 @@ function editAgent(id, chosenDesk) {
       draft.timeout +
       '"></label></div>' +
       Isolation.fields(draft) +
+      Terminals.option(draft) +
       '<label>Instructions<textarea name="instructions" maxlength="4000" placeholder="Describe this agent’s expertise, conventions and checks.">' +
       esc(draft.instructions) +
       "</textarea></label>" +
@@ -1217,6 +1219,7 @@ document.addEventListener(eventSubmit, async (event) => {
         fabric: fields.follow ? "" : fields.fabric,
         timeout: Number(fields.timeout),
         lead: !!fields.lead,
+        interactive: !!fields.interactive,
       },
     });
     if (out) {
