@@ -7,3 +7,8 @@ GET /api/stack workspace.stack
 GET /api/context workspace.context
 GET /api/tasks/ workspace.task
 POST /api/speech speech.speak
+POST /api/terminal/open terminal.open
+POST /api/terminal/input terminal.input
+POST /api/terminal/resize terminal.resize
+POST /api/terminal/close terminal.close
+GET /api/terminal/stream/ terminal.stream
