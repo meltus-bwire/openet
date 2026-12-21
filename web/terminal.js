@@ -11,17 +11,17 @@ const Terminals = (() => {
   const endKey = "terminal-end";
   const sizeKey = "terminal-size";
   const hideKey = "terminal-hide";
-  const liveKey = "live-terminal";
   const finishKey = "terminal-finish";
   const finishPath = "terminal/finish";
   const liveSuffix = " · live run";
-  const liveLabel = "Live terminal";
+  const hostSuffix = " · this machine";
+  const startingNotice = "[starting the terminal. A stopped sandbox can take half a minute to start.]";
   const finishedNotice = "[task finished. Openet is collecting the changes for review.]";
   const checkedAttribute = "checked";
   const tallClass = "tall";
   const hostTitle = "Terminal";
-  const shellSuffix = " · shell";
-  const shellLabel = "Shell";
+  const shellSuffix = " · terminal";
+  const shellLabel = "Terminal";
   const iconName = "terminal";
   const copyKey = "c";
   const pasteKey = "v";
@@ -109,19 +109,23 @@ const Terminals = (() => {
       if (!control.signal.aborted) notice(errorStyle, error.message);
     }
   }
-  async function open(agent = 0, fresh = false, run = false) {
-    agentID = Number(agent) || 0;
-    live = run;
-    panel().hidden = false;
-    folderForm().hidden = agentID !== 0;
+  function controls(title) {
     queryElement('[data-do="' + finishKey + '"]').hidden = !live;
     queryElement('[data-do="' + freshKey + '"]').hidden = live;
-    queryElement("#terminal-title").textContent = hostTitle;
+    queryElement("#terminal-title").textContent = title;
+  }
+  async function open(agent = 0, fresh = false) {
+    agentID = Number(agent) || 0;
+    live = false;
+    panel().hidden = false;
+    folderForm().hidden = agentID !== 0;
+    controls(hostTitle + (agentID ? "" : hostSuffix));
     prepare();
     stopWatching();
     session = null;
     display.reset();
     fitting.fit();
+    display.write(dimStyle + startingNotice + resetStyle + lineBreak);
     try {
       const opened = await api(openPath, {
         agent: agentID,
@@ -129,10 +133,10 @@ const Terminals = (() => {
         columns: display.cols,
         rows: display.rows,
         fresh,
-        live,
       });
       session = opened.id;
-      queryElement("#terminal-title").textContent = agentID ? opened.title + (live ? liveSuffix : shellSuffix) : hostTitle;
+      live = !!opened.live;
+      if (agentID) controls(opened.title + (live ? liveSuffix : shellSuffix));
       watch(opened.id);
       display.focus();
     } catch (error) {
@@ -159,17 +163,13 @@ const Terminals = (() => {
     }
   }
   const actions = {
-    [liveKey]: (id) => {
-      closeDialog();
-      return open(id, false, true);
-    },
     [finishKey]: finish,
     [shellKey]: (id) => {
       closeDialog();
       return open(id);
     },
     [hostKey]: () => open(0),
-    [freshKey]: () => open(agentID, true, live),
+    [freshKey]: () => open(agentID, true),
     [endKey]: end,
     [sizeKey]: () => {
       panel().classList.toggle(tallClass);
@@ -180,7 +180,6 @@ const Terminals = (() => {
   const handles = (key) => key in actions;
   const act = (key, id) => actions[key](id);
   const button = (id) => (state.demo ? "" : action(shellKey, icon(iconName) + shellLabel, "", id));
-  const liveButton = (member) => (member.interactive && !state.demo ? action(liveKey, icon(iconName) + liveLabel, "", member.id) : "");
   function option(draft) {
     const supported = (state.catalog || []).filter((definition) => definition.interactive).map((definition) => definition.label);
     if (!supported.length || state.demo) return "";
@@ -192,5 +191,5 @@ const Terminals = (() => {
       ", edit access)</label>"
     );
   }
-  return { handles, act, button, liveButton, option };
+  return { handles, act, button, option };
 })();
