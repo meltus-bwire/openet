@@ -2,6 +2,8 @@ package interfaces
 
 const (
 	closeRoute            = "terminal.close"
+	finishRoute           = "terminal.finish"
+	keyLive               = "live"
 	headerContentType     = "Content-Type"
 	inputRoute            = "terminal.input"
 	keyID                 = "id"
