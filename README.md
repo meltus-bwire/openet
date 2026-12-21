@@ -292,6 +292,18 @@ There is one shell per agent and one host terminal. **Hide** keeps the shell run
 
 A terminal runs with your permissions for the host shell, and with the sandbox's permissions for an agent shell. Anyone who has the private Openet link can open one, so keep the link private.
 
+### Watch and steer an agent in its live terminal
+
+By default an agent runs each task as one unattended command and you see its progress as log lines. Turn on **Interactive runs** in an agent's profile to run its coding tasks in the agent's own terminal interface instead. Open **Live terminal** in the agent's details to watch it work and to type into it: answer its questions, approve a prompt, correct its course.
+
+- **Nobody types:** the task finishes when the agent ends its turn, and its changes go to review as usual.
+- **You type anything:** you are driving. The task stays open across turns until you press **Finish task**. **End shell** aborts the run instead.
+- **The agent asks something first:** a trust or permission prompt keeps the run waiting until you answer it or the agent's time limit ends the run. A folder you have not trusted before prompts once.
+
+Only coding tasks use the live terminal. Chat, lead planning, reviews and office conversations stay unattended because Openet needs their structured answers. The switch needs an edit agent and a provider whose terminal interface Openet can follow; the profile lists them. It is available in every execution environment. In SBX and Docker the provider must be signed in inside the sandbox, or the terminal shows the provider's sign-in message and waits for you.
+
+During an interactive run Openet keeps three hidden files in the task folder (`.openet-task.md`, `.openet-settings.json`, `.openet-turn.json`) and removes them before the changes are recorded.
+
 ## Review and integrate
 
 In **Settings → Workflow → CodeRabbit**, optionally enable automatic local CLI review for new commits. This permits the reviewer to send changes outside your computer. A second option allows one automatic SBX follow-up for an unpublished submission with completed CLI findings. It asks the original SBX agent to verify the findings and fix confirmed issues. The revision is reviewed again. Incomplete reviews, GitHub comments and subsequent findings require human action. These options default to off. No automatic merge or deployment occurs.
