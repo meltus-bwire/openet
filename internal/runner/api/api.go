@@ -22,3 +22,8 @@ type Shell = service.Shell
 
 var HostShell = service.HostShell
 var OpenShell = service.OpenShell
+
+type Hosted = service.Hosted
+type SessionHost = service.SessionHost
+
+var LiveKey = service.LiveKey
