@@ -124,3 +124,14 @@ const (
 	variableShell      = "SHELL"
 	windowsShell       = "powershell.exe"
 )
+
+const (
+	liveKeySuffix                 = ":live"
+	maximumInteractiveAnswerBytes = 24000
+	settingsFile                  = ".openet-settings.json"
+	shimBatch                     = ".bat"
+	shimCommand                   = ".cmd"
+	signalFile                    = ".openet-turn.json"
+	signalPollMilliseconds        = 500
+	taskFile                      = ".openet-task.md"
+)
