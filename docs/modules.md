@@ -24,7 +24,7 @@ Dependencies point down only. Same-tier imports are allowed through `api` as lon
 - **Kernel (0):** text limits, bounded process output, Git and CLI calls, atomic files, platform calls, JSON replies and the router.
 - **Foundation (1):** `provider` (the catalog of coding agents), `environment` (the catalog of execution environments), `agent` (profiles and sandbox settings), `stack` (portable technologies and scanning), `extension` (trusted adapter definitions), `brand`, `speech`, `dialogue`.
 - **Core (2):** `runner` (provider runs, Docker and SBX, snapshots), `review` (CodeRabbit reports and findings), `forge` (GitHub settings, pull requests, publishing), `project` (saved state, the project lock, roster, messages, job slots, stack bindings, branding, connected projects).
-- **Workflows (3):** `planning` (lead chat and plans), `handoff` (requests between projects, phases, resumption), `tasks` (dispatch, execution, live diff), `conversation` (office conversations), `reviewflow` (local reviews, corrections, GitHub sync) and `workspace` (dashboard commands, dashboard state, the scheduler and the HTTP API). They import each other only downward: `workspace` uses all of them, `tasks` and `reviewflow` use `handoff`, `handoff` uses `planning`, and every one uses `project`.
+- **Workflows (3):** `planning` (lead chat and plans), `handoff` (requests between projects, phases, resumption), `tasks` (dispatch, execution, live diff), `conversation` (office conversations), `reviewflow` (local reviews, corrections, GitHub sync), `terminal` (interactive shells in an agent's sandbox or on the host) and `workspace` (dashboard commands, dashboard state, the scheduler and the HTTP API). They import each other only downward: `workspace` uses all of them except `terminal`, which stands alone on `project` and `runner`; `tasks` and `reviewflow` use `handoff`, `handoff` uses `planning`, and every one uses `project`.
 - **App (4):** wiring only. It parses flags, builds the shared services, authenticates requests and registers routes.
 
 ## Inside a module
@@ -105,7 +105,7 @@ Each kind of variant lives in one catalog. Add an entry there and nothing else c
 | To add | Add an entry in |
 |---|---|
 | A coding agent (provider) | `internal/provider/internal/service/catalog.go` |
-| An execution environment | `internal/environment/internal/service/catalog.go`, plus a launcher in `internal/runner/internal/service/sandbox.go` when it is isolated |
+| An execution environment | `internal/environment/internal/service/catalog.go`, plus a launcher in `internal/runner/internal/service/sandbox.go` and a shell in `internal/runner/internal/service/shell.go` when it is isolated |
 | A reviewer | `internal/review/internal/service/catalog.go` |
 | A speech engine | `internal/speech/internal/service/speech.go` |
 | A manifest type or dependency category | `internal/stack/internal/service/discovery.go` |
