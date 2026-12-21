@@ -6,6 +6,7 @@
     <meta name="theme-color" content="#101015" />
     <title>Openet · Office</title>
     <link rel="icon" href="/icon.svg" />
+    <link rel="stylesheet" href="/vendor/xterm/xterm.css" />
     <link rel="stylesheet" href="/app.css" />
     <script defer src="/constants.js"></script>
     <script defer src="/interior.js"></script>
@@ -21,6 +22,9 @@
     <script defer src="/sandbox.js"></script>
     <script defer src="/stack.js"></script>
     <script defer src="/team.js"></script>
+    <script defer src="/vendor/xterm/xterm.js"></script>
+    <script defer src="/vendor/xterm/addon-fit.js"></script>
+    <script defer src="/terminal.js"></script>
     <script defer src="/app.js"></script>
   </head>
   <body>
@@ -68,6 +72,16 @@
           >
             <i data-icon="download"></i><span>Downloads</span></button
           ><button id="mode" class="plain minor" data-do="project"></button>
+          <button
+            class="plain icon"
+            id="open-terminal"
+            data-do="terminal"
+            title="Terminal · your own shell on this machine"
+            aria-label="Terminal"
+            hidden
+          >
+            <i data-icon="terminal"></i>
+          </button>
           <button class="plain icon" title="Settings" aria-label="Settings" data-do="settings">
             <i data-icon="settings"></i>
           </button>
@@ -202,6 +216,25 @@
       </div>
       <div id="alternate" hidden></div>
     </main>
+    <section id="terminal-panel" class="panel" aria-label="Terminal" hidden>
+      <div class="terminal-bar">
+        <i data-icon="terminal"></i><strong id="terminal-title">Terminal</strong>
+        <form id="terminal-folder">
+          <input name="folder" placeholder="Folder · empty for the repository" aria-label="Folder" />
+          <button class="tiny" type="submit">Open</button>
+        </form>
+        <span class="terminal-gap"></span>
+        <button class="tiny" data-do="terminal-fresh">New shell</button>
+        <button class="tiny" data-do="terminal-end">End shell</button>
+        <button class="plain icon" data-do="terminal-size" title="Resize" aria-label="Resize terminal">
+          <i data-icon="expand"></i>
+        </button>
+        <button class="plain icon" data-do="terminal-hide" title="Hide" aria-label="Hide terminal">
+          <i data-icon="close"></i>
+        </button>
+      </div>
+      <div id="terminal-screen"></div>
+    </section>
     <dialog id="detail"></dialog>
     <div id="toast" role="status" hidden></div>
   </body>
