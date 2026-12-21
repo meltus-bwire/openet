@@ -50,6 +50,7 @@ Newest first. Max 15.
 
 | Date | Change | Ref |
 |---|---|---|
+| 2026-12-21 | Interactive runs: an agent's coding task runs in its own live terminal, with automatic finish unless the user types | none |
 | 2026-12-19 | Dashboard terminal: a host shell and a shell in each agent's sandbox, on a real pseudo terminal | none |
 | 2026-12-19 | No magic values in Go, JavaScript or Python; dashboard constants live in web/constants.js | none |
 | 2026-12-19 | Providers, reviewers, environments, speech engines, manifests and actions are catalog entries | none |
