@@ -16,6 +16,8 @@ import (
 
 type Agent struct {
 	DeskRoot     string                `json:"-"`
+	Project      string                `json:"-"`
+	Interactive  bool                  `json:"interactive,omitempty"`
 	Conversation bool                  `json:"-"`
 	Tools        []stackapi.Technology `json:"-"`
 	Sandbox      Sandbox               `json:"sandbox"`
@@ -70,6 +72,9 @@ func (agent *Agent) Prepare() error {
 		return errors.New("this permissions mode is not available for the chosen provider, access and environment")
 	}
 	agent.Sandbox.Permissions = permission
+	if agent.Interactive && (!definition.SupportsInteractive() || agent.Access != AccessEdit) {
+		return errors.New("interactive runs need an edit agent on a provider with a terminal interface Openet can follow")
+	}
 	if agent.Desk < 1 || int64(agent.Desk) > 1<<exactIntegerBits-1 {
 		return errors.New("choose a desk")
 	}

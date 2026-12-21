@@ -85,6 +85,7 @@ func (project *Project) ChangeStack(action, revision string, binding stackapi.Bi
 func (project *Project) Equipped(agent agentapi.Agent) agentapi.Agent {
 	agent.Tools = nil
 	agent.DeskRoot = filepath.Join(project.Folder, folderDesks)
+	agent.Project = project.Slug
 	for _, binding := range project.Stack {
 		if !slices.Contains(binding.Agents, agent.ID) {
 			continue

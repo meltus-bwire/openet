@@ -17,6 +17,17 @@ type Run struct {
 	Permission   string
 }
 
+type Session struct {
+	TaskFile     string
+	SignalFile   string
+	SettingsFile string
+}
+
+type Launch struct {
+	Arguments []string
+	Files     map[string][]byte
+}
+
 type Upstream struct {
 	Host           string   `json:"host"`
 	Paths          []string `json:"paths"`
@@ -30,6 +41,8 @@ type Definition struct {
 	Label               string
 	Executable          string
 	Arguments           func(Run) []string
+	Interactive         func(Run, Session) Launch
+	LastMessage         func(signal []byte) (string, bool)
 	PermissionModes     []string
 	PermissionLabels    map[string]string
 	PermissionNotes     map[string]string
@@ -51,6 +64,7 @@ type Summary struct {
 	DefaultPermission   string            `json:"defaultPermission"`
 	PermissionRuntime   string            `json:"permissionRuntime"`
 	CredentialVariables []string          `json:"credentialVariables"`
+	Interactive         bool              `json:"interactive"`
 }
 
 // ModesFor lists the permission modes the provider offers for a run.
@@ -112,5 +126,14 @@ func (definition Definition) Summarize() Summary {
 		DefaultPermission:   definition.DefaultPermission,
 		PermissionRuntime:   definition.PermissionRuntime,
 		CredentialVariables: definition.CredentialVariables,
+		Interactive:         definition.SupportsInteractive(),
 	}
+}
+
+// SupportsInteractive reports whether the provider's own terminal interface can carry a
+// task run.
+// @returns true when the provider declares both how to start an interactive session and how
+// to read the end of a turn.
+func (definition Definition) SupportsInteractive() bool {
+	return definition.Interactive != nil && definition.LastMessage != nil
 }

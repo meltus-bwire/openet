@@ -622,11 +622,7 @@ const Office = (() => {
       esc(member.latest || assignment?.title || member.role) +
       "</small></div>" +
       badge(member) +
-      '<button data-do="monitor" data-id="' +
-      member.id +
-      '" data-panel="1">' +
-      icon(nameTerminal) +
-      "<span>Terminal</span></button>" +
+      Terminals.button(member.id) +
       (Projects.targets().length ? action(keyHandoff, txtHandoff, "", member.id) : "") +
       action(keyProfile, txtProfile, "", member.id) +
       (assignment?.state === stateReview ? action(keyReview, txtReview, "", assignment.id) : "");

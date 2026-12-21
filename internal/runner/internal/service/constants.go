@@ -112,3 +112,26 @@ const (
 	variableOPENETDOCKERUSER                              = "OPENET_DOCKER_USER"
 	waitDelaySeconds                                      = 2
 )
+
+const (
+	fallbackShell      = "/bin/sh"
+	flagCommand        = "-c"
+	flagLogin          = "-l"
+	flagNoLogo         = "-NoLogo"
+	sandboxShell       = "sh"
+	sandboxShellScript = "command -v bash >/dev/null 2>&1 && exec bash -l || exec sh -l"
+	shellNamePrefix    = "openet-shell-"
+	variableShell      = "SHELL"
+	windowsShell       = "powershell.exe"
+)
+
+const (
+	liveKeySuffix                 = ":live"
+	maximumInteractiveAnswerBytes = 24000
+	settingsFile                  = ".openet-settings.json"
+	shimBatch                     = ".bat"
+	shimCommand                   = ".cmd"
+	signalFile                    = ".openet-turn.json"
+	signalPollMilliseconds        = 500
+	taskFile                      = ".openet-task.md"
+)

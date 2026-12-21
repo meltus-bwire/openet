@@ -13,6 +13,11 @@ import (
 // @param downloads true when release archives are served
 func SetupRoutes(router *shared.Router, downloads bool) { interfaces.Endpoints(router, downloads) }
 
+// ProjectOf reads the project attached to a request.
+// @param request the incoming request
+// @returns the caller's project, or nil when none was attached.
+func ProjectOf(request *http.Request) *projectapi.Project { return interfaces.ProjectOf(request) }
+
 // WithProject attaches the authenticated caller's project to a request.
 // @param request the incoming request
 // @param project the caller's project
