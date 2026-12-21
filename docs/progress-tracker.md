@@ -50,6 +50,7 @@ Newest first. Max 15.
 
 | Date | Change | Ref |
 |---|---|---|
+| 2026-12-21 | Custom reviewers from a definitions file, with text and SARIF output | none |
 | 2026-12-19 | No magic values in Go, JavaScript or Python; dashboard constants live in web/constants.js | none |
 | 2026-12-19 | Providers, reviewers, environments, speech engines, manifests and actions are catalog entries | none |
 | 2026-12-19 | Workspace is split into project, planning, handoff, tasks, conversation, reviewflow, workspace | none |
