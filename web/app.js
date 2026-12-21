@@ -140,16 +140,17 @@ function toast(msg) {
   queryElement("#toast").hidden = false;
   noticeTimer = setTimeout(() => (queryElement("#toast").hidden = true), toastSetTimeoutDelay);
 }
+const requestHeaders = () => ({
+  "X-Openet": token,
+  "X-Project": projectID,
+  "X-Team": manual ? xTeamCustom : xTeamSample,
+  "Content-Type": contentTypeApplicationJson,
+});
 async function api(path, body, signal) {
   const response = await fetch("/api/" + path, {
     method: body ? methodPOST : methodGET,
     signal,
-    headers: {
-      "X-Openet": token,
-      "X-Project": projectID,
-      "X-Team": manual ? xTeamCustom : xTeamSample,
-      "Content-Type": contentTypeApplicationJson,
-    },
+    headers: requestHeaders(),
     body: body && JSON.stringify(body),
   });
   if (response.status === apiStatus) return null;
@@ -278,6 +279,7 @@ let msgKey = "",
 function render() {
   const { agents, tasks, messages, repo, paused } = state;
   queryElement("#switch-team").hidden = !state.demo;
+  queryElement("#open-terminal").hidden = state.demo;
   queryElement("#switch-team").textContent = manual ? "Example team" : "My team";
   queryElement("#download").hidden = !state.downloads;
   queryElement("#composer").hidden = !agents.length;
@@ -514,6 +516,7 @@ function showAgent(id, refresh = false) {
       action(keyMessage, txtMessage, "", member.id) +
       (Projects.targets().length ? action(keyHandoff, txtHandoff, "", member.id) : "") +
       action(keyEdit, "Edit agent", "", member.id) +
+      Terminals.button(member.id) +
       '</div><div class="section"><h4>Tasks</h4>' +
       (assigned.map(taskLine).join("") || empty("No tasks assigned")) +
       "</div>",
@@ -1008,6 +1011,10 @@ document.addEventListener(eventClick, async (event) => {
   }
   if (personId) {
     showAgent(personId);
+    return;
+  }
+  if (Terminals.handles(key)) {
+    await Terminals.act(key, id);
     return;
   }
   switch (key) {
