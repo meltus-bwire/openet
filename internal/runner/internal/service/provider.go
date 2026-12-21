@@ -44,6 +44,7 @@ func logPermission(agent agentapi.Agent, log func(string)) {
 type Runner struct {
 	Extensions extensionapi.Registry
 	Secrets    map[string]string
+	Sessions   SessionHost
 }
 
 // Run executes one prompt as an agent through its configured provider, adapter or
@@ -75,5 +76,9 @@ func (runner *Runner) Run(ctx context.Context, agent agentapi.Agent, dir, prompt
 		return "", fmt.Errorf("install %s and sign in, or change the provider", definition.Executable)
 	}
 	log("Starting " + agent.Provider + " · " + agent.Role)
+	if runner.attended(agent, write) {
+		launch := interactiveLaunch(agent, false)
+		return runner.attend(ctx, agent, path, launch.Arguments, dir, dir, prompt, launch.Files, log)
+	}
 	return infrastructure.RunStream(ctx, path, args(agent, write, false), dir, prompt, log)
 }
