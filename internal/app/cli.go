@@ -140,6 +140,7 @@ func Run() error {
 		url += "#" + currentServer.token
 	}
 	srv := &http.Server{Handler: currentServer.handler(), ReadHeaderTimeout: readHeaderTimeoutSeconds * time.Second, ReadTimeout: readTimeoutSeconds * time.Second, WriteTimeout: writeTimeoutSeconds * time.Second, IdleTimeout: idleTimeoutSeconds * time.Second, MaxHeaderBytes: maximumHeaderBytes}
+	defer currentServer.closeTerminals()
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 	go func() { <-ctx.Done(); srv.Close() }()
