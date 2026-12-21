@@ -517,7 +517,6 @@ function showAgent(id, refresh = false) {
       (Projects.targets().length ? action(keyHandoff, txtHandoff, "", member.id) : "") +
       action(keyEdit, "Edit agent", "", member.id) +
       Terminals.button(member.id) +
-      Terminals.liveButton(member) +
       '</div><div class="section"><h4>Tasks</h4>' +
       (assigned.map(taskLine).join("") || empty("No tasks assigned")) +
       "</div>",
