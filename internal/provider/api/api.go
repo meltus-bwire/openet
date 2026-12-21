@@ -6,7 +6,9 @@ import (
 )
 
 type Definition = domain.Definition
+type Launch = domain.Launch
 type Run = domain.Run
+type Session = domain.Session
 type Summary = domain.Summary
 type Upstream = domain.Upstream
 

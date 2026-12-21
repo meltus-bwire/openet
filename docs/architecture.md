@@ -4,7 +4,7 @@ Openet has one native supervisor and a browser interface. The supervisor schedul
 
 ## Why Go
 
-The host mostly waits for child processes, disk and HTTP requests. Go provides process control, cancellation, cross-compilation, an HTTP server and embedded static files in its standard library. A single binary can contain the entire app. There are no third-party Go modules. Using the user's browser avoids bundling another browser engine.
+The host mostly waits for child processes, disk and HTTP requests. Go provides process control, cancellation, cross-compilation, an HTTP server and embedded static files in its standard library. A single binary can contain the entire app. The only third-party Go modules are the two pseudo-terminal libraries used by the dashboard terminal. Using the user's browser avoids bundling another browser engine.
 
 Rust would also fit this host, particularly for precise allocation control. The Go standard library covers this application's main requirements with little packaging work. WebAssembly is useful for CPU-intensive browser computation. A browser module would still need a native host for local Git, files and provider processes. Canvas 2D, compressed assets and a small amount of JavaScript handle the visuals here.
 

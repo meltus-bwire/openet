@@ -272,6 +272,38 @@ openet --doctor
 
 Festival uses `text2wave` directly, with SLT and Kal when available and the configured default otherwise. Leave port 1314 alone. To use eSpeak NG instead, install `espeak-ng`. Restart the CLI after installing tools. If a test stays silent, unmute the tab, check the system output and try **Built-in English**. Some browsers require a click after a reload to allow audio. Animated dialogue needs motion to be running in a visible tab with Settings closed.
 
+### Open a terminal
+
+Openet has two kinds of interactive terminal. Both are real terminals: prompts, editors, full-screen tools and Ctrl+C work. Neither is available in the demo.
+
+- **Terminal** in the top bar is your own shell on this machine, not in a sandbox. It opens in the repository, or in any folder whose full path you type. `~` stands for your home folder. It runs PowerShell on Windows and your login shell elsewhere.
+- **Terminal** on an agent (in its focus bar, its monitor view and its details) opens a shell where that agent runs, so what you see matches what the agent sees. While the agent has an interactive run in progress, the same button opens that run instead.
+
+| Agent environment | Where the shell runs | What persists |
+|---|---|---|
+| Native | On your machine, in the agent's newest task worktree, or the repository when it has none | Everything, as in any host shell |
+| SBX with a dedicated machine | Inside the agent's machine. A stopped machine is started first | Anything you install, until the machine is recreated |
+| SBX without a dedicated machine | No shell: the sandbox exists only during a run. Turn on the dedicated machine in the agent profile | Not applicable |
+| Docker | In a new container from the runner image, with the agent's folder mounted at `/project`, a read-only root file system and no network | Only changes under `/project` |
+
+The SBX shell follows the network policy you configured in sbx, the same as the agent. When an agent's run ends, Openet stops its dedicated machine, which also ends a shell open in it. Closing the shell stops the machine unless the agent is running.
+
+There is one shell per agent and one host terminal. **Hide** keeps the shell running and reopening shows its recent output again. **End shell** stops it, and every shell stops when Openet stops. Ctrl+C copies when text is selected and interrupts otherwise, Ctrl+Shift+C always copies, and Ctrl+V pastes.
+
+A terminal runs with your permissions for the host shell, and with the sandbox's permissions for an agent shell. Anyone who has the private Openet link can open one, so keep the link private.
+
+### Watch and steer an agent in its live terminal
+
+By default an agent runs each task as one unattended command and you see its progress as log lines. Turn on **Interactive runs** in an agent's profile to run its coding tasks in the agent's own terminal interface instead. Open the agent's **Terminal** during a run to watch it work and to type into it: answer its questions, approve a prompt, correct its course.
+
+- **Nobody types:** the task finishes when the agent ends its turn, and its changes go to review as usual.
+- **You type anything:** you are driving. The task stays open across turns until you press **Finish task**. **End shell** aborts the run instead.
+- **The agent asks something first:** a trust or permission prompt keeps the run waiting until you answer it or the agent's time limit ends the run. A folder you have not trusted before prompts once.
+
+Only coding tasks use the live terminal. Chat, lead planning, reviews and office conversations stay unattended because Openet needs their structured answers. The switch needs an edit agent and a provider whose terminal interface Openet can follow; the profile lists them. It is available in every execution environment. In SBX and Docker the provider must be signed in inside the sandbox, or the terminal shows the provider's sign-in message and waits for you.
+
+During an interactive run Openet keeps three hidden files in the task folder (`.openet-task.md`, `.openet-settings.json`, `.openet-turn.json`) and removes them before the changes are recorded.
+
 ## Review and integrate
 
 In **Settings → Workflow → CodeRabbit**, optionally enable automatic local CLI review for new commits. This permits the reviewer to send changes outside your computer. A second option allows one automatic SBX follow-up for an unpublished submission with completed CLI findings. It asks the original SBX agent to verify the findings and fix confirmed issues. The revision is reviewed again. Incomplete reviews, GitHub comments and subsequent findings require human action. These options default to off. No automatic merge or deployment occurs.
@@ -325,7 +357,7 @@ For an upgrade from 0.1, stop the older CLI. The first launch uses Python 3 once
 
 ## Develop Openet
 
-Use Go 1.23 or newer from the directory containing go.mod. The standard library and the included web assets are sufficient. There is no front-end build step.
+Use Go 1.23 or newer from the directory containing go.mod. The only third-party Go packages are the two pseudo-terminal libraries behind the dashboard terminal, and Go downloads them on the first build. The web assets, including the vendored xterm.js under `web/vendor/`, are included. There is no front-end build step.
 
 ```sh
 go vet ./...

@@ -36,6 +36,7 @@ var tiers = map[string]int{
 	"planning":     3,
 	"reviewflow":   3,
 	"tasks":        3,
+	"terminal":     3,
 	"workspace":    3,
 }
 

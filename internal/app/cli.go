@@ -30,6 +30,7 @@ import (
 	"github.com/meltus-bwire/openet/internal/shared"
 	speechapi "github.com/meltus-bwire/openet/internal/speech/api"
 	stackapi "github.com/meltus-bwire/openet/internal/stack/api"
+	terminalapi "github.com/meltus-bwire/openet/internal/terminal/api"
 )
 
 // Run parses the command line, starts the local server and serves until interrupted.
@@ -110,7 +111,10 @@ func Run() error {
 		return err
 	}
 	defer listener.Close()
-	currentServer := &server{env: env, host: listener.Addr().String(), downloads: *preview, sessions: map[string]*projectapi.Project{}}
+	currentServer := &server{env: env, host: listener.Addr().String(), downloads: *preview, sessions: map[string]*projectapi.Project{}, terminals: terminalapi.NewRegistry()}
+	if !*demo {
+		env.Runner.Sessions = currentServer.terminals
+	}
 	url := httpScheme + currentServer.host + "/"
 	if !*demo {
 		if len(repos) == 0 {
@@ -140,6 +144,7 @@ func Run() error {
 		url += "#" + currentServer.token
 	}
 	srv := &http.Server{Handler: currentServer.handler(), ReadHeaderTimeout: readHeaderTimeoutSeconds * time.Second, ReadTimeout: readTimeoutSeconds * time.Second, WriteTimeout: writeTimeoutSeconds * time.Second, IdleTimeout: idleTimeoutSeconds * time.Second, MaxHeaderBytes: maximumHeaderBytes}
+	defer currentServer.terminals.Shutdown()
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 	go func() { <-ctx.Done(); srv.Close() }()

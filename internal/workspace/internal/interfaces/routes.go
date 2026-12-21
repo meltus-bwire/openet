@@ -31,7 +31,10 @@ func WithProject(request *http.Request, project *projectapi.Project) *http.Reque
 	return request.WithContext(context.WithValue(request.Context(), projectKey{}, project))
 }
 
-func current(request *http.Request) *projectapi.Project {
+// ProjectOf reads the project attached to a request.
+// @param request the incoming request
+// @returns the caller's project, or nil when none was attached.
+func ProjectOf(request *http.Request) *projectapi.Project {
 	project, _ := request.Context().Value(projectKey{}).(*projectapi.Project)
 	return project
 }
@@ -39,7 +42,7 @@ func current(request *http.Request) *projectapi.Project {
 type endpoints struct{ downloads bool }
 
 func (endpoints endpoints) discover(writer http.ResponseWriter, request *http.Request) {
-	discovery, err := service.Discover(current(request), request.Context())
+	discovery, err := service.Discover(ProjectOf(request), request.Context())
 	if err != nil {
 		shared.Reply(writer, http.StatusBadRequest, err)
 		return
@@ -57,7 +60,7 @@ func (endpoints endpoints) extension(writer http.ResponseWriter, request *http.R
 		return
 	}
 	shared.AllowSlowReply(writer, service.ExtensionLimit+time.Minute)
-	result, err := service.RunExtension(current(request), request.Context(), entry.ID, entry.Task, entry.Commit)
+	result, err := service.RunExtension(ProjectOf(request), request.Context(), entry.ID, entry.Task, entry.Commit)
 	if err != nil {
 		shared.Reply(writer, http.StatusBadRequest, err)
 		return
@@ -66,7 +69,7 @@ func (endpoints endpoints) extension(writer http.ResponseWriter, request *http.R
 }
 
 func (endpoints endpoints) action(writer http.ResponseWriter, request *http.Request) {
-	project := current(request)
+	project := ProjectOf(request)
 	request.Body = http.MaxBytesReader(writer, request.Body, maximumActionRequestBytes)
 	var command domain.Command
 	if !strings.HasPrefix(request.Header.Get(headerContentType), prefixApplicationJson) || json.NewDecoder(request.Body).Decode(&command) != nil {
@@ -89,7 +92,7 @@ func (endpoints endpoints) action(writer http.ResponseWriter, request *http.Requ
 }
 
 func (endpoints endpoints) live(writer http.ResponseWriter, request *http.Request) {
-	patch, err := tasksapi.Live(current(request), request.Context(), strings.TrimPrefix(request.URL.Path, "/api/live/"))
+	patch, err := tasksapi.Live(ProjectOf(request), request.Context(), strings.TrimPrefix(request.URL.Path, "/api/live/"))
 	if err != nil {
 		shared.Reply(writer, http.StatusBadRequest, err)
 		return
@@ -99,7 +102,7 @@ func (endpoints endpoints) live(writer http.ResponseWriter, request *http.Reques
 
 func (endpoints endpoints) state(writer http.ResponseWriter, request *http.Request) {
 	values := request.URL.Query()
-	body, status, err := service.Poll(current(request), request.Context(), values.Get(headerV), values.Get(headerWait) == waitRequested, endpoints.downloads, values.Get(headerBrand), values.Get(headerRoster))
+	body, status, err := service.Poll(ProjectOf(request), request.Context(), values.Get(headerV), values.Get(headerWait) == waitRequested, endpoints.downloads, values.Get(headerBrand), values.Get(headerRoster))
 	switch {
 	case status == 0:
 	case status == expectedStatus:
@@ -113,11 +116,11 @@ func (endpoints endpoints) state(writer http.ResponseWriter, request *http.Reque
 }
 
 func (endpoints endpoints) stack(writer http.ResponseWriter, request *http.Request) {
-	shared.Reply(writer, http.StatusOK, service.StackView(current(request)))
+	shared.Reply(writer, http.StatusOK, service.StackView(ProjectOf(request)))
 }
 
 func (endpoints endpoints) context(writer http.ResponseWriter, request *http.Request) {
-	names, err := service.ContextNames(current(request))
+	names, err := service.ContextNames(ProjectOf(request))
 	if err != nil {
 		shared.Reply(writer, http.StatusBadRequest, err)
 		return
@@ -126,7 +129,7 @@ func (endpoints endpoints) context(writer http.ResponseWriter, request *http.Req
 }
 
 func (endpoints endpoints) task(writer http.ResponseWriter, request *http.Request) {
-	task, ok := service.TaskDetails(current(request), strings.TrimPrefix(request.URL.Path, "/api/tasks/"))
+	task, ok := service.TaskDetails(ProjectOf(request), strings.TrimPrefix(request.URL.Path, "/api/tasks/"))
 	if !ok {
 		shared.Reply(writer, http.StatusNotFound, errors.New("unknown resource"))
 		return
