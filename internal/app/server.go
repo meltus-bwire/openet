@@ -14,6 +14,7 @@ import (
 	projectapi "github.com/meltus-bwire/openet/internal/project/api"
 	"github.com/meltus-bwire/openet/internal/shared"
 	"github.com/meltus-bwire/openet/internal/speech"
+	"github.com/meltus-bwire/openet/internal/terminal"
 	"github.com/meltus-bwire/openet/internal/workspace"
 )
 
@@ -24,6 +25,7 @@ type server struct {
 	mu                     sync.Mutex
 	sessions               map[string]*projectapi.Project
 	order                  []string
+	closeTerminals         func()
 }
 
 var packages = regexp.MustCompile(`^openet-(source|(linux|windows|darwin)-(arm64|amd64))\.zip$`)
@@ -70,7 +72,9 @@ func (server *server) session(request *http.Request) *projectapi.Project {
 func (server *server) routes() *shared.Router {
 	router := &shared.Router{}
 	workspace.SetupRoutes(router, server.downloads != "")
-	speech.SetupRoutes(router, server.project != nil && !server.project.Demo())
+	local := server.project != nil && !server.project.Demo()
+	speech.SetupRoutes(router, local)
+	server.closeTerminals = terminal.SetupRoutes(router, workspace.ProjectOf, local)
 	return router
 }
 
