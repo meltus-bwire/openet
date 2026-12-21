@@ -4,6 +4,8 @@ const (
 	colorVariable      = "COLORTERM=truecolor"
 	hostKey            = "host"
 	hostTitle          = "Terminal"
+	liveColumns        = 200
+	liveRows           = 50
 	homePrefix         = "~"
 	maximumColumns     = 400
 	maximumRows        = 200
