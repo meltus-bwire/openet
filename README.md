@@ -277,7 +277,7 @@ Festival uses `text2wave` directly, with SLT and Kal when available and the conf
 Openet has two kinds of interactive terminal. Both are real terminals: prompts, editors, full-screen tools and Ctrl+C work. Neither is available in the demo.
 
 - **Terminal** in the top bar is your own shell on this machine, not in a sandbox. It opens in the repository, or in any folder whose full path you type. `~` stands for your home folder. It runs PowerShell on Windows and your login shell elsewhere.
-- **Shell** in an agent's details opens a shell where that agent runs, so what you see matches what the agent sees.
+- **Terminal** on an agent (in its focus bar, its monitor view and its details) opens a shell where that agent runs, so what you see matches what the agent sees. While the agent has an interactive run in progress, the same button opens that run instead.
 
 | Agent environment | Where the shell runs | What persists |
 |---|---|---|
@@ -291,6 +291,18 @@ The SBX shell follows the network policy you configured in sbx, the same as the 
 There is one shell per agent and one host terminal. **Hide** keeps the shell running and reopening shows its recent output again. **End shell** stops it, and every shell stops when Openet stops. Ctrl+C copies when text is selected and interrupts otherwise, Ctrl+Shift+C always copies, and Ctrl+V pastes.
 
 A terminal runs with your permissions for the host shell, and with the sandbox's permissions for an agent shell. Anyone who has the private Openet link can open one, so keep the link private.
+
+### Watch and steer an agent in its live terminal
+
+By default an agent runs each task as one unattended command and you see its progress as log lines. Turn on **Interactive runs** in an agent's profile to run its coding tasks in the agent's own terminal interface instead. Open the agent's **Terminal** during a run to watch it work and to type into it: answer its questions, approve a prompt, correct its course.
+
+- **Nobody types:** the task finishes when the agent ends its turn, and its changes go to review as usual.
+- **You type anything:** you are driving. The task stays open across turns until you press **Finish task**. **End shell** aborts the run instead.
+- **The agent asks something first:** a trust or permission prompt keeps the run waiting until you answer it or the agent's time limit ends the run. A folder you have not trusted before prompts once.
+
+Only coding tasks use the live terminal. Chat, lead planning, reviews and office conversations stay unattended because Openet needs their structured answers. The switch needs an edit agent and a provider whose terminal interface Openet can follow; the profile lists them. It is available in every execution environment. In SBX and Docker the provider must be signed in inside the sandbox, or the terminal shows the provider's sign-in message and waits for you.
+
+During an interactive run Openet keeps three hidden files in the task folder (`.openet-task.md`, `.openet-settings.json`, `.openet-turn.json`) and removes them before the changes are recorded.
 
 ## Review and integrate
 

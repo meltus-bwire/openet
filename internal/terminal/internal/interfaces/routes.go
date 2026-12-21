@@ -26,6 +26,7 @@ type command struct {
 	Columns int    `json:"columns"`
 	Rows    int    `json:"rows"`
 	Fresh   bool   `json:"fresh"`
+	Live    bool   `json:"live"`
 }
 
 func (endpoints endpoints) read(writer http.ResponseWriter, request *http.Request) (command, bool) {
@@ -56,6 +57,24 @@ func (endpoints endpoints) open(writer http.ResponseWriter, request *http.Reques
 		return
 	}
 	project := endpoints.projectOf(request)
+	if received.Agent != 0 && !received.Fresh {
+		session, err := endpoints.registry.LiveSession(project, received.Agent)
+		if err != nil && received.Live {
+			shared.Reply(writer, http.StatusBadRequest, err)
+			return
+		}
+		if err != nil {
+			endpoints.shell(writer, request, project, received)
+			return
+		}
+		_ = session.Resize(received.Columns, received.Rows)
+		shared.Reply(writer, http.StatusOK, map[string]any{keyID: session.ID, keyTitle: session.Title, keyLive: true})
+		return
+	}
+	endpoints.shell(writer, request, project, received)
+}
+
+func (endpoints endpoints) shell(writer http.ResponseWriter, request *http.Request, project *projectapi.Project, received command) {
 	var wanted service.Request
 	var err error
 	if received.Agent != 0 {
@@ -84,7 +103,7 @@ func (endpoints endpoints) input(writer http.ResponseWriter, request *http.Reque
 	if session == nil {
 		return
 	}
-	if err := session.Write([]byte(received.Data)); err != nil {
+	if err := session.Type([]byte(received.Data)); err != nil {
 		shared.Reply(writer, http.StatusBadRequest, errors.New("this shell has closed. Open a new one"))
 		return
 	}
@@ -101,6 +120,23 @@ func (endpoints endpoints) resize(writer http.ResponseWriter, request *http.Requ
 		return
 	}
 	_ = session.Resize(received.Columns, received.Rows)
+	shared.Reply(writer, http.StatusOK, map[string]bool{keyOk: true})
+}
+
+func (endpoints endpoints) finish(writer http.ResponseWriter, request *http.Request) {
+	received, valid := endpoints.read(writer, request)
+	if !valid {
+		return
+	}
+	session := endpoints.session(writer, received.ID)
+	if session == nil {
+		return
+	}
+	if !session.Live() {
+		shared.Reply(writer, http.StatusBadRequest, errors.New("only an agent's interactive run can be finished"))
+		return
+	}
+	session.Finish()
 	shared.Reply(writer, http.StatusOK, map[string]bool{keyOk: true})
 }
 
@@ -159,6 +195,7 @@ func Endpoints(router *shared.Router, registry *service.Registry, projectOf func
 	router.Handle(http.MethodPost, "/api/terminal/open", openRoute, current.open)
 	router.Handle(http.MethodPost, "/api/terminal/input", inputRoute, current.input)
 	router.Handle(http.MethodPost, "/api/terminal/resize", resizeRoute, current.resize)
+	router.Handle(http.MethodPost, "/api/terminal/finish", finishRoute, current.finish)
 	router.Handle(http.MethodPost, "/api/terminal/close", closeRoute, current.close)
 	router.Handle(http.MethodGet, "/api/terminal/stream/", streamRoute, current.stream)
 }

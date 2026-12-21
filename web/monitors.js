@@ -36,7 +36,7 @@ const Monitors = (() => {
     "}",
   ];
   const palette = ["#ff98cf", "#92dfff", "#afacff", "#ffe59b", "#60f1d2", "#ecf3ff"];
-  const type = ["Editor", "Terminal", "Tools", "Git"];
+  const type = ["Editor", "Activity", "Tools", "Git"];
   function task(agent) {
     const order = ["running", "review", "failed", "queued", "done"];
     const list = state.tasks.filter((task) => task.agent === agent.id && task.state !== stateCanceled).reverse();
@@ -290,7 +290,7 @@ const Monitors = (() => {
         (state.demo
           ? "Illustrative demo · Read only"
           : info?.isolated
-            ? "Sandbox running · See Terminal for activity. The patch appears after the run."
+            ? "Sandbox running · See Activity for progress. The patch appears after the run."
             : info?.liveError
               ? "Live diff unavailable · Showing assignment"
               : info?.live
@@ -358,6 +358,7 @@ const Monitors = (() => {
         '<div class="wrap">' +
         action(keyFocus, "View desk", "", member.id) +
         action(keyEdit, txtProfile, "", member.id) +
+        Terminals.button(member.id) +
         (assignment
           ? '<button data-task="' + assignment.id + '">Open task</button>'
           : action(keyAssign, "Assign task", "", member.id)) +

@@ -8,6 +8,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	projectapi "github.com/meltus-bwire/openet/internal/project/api"
@@ -21,19 +22,23 @@ type Request struct {
 	Title string
 	Shell runnerapi.Shell
 	Idle  func() bool
+	Live  bool
 }
 
 type Session struct {
-	ID      string
-	Title   string
-	request Request
-	console infrastructure.Console
-	mutex   sync.Mutex
-	output  []byte
-	dropped int64
-	changed chan struct{}
-	closed  bool
-	done    chan struct{}
+	ID       string
+	Title    string
+	request  Request
+	console  infrastructure.Console
+	mutex    sync.Mutex
+	output   []byte
+	dropped  int64
+	changed  chan struct{}
+	closed   bool
+	done     chan struct{}
+	typed    atomic.Bool
+	finished chan struct{}
+	finish   sync.Once
 }
 
 type Registry struct {
@@ -96,11 +101,42 @@ func (session *Session) Write(data []byte) error {
 	return err
 }
 
-// Resize changes the terminal size, kept within the supported range.
+// Type sends the user's keystrokes to the shell and records that the user took part.
+// @param data the bytes typed
+// @returns an error when the shell has ended.
+func (session *Session) Type(data []byte) error {
+	session.typed.Store(true)
+	return session.Write(data)
+}
+
+// Typed reports whether the user has typed into the session.
+// @returns true once any keystroke was sent.
+func (session *Session) Typed() bool { return session.typed.Load() }
+
+// Live reports whether the session carries an agent's interactive run.
+// @returns true for a run session, false for a plain shell.
+func (session *Session) Live() bool { return session.request.Live }
+
+// Ended exposes the end of the shell.
+// @returns a channel that closes when the shell has ended and its sandbox was released.
+func (session *Session) Ended() <-chan struct{} { return session.done }
+
+// Finish marks the user's decision that the agent's task is complete.
+func (session *Session) Finish() { session.finish.Do(func() { close(session.finished) }) }
+
+// Finished exposes the user's decision that the task is complete.
+// @returns a channel that closes when Finish is called.
+func (session *Session) Finished() <-chan struct{} { return session.finished }
+
+// Resize changes the terminal size, kept within the supported range. A size that is not
+// positive is ignored.
 // @param columns the width in characters
 // @param rows the height in characters
 // @returns an error when the shell has ended.
 func (session *Session) Resize(columns, rows int) error {
+	if columns <= 0 || rows <= 0 {
+		return nil
+	}
 	return session.console.Resize(clamp(columns, minimumColumns, maximumColumns), clamp(rows, minimumRows, maximumRows))
 }
 
@@ -149,10 +185,54 @@ func (registry *Registry) Open(request Request, columns, rows int, fresh bool) (
 		}
 		return nil, err
 	}
-	session := &Session{ID: shared.Nonce(), Title: request.Title, request: request, console: console, changed: make(chan struct{}), done: make(chan struct{})}
+	session := &Session{ID: shared.Nonce(), Title: request.Title, request: request, console: console, changed: make(chan struct{}), done: make(chan struct{}), finished: make(chan struct{})}
 	registry.sessions[session.ID] = session
 	go session.pump()
 	return session, nil
+}
+
+// Host starts the terminal session that carries an agent's interactive run, replacing an
+// earlier one for the same agent.
+// @param key identifies the agent's run session
+// @param title the name shown above the terminal
+// @param shell the agent command to run
+// @returns the running session, or an error when the command cannot start.
+func (registry *Registry) Host(key, title string, shell runnerapi.Shell) (runnerapi.Hosted, error) {
+	session, err := registry.Open(Request{Key: key, Title: title, Shell: shell, Live: true}, liveColumns, liveRows, true)
+	if err != nil {
+		return nil, err
+	}
+	return session, nil
+}
+
+// LiveSession finds the terminal session of an agent's interactive run.
+// @param project the agent's project
+// @param id the agent ID
+// @returns the session, or an error when the agent is unknown or has no interactive run in
+// progress.
+func (registry *Registry) LiveSession(project *projectapi.Project, id int) (*Session, error) {
+	project.Mu.Lock()
+	agent := project.Agent(id)
+	if agent == nil {
+		project.Mu.Unlock()
+		return nil, errors.New("choose an existing agent")
+	}
+	key := runnerapi.LiveKey(project.Equipped(*agent))
+	project.Mu.Unlock()
+	registry.mutex.Lock()
+	defer registry.mutex.Unlock()
+	for _, session := range registry.sessions {
+		if session.request.Key != key {
+			continue
+		}
+		session.mutex.Lock()
+		ended := session.closed
+		session.mutex.Unlock()
+		if !ended {
+			return session, nil
+		}
+	}
+	return nil, errors.New("no interactive run is in progress for this agent. Turn on Interactive runs in its profile and assign a task")
 }
 
 // Find looks a session up.

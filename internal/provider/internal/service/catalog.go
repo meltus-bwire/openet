@@ -1,6 +1,9 @@
 package service
 
 import (
+	"encoding/json"
+	"fmt"
+
 	"github.com/meltus-bwire/openet/internal/provider/internal/domain"
 )
 
@@ -40,6 +43,8 @@ var claudeCode = domain.Definition{
 	Label:           "Claude Code",
 	Executable:      "claude",
 	Arguments:       claudeCodeArguments,
+	Interactive:     claudeCodeSession,
+	LastMessage:     claudeCodeLastMessage,
 	PermissionModes: []string{fullPermission, acceptEdits},
 	PermissionLabels: map[string]string{
 		fullPermission: "Full permissions in SBX",
@@ -65,6 +70,34 @@ var claudeCode = domain.Definition{
 }
 
 var builtIn = []domain.Definition{codex, claudeCode}
+
+func claudeCodeSession(run domain.Run, session domain.Session) domain.Launch {
+	hook := map[string]string{keyType: hookTypeCommand, keyCommand: fmt.Sprintf(stopHookCommand, session.SignalFile)}
+	settings, _ := json.Marshal(map[string]any{keyHooks: map[string]any{hookStop: []any{map[string]any{keyHooks: []any{hook}}}}})
+	arguments := []string{flagSettings, session.SettingsFile}
+	if run.Permission == fullPermission {
+		arguments = append(arguments, flagDangerouslySkipPermissions)
+	} else {
+		arguments = append(arguments, flagPermissionMode, acceptEdits)
+	}
+	if run.Effort != "" {
+		arguments = append(arguments, flagEffort, run.Effort)
+	}
+	if run.Model != "" {
+		arguments = append(arguments, flagModel, run.Model)
+	}
+	return domain.Launch{Arguments: append(arguments, fmt.Sprintf(openingPrompt, session.TaskFile)), Files: map[string][]byte{session.SettingsFile: settings}}
+}
+
+func claudeCodeLastMessage(signal []byte) (string, bool) {
+	var payload struct {
+		Message string `json:"last_assistant_message"`
+	}
+	if json.Unmarshal(signal, &payload) != nil {
+		return "", false
+	}
+	return payload.Message, true
+}
 
 func codexArguments(run domain.Run) []string {
 	access := accessReadOnly

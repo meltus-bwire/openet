@@ -11,11 +11,9 @@ import (
 
 // SetupRoutes registers the interactive shell endpoints on the app's router.
 // @param router receives the routes
+// @param registry holds the shell sessions, shared with the runner for interactive runs
 // @param projectOf finds the project a request is made for
 // @param enabled true for a local project that is not a demo
-// @returns a function that ends every running shell.
-func SetupRoutes(router *shared.Router, projectOf func(*http.Request) *projectapi.Project, enabled bool) func() {
-	registry := service.NewRegistry()
+func SetupRoutes(router *shared.Router, registry *service.Registry, projectOf func(*http.Request) *projectapi.Project, enabled bool) {
 	interfaces.Endpoints(router, registry, projectOf, enabled)
-	return registry.Shutdown
 }

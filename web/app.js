@@ -639,6 +639,7 @@ function editAgent(id, chosenDesk) {
       draft.timeout +
       '"></label></div>' +
       Isolation.fields(draft) +
+      Terminals.option(draft) +
       '<label>Instructions<textarea name="instructions" maxlength="4000" placeholder="Describe this agent’s expertise, conventions and checks.">' +
       esc(draft.instructions) +
       "</textarea></label>" +
@@ -1217,6 +1218,7 @@ document.addEventListener(eventSubmit, async (event) => {
         fabric: fields.follow ? "" : fields.fabric,
         timeout: Number(fields.timeout),
         lead: !!fields.lead,
+        interactive: !!fields.interactive,
       },
     });
     if (out) {

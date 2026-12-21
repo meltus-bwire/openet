@@ -104,8 +104,13 @@ func (runner *Runner) desk(ctx context.Context, agent agentapi.Agent, dir, promp
 	}
 	currentGuest.later(toolSbx, flagNoInput, argumentStop, name)
 	logPermission(agent, log)
-	argv := args(agent, true, true)
-	out, runErr := infrastructure.RunStream(ctx, toolSbx, append([]string{flagNoInput, argumentExec, flagI, flagNoProgress, name, "--", agent.Provider}, argv...), base, prompt, log)
+	var runErr error
+	if runner.attended(agent, true) {
+		session := interactiveLaunch(agent, true)
+		out, runErr = runner.attend(ctx, agent, toolSbx, append([]string{flagNoInput, argumentExec, flagI, flagT, flagNoProgress, name, "--", agent.Provider}, session.Arguments...), base, source, prompt, session.Files, log)
+	} else {
+		out, runErr = infrastructure.RunStream(ctx, toolSbx, append([]string{flagNoInput, argumentExec, flagI, flagNoProgress, name, "--", agent.Provider}, args(agent, true, true)...), base, prompt, log)
+	}
 	if fault := currentGuest.finish(); fault != nil {
 		return "", errors.Join(runErr, fault)
 	}

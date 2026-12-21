@@ -11,10 +11,17 @@ const Terminals = (() => {
   const endKey = "terminal-end";
   const sizeKey = "terminal-size";
   const hideKey = "terminal-hide";
+  const finishKey = "terminal-finish";
+  const finishPath = "terminal/finish";
+  const liveSuffix = " · live run";
+  const hostSuffix = " · this machine";
+  const startingNotice = "[starting the terminal. A stopped sandbox can take half a minute to start.]";
+  const finishedNotice = "[task finished. Openet is collecting the changes for review.]";
+  const checkedAttribute = "checked";
   const tallClass = "tall";
   const hostTitle = "Terminal";
-  const shellSuffix = " · shell";
-  const shellLabel = "Shell";
+  const shellSuffix = " · terminal";
+  const shellLabel = "Terminal";
   const iconName = "terminal";
   const copyKey = "c";
   const pasteKey = "v";
@@ -37,6 +44,7 @@ const Terminals = (() => {
   let watcher = null;
   let sending = Promise.resolve();
   let agentID = 0;
+  let live = false;
   let fitTimer = 0;
   const panel = () => queryElement("#terminal-panel");
   const folderForm = () => queryElement("#terminal-folder");
@@ -101,16 +109,23 @@ const Terminals = (() => {
       if (!control.signal.aborted) notice(errorStyle, error.message);
     }
   }
+  function controls(title) {
+    queryElement('[data-do="' + finishKey + '"]').hidden = !live;
+    queryElement('[data-do="' + freshKey + '"]').hidden = live;
+    queryElement("#terminal-title").textContent = title;
+  }
   async function open(agent = 0, fresh = false) {
     agentID = Number(agent) || 0;
+    live = false;
     panel().hidden = false;
     folderForm().hidden = agentID !== 0;
-    queryElement("#terminal-title").textContent = hostTitle;
+    controls(hostTitle + (agentID ? "" : hostSuffix));
     prepare();
     stopWatching();
     session = null;
     display.reset();
     fitting.fit();
+    display.write(dimStyle + startingNotice + resetStyle + lineBreak);
     try {
       const opened = await api(openPath, {
         agent: agentID,
@@ -120,7 +135,8 @@ const Terminals = (() => {
         fresh,
       });
       session = opened.id;
-      queryElement("#terminal-title").textContent = agentID ? opened.title + shellSuffix : hostTitle;
+      live = !!opened.live;
+      if (agentID) controls(opened.title + (live ? liveSuffix : shellSuffix));
       watch(opened.id);
       display.focus();
     } catch (error) {
@@ -137,7 +153,17 @@ const Terminals = (() => {
     hide();
     if (id) await api(closePath, { id }).catch(() => {});
   }
+  async function finish() {
+    if (!session) return;
+    try {
+      await api(finishPath, { id: session });
+      notice(dimStyle, finishedNotice);
+    } catch (error) {
+      notice(errorStyle, error.message);
+    }
+  }
   const actions = {
+    [finishKey]: finish,
     [shellKey]: (id) => {
       closeDialog();
       return open(id);
@@ -154,5 +180,16 @@ const Terminals = (() => {
   const handles = (key) => key in actions;
   const act = (key, id) => actions[key](id);
   const button = (id) => (state.demo ? "" : action(shellKey, icon(iconName) + shellLabel, "", id));
-  return { handles, act, button };
+  function option(draft) {
+    const supported = (state.catalog || []).filter((definition) => definition.interactive).map((definition) => definition.label);
+    if (!supported.length || state.demo) return "";
+    return (
+      '<label class="check"><input type="checkbox" name="interactive" ' +
+      (draft.interactive ? checkedAttribute : "") +
+      ">Interactive runs · coding tasks run in a live terminal you can type into (" +
+      esc(supported.join(", ")) +
+      ", edit access)</label>"
+    );
+  }
+  return { handles, act, button, option };
 })();
