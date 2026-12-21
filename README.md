@@ -277,7 +277,7 @@ Festival uses `text2wave` directly, with SLT and Kal when available and the conf
 Openet has two kinds of interactive terminal. Both are real terminals: prompts, editors, full-screen tools and Ctrl+C work. Neither is available in the demo.
 
 - **Terminal** in the top bar is your own shell on this machine, not in a sandbox. It opens in the repository, or in any folder whose full path you type. `~` stands for your home folder. It runs PowerShell on Windows and your login shell elsewhere.
-- **Shell** in an agent's details opens a shell where that agent runs, so what you see matches what the agent sees.
+- **Terminal** on an agent (in its focus bar, its monitor view and its details) opens a shell where that agent runs, so what you see matches what the agent sees. While the agent has an interactive run in progress, the same button opens that run instead.
 
 | Agent environment | Where the shell runs | What persists |
 |---|---|---|
@@ -294,7 +294,7 @@ A terminal runs with your permissions for the host shell, and with the sandbox's
 
 ### Watch and steer an agent in its live terminal
 
-By default an agent runs each task as one unattended command and you see its progress as log lines. Turn on **Interactive runs** in an agent's profile to run its coding tasks in the agent's own terminal interface instead. Open **Live terminal** in the agent's details to watch it work and to type into it: answer its questions, approve a prompt, correct its course.
+By default an agent runs each task as one unattended command and you see its progress as log lines. Turn on **Interactive runs** in an agent's profile to run its coding tasks in the agent's own terminal interface instead. Open the agent's **Terminal** during a run to watch it work and to type into it: answer its questions, approve a prompt, correct its course.
 
 - **Nobody types:** the task finishes when the agent ends its turn, and its changes go to review as usual.
 - **You type anything:** you are driving. The task stays open across turns until you press **Finish task**. **End shell** aborts the run instead.
