@@ -94,7 +94,7 @@ func snapshot(project *projectapi.Project, download bool, knownBrand, knownRoste
 			}
 		}
 	}
-	response := map[string]any{keyRelease: openet.Version(), keyWorkspace: summaries(project), keySelected: project.Slug, keyHandoffs: handoffapi.Routes(project), keyContextFiles: project.ContextFiles, keyWorkflow: project.Workflow, keyBrandID: project.BrandID, keyRosterID: project.RosterID, keyProjectBrand: project.ProjectBrand(), keyFormer: project.Former, keyTasks: tasks, keyMessages: project.Messages, keyEvents: project.Events, keyPaused: project.Paused, keyDemo: project.Simulated, keyDownloads: download, keyRoot: project.Root, keyRepo: repo, keyBranch: project.Branch, keyJobs: project.Jobs, keyProviders: providers, keyVersion: project.Version}
+	response := map[string]any{keyRelease: openet.Version(), keyWorkspace: summaries(project), keySelected: project.Slug, keyHandoffs: handoffapi.Routes(project), keyContextFiles: project.ContextFiles, keyWorkflow: project.Workflow, keyOfficeRules: project.OfficeSettings, keyBrandID: project.BrandID, keyRosterID: project.RosterID, keyProjectBrand: project.ProjectBrand(), keyFormer: project.Former, keyTasks: tasks, keyMessages: project.Messages, keyEvents: project.Events, keyPaused: project.Paused, keyDemo: project.Simulated, keyDownloads: download, keyRoot: project.Root, keyRepo: repo, keyBranch: project.Branch, keyJobs: project.Jobs, keyProviders: providers, keyVersion: project.Version}
 	if !project.Simulated {
 		voiceTools := map[string]bool{}
 		for _, name := range speechapi.Tools() {
