@@ -23,6 +23,7 @@ type Command struct {
 	ContextFiles []string          `json:"contextFiles"`
 	Workflow     forgeapi.Workflow `json:"workflow"`
 	Scope        string            `json:"scope"`
+	Grant        bool              `json:"grant"`
 	Brand        *brandapi.Brand   `json:"brand"`
 	Action       string            `json:"action"`
 	Key          json.RawMessage   `json:"id"`
