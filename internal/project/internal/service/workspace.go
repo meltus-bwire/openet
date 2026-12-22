@@ -232,6 +232,12 @@ func (project *Project) Mount(name string) (string, error) {
 	otherProject.OfficeSettings = project.OfficeSettings
 	otherProject.Mu = project.Mu
 	project.Space.Projects = append(project.Space.Projects, otherProject)
+	if current := project.OfficeSettings.Workflow; otherProject.unsaved && current != nil && otherProject.Workflow != *current {
+		otherProject.Workflow = *current
+		if err := otherProject.Save(); err != nil {
+			return "", err
+		}
+	}
 	project.Notify()
 	return otherProject.Slug, nil
 }
