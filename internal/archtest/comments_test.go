@@ -160,7 +160,7 @@ func TestOtherFilesCarryNoStrayComments(test *testing.T) {
 		}
 		name := entry.Name()
 		if entry.IsDir() {
-			if name == ".git" || name == ".workspace" || name == "dist" || name == "node_modules" || name == "vendor" {
+			if name == ".git" || name == ".workspace" || name == "dist" || name == "node_modules" || name == "thirdparty" {
 				return filepath.SkipDir
 			}
 			return nil
