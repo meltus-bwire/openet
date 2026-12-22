@@ -4,6 +4,7 @@ const (
 	argument60            = "60"
 	argumentAll           = "all"
 	argumentApi           = "api"
+	argumentUser          = "user"
 	argumentComment       = "comment"
 	argumentCreate        = "create"
 	argumentGetUrl        = "get-url"
