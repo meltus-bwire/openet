@@ -20,6 +20,7 @@ const (
 	maximumNotesLength             = 5400
 	maximumReviewerCharacters      = 64
 	mergeableCONFLICTING           = "CONFLICTING"
+	reviewChangesRequested         = "CHANGES_REQUESTED"
 	reviewDecisionAPPROVED         = "APPROVED"
 	reviewDecisionCHANGESREQUESTED = "CHANGES_REQUESTED"
 	toolGh                         = "gh"

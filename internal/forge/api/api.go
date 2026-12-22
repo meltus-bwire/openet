@@ -8,8 +8,10 @@ import (
 var InlineComments = infrastructure.InlineComments
 var ListPulls = infrastructure.ListPulls
 var PublishBranch = infrastructure.PublishBranch
+var Viewer = infrastructure.Viewer
 
 type Pull = domain.Pull
+type PullData = domain.PullData
 
 var RequestReview = infrastructure.RequestReview
 
