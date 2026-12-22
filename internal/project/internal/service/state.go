@@ -38,18 +38,19 @@ type Env struct {
 }
 
 type Project struct {
-	Env         *Env `json:"-"`
-	Talk        *domain.Conversation
-	label       string
-	Space       *workspace           `json:"-"`
-	Slug        string               `json:"-"`
-	Syncing     bool                 `json:"-"`
-	BrandID     string               `json:"-"`
-	RosterID    string               `json:"-"`
-	Office      brandapi.OfficeBrand `json:"-"`
-	OfficeStack stackapi.OfficeStack `json:"-"`
-	Mu          *sync.Mutex          `json:"-"`
-	Workers     sync.WaitGroup       `json:"-"`
+	Env            *Env `json:"-"`
+	Talk           *domain.Conversation
+	label          string
+	Space          *workspace            `json:"-"`
+	Slug           string                `json:"-"`
+	Syncing        bool                  `json:"-"`
+	BrandID        string                `json:"-"`
+	RosterID       string                `json:"-"`
+	Office         brandapi.OfficeBrand  `json:"-"`
+	OfficeStack    stackapi.OfficeStack  `json:"-"`
+	OfficeSettings domain.OfficeSettings `json:"-"`
+	Mu             *sync.Mutex           `json:"-"`
+	Workers        sync.WaitGroup        `json:"-"`
 	domain.State
 	Jobs                 int    `json:"-"`
 	Folder, Root, Branch string `json:"-"`
@@ -229,6 +230,9 @@ func OpenProject(env *Env, repo, base string, jobs int) (*Project, error) {
 	if project.OfficeStack, err = stackapi.LoadOffice(filepath.Dir(project.Folder)); err != nil {
 		return nil, fmt.Errorf("load office stack: %w", err)
 	}
+	if project.OfficeSettings, err = loadOfficeSettings(filepath.Dir(project.Folder)); err != nil {
+		return nil, fmt.Errorf("load office settings: %w", err)
+	}
 	data, err := os.ReadFile(filepath.Join(folder, fileStateJson))
 	upgrade := false
 	if os.IsNotExist(err) {
@@ -244,6 +248,9 @@ func OpenProject(env *Env, repo, base string, jobs int) (*Project, error) {
 	}
 	if err != nil {
 		return nil, err
+	}
+	if data == nil && project.OfficeSettings.Workflow != nil {
+		project.Workflow = *project.OfficeSettings.Workflow
 	}
 	if data != nil {
 		if err = json.Unmarshal(data, &project.State); err != nil {
