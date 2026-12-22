@@ -9,10 +9,11 @@ import (
 )
 
 type Workflow struct {
-	ReviewNew bool   `json:"reviewNew,omitempty"`
-	Correct   bool   `json:"correct,omitempty"`
-	Reviewer  string `json:"reviewer"`
-	Github    bool   `json:"github"`
+	ReviewNew   bool   `json:"reviewNew,omitempty"`
+	Correct     bool   `json:"correct,omitempty"`
+	Reviewer    string `json:"reviewer"`
+	Github      bool   `json:"github"`
+	AutoPublish bool   `json:"autoPublish,omitempty"`
 }
 
 // Check validates the review and GitHub settings against the installed tools.
@@ -32,6 +33,9 @@ func (workflow Workflow) Check(demo bool) error {
 	}
 	if workflow.Github && (demo || !shared.Installed(toolGh)) {
 		return errors.New("GitHub sync requires the local GitHub CLI (gh)")
+	}
+	if workflow.AutoPublish && !workflow.Github {
+		return errors.New("enable GitHub sync before automatic publishing")
 	}
 	return nil
 }
