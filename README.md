@@ -394,7 +394,7 @@ For an upgrade from 0.1, stop the older CLI. The first launch uses Python 3 once
 
 ## Develop Openet
 
-Use Go 1.23 or newer from the directory containing go.mod. The only third-party Go packages are the two pseudo-terminal libraries behind the dashboard terminal, and Go downloads them on the first build. The web assets, including the vendored xterm.js under `web/vendor/`, are included. There is no front-end build step.
+Use Go 1.23 or newer from the directory containing go.mod. The only third-party Go packages are the two pseudo-terminal libraries behind the dashboard terminal, and Go downloads them on the first build. The web assets, including the vendored xterm.js under `web/thirdparty/`, are included. There is no front-end build step.
 
 ```sh
 go vet ./...
