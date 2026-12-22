@@ -17,23 +17,25 @@ type Assignment struct {
 }
 
 type Task struct {
-	AwaitReview  bool               `json:"awaitReview,omitempty"`
-	AwaitPublish bool               `json:"awaitPublish,omitempty"`
-	PublishNote  string             `json:"publishNote,omitempty"`
-	Corrected    bool               `json:"corrected,omitempty"`
-	Need         string             `json:"need,omitempty"`
-	Resumes      int                `json:"resumes,omitempty"`
-	Technologies []string           `json:"technologies,omitempty"`
-	Waiting      string             `json:"waiting,omitempty"`
-	Report       *reviewapi.Report  `json:"report,omitempty"`
-	Requested    bool               `json:"requested,omitempty"`
-	StopReview   context.CancelFunc `json:"-"`
-	Sandbox      agentapi.Sandbox   `json:"sandbox"`
-	Route        string             `json:"route,omitempty"`
-	Previous     string             `json:"previous,omitempty"`
-	Next         string             `json:"next,omitempty"`
-	Feedback     string             `json:"feedback,omitempty"`
-	PR           *forgeapi.Pull     `json:"pr,omitempty"`
+	AwaitReview    bool               `json:"awaitReview,omitempty"`
+	AwaitPublish   bool               `json:"awaitPublish,omitempty"`
+	PublishNote    string             `json:"publishNote,omitempty"`
+	Revisions      int                `json:"revisions,omitempty"`
+	RevisionsSpent bool               `json:"revisionsSpent,omitempty"`
+	Corrected      bool               `json:"corrected,omitempty"`
+	Need           string             `json:"need,omitempty"`
+	Resumes        int                `json:"resumes,omitempty"`
+	Technologies   []string           `json:"technologies,omitempty"`
+	Waiting        string             `json:"waiting,omitempty"`
+	Report         *reviewapi.Report  `json:"report,omitempty"`
+	Requested      bool               `json:"requested,omitempty"`
+	StopReview     context.CancelFunc `json:"-"`
+	Sandbox        agentapi.Sandbox   `json:"sandbox"`
+	Route          string             `json:"route,omitempty"`
+	Previous       string             `json:"previous,omitempty"`
+	Next           string             `json:"next,omitempty"`
+	Feedback       string             `json:"feedback,omitempty"`
+	PR             *forgeapi.Pull     `json:"pr,omitempty"`
 	Assignment
 	ID       string   `json:"id"`
 	State    string   `json:"state"`
