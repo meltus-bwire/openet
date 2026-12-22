@@ -25,6 +25,10 @@ import (
 // @returns an error when GitHub is not enabled, a sync is running, the task does not
 // qualify or a GitHub call fails.
 func Github(project *projectapi.Project, ctx context.Context, action, id string) error {
+	return github(project, ctx, action, id, false)
+}
+
+func github(project *projectapi.Project, ctx context.Context, action, id string, draft bool) error {
 	project.Mu.Lock()
 	if project.Simulated || !project.Workflow.Github || project.Failure != nil || project.Closing || project.Syncing {
 		project.Mu.Unlock()
@@ -64,10 +68,16 @@ func Github(project *projectapi.Project, ctx context.Context, action, id string)
 	root := project.Root
 	project.Workers.Add(1)
 	project.Mu.Unlock()
-	defer func() { project.Mu.Lock(); project.Syncing = false; project.Mu.Unlock(); project.Workers.Done() }()
+	defer func() {
+		project.Mu.Lock()
+		project.Syncing = false
+		project.Schedule()
+		project.Mu.Unlock()
+		project.Workers.Done()
+	}()
 	if action == actionPublish {
 		publishing, stop := context.WithTimeout(ctx, PublishLimit)
-		failure := forgeapi.PublishBranch(publishing, root, branch, commit, title, id)
+		failure := forgeapi.PublishBranch(publishing, root, branch, commit, title, id, draft)
 		stop()
 		if failure != nil {
 			return failure
@@ -167,6 +177,48 @@ func Github(project *projectapi.Project, ctx context.Context, action, id string)
 const PublishLimit = 5 * time.Minute
 
 const syncLimit = 27 * time.Second
+
+// NextPublish publishes, as a draft pull request, the first finished task that is waiting for
+// automatic publishing. It does nothing while another GitHub call is in progress.
+// @param project the project whose finished tasks are checked
+func NextPublish(project *projectapi.Project) {
+	if project.Simulated || project.Closing || project.Failure != nil || project.Syncing || !project.Workflow.Github || !project.Workflow.AutoPublish {
+		return
+	}
+	for _, task := range project.Tasks {
+		if !task.AwaitPublish {
+			continue
+		}
+		task.AwaitPublish = false
+		if task.State != projectapi.StateReview || task.PR != nil {
+			continue
+		}
+		id, owner := task.ID, task.Agent
+		project.Event(owner, "Publishing "+id+" as a draft pull request")
+		project.Workers.Add(1)
+		go func() {
+			defer project.Workers.Done()
+			failure := github(project, context.Background(), actionPublish, id, true)
+			project.Mu.Lock()
+			defer project.Mu.Unlock()
+			published := project.Task(id)
+			if published == nil {
+				return
+			}
+			if failure != nil {
+				published.PublishNote = shared.Limit(failure.Error(), maximumPublishNoteBytes)
+				project.Event(owner, "Automatic publishing failed · "+id+" · "+published.PublishNote)
+			} else {
+				published.PublishNote = ""
+				project.Event(owner, "Published "+id+" as a draft pull request")
+			}
+			if project.Save() == nil {
+				project.Schedule()
+			}
+		}()
+		return
+	}
+}
 
 func revises(project *projectapi.Project, task *projectapi.Task, number int) bool {
 	previous := project.Task(task.Previous)
