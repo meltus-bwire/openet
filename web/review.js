@@ -278,9 +278,9 @@ const Review = (() => {
       "</strong><small>" +
       esc(finding.path) +
       (finding.line ? " L" + Number(finding.line) : "") +
-      "</small><p>" +
-      esc(finding.body) +
-      "</p></article>"
+      "</small>" +
+      Markdown.render(finding.body) +
+      "</article>"
     );
   }
   function findings(task) {
@@ -417,7 +417,7 @@ const Review = (() => {
         : "") +
       pull(task) +
       reviewer(task) +
-      (task.result ? "<p>" + esc(task.result) + "</p>" : "") +
+      (task.result ? Markdown.render(task.result) : "") +
       (task.feedback ? '<div class="note">' + esc(task.feedback) + " · " + esc(task.next) + "</div>" : "") +
       (pending
         ? '<div class="wrap decision">' +
