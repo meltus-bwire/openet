@@ -16,6 +16,7 @@ import (
 	projectapi "github.com/meltus-bwire/openet/internal/project/api"
 	reviewflowapi "github.com/meltus-bwire/openet/internal/reviewflow/api"
 	"github.com/meltus-bwire/openet/internal/shared"
+	stackapi "github.com/meltus-bwire/openet/internal/stack/api"
 	"github.com/meltus-bwire/openet/internal/workspace/internal/domain"
 )
 
@@ -152,6 +153,11 @@ func runGitHubAction(asked request) (outcome, error) {
 }
 
 func changeStack(asked request) (outcome, error) {
+	if asked.command.Scope == officeScope {
+		entry := stackapi.OfficeEntry{Technology: asked.command.Binding.Technology, ID: asked.command.Binding.ID, Grant: asked.command.Grant}
+		id, err := asked.project.ChangeOfficeStack(asked.command.Action, asked.command.Revision, entry)
+		return outcome{id: id}, err
+	}
 	id, err := asked.project.ChangeStack(asked.command.Action, asked.command.Revision, asked.command.Binding)
 	return outcome{id: id}, err
 }

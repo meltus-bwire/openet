@@ -3,12 +3,19 @@ const Stack = (() => {
   let items = [],
     found = [],
     revision = "",
+    officeItems = [],
+    officeRevision = "",
     tab = tabLibrary,
     project = "",
     imported = [],
     scanInfo = "",
     stamp = 0;
   const listFields = ["skills", "domains", "mcp", "credentials"];
+  const officeLabel = "Whole office";
+  const officeServices = " · services allowed";
+  const officeAudience = "every SBX edit agent in every project";
+  const scopeLabels = { project: "This project", office: officeLabel };
+  const library = () => [...items, ...officeItems.map((entry) => ({ ...entry, office: true }))];
   const value = (field, content = "") => '<input name="' + field + '" value="' + esc(content) + '"';
   const portable = ({ id, agents, grants, source, ...technology }) => technology;
   const active = (technology) =>
@@ -37,6 +44,8 @@ const Stack = (() => {
       if (!dialog.open || id !== stamp || project !== state.selected || !queryElement("#tech-loading")) return;
       items = saved.entries || [];
       revision = saved.revision;
+      officeItems = saved.office?.entries || [];
+      officeRevision = saved.office?.revision || "";
       found = scan.found || [];
       imported = [];
       scanInfo =
@@ -46,14 +55,14 @@ const Stack = (() => {
             ? "Git · " + scan.head.slice(0, openSliceEnd)
             : "Scan unavailable") +
         (scan.warnings?.length ? " · " + scan.warnings.slice(0, openSliceEndValue).join(" · ") : "");
-      tab = items.length || !found.length ? tabLibrary : tabScan;
+      tab = library().length || !found.length ? tabLibrary : tabScan;
       render();
     } catch (error) {
       toast(error.message);
     }
   }
   function render() {
-    const rows = tab === tabScan ? found : tab === tabImport ? imported : items;
+    const rows = tab === tabScan ? found : tab === tabImport ? imported : library();
     mount(
       "Project stack",
       '<section id="registry"><div class="tech-head"><div><h3>' +
@@ -65,7 +74,7 @@ const Stack = (() => {
         "</div>" +
         '<div class="tech-tabs">' +
         [
-          [textLibrary, textConfigured, items.length],
+          [textLibrary, textConfigured, library().length],
           [textScan, textDetected, found.length],
           ...(imported.length ? [[textImport, textImported, imported.length]] : []),
         ]
@@ -104,8 +113,9 @@ const Stack = (() => {
             return "";
           const saved = tab === tabLibrary ? technology : active(technology),
             people = (saved?.agents || []).map(who);
-          const desc =
-            tab === tabLibrary
+          const desc = technology.office
+            ? officeLabel + (technology.grant ? officeServices : "")
+            : tab === tabLibrary
               ? (people.length
                   ? people.slice(0, drawSliceEnd).join(", ") + (people.length > drawLengthLimit ? " +" + (people.length - drawLengthOffset) : "")
                   : textUnassigned) +
@@ -185,7 +195,7 @@ const Stack = (() => {
       if (!key) return;
       if (key.startsWith(argument1Item)) {
         const technology = rows[Number(key.slice(onclickSliceStart))];
-        edit(active(technology) || technology);
+        edit(technology.office ? technology : active(technology) || technology);
         return;
       }
       if (key === keyAdd) return edit({});
@@ -231,6 +241,9 @@ const Stack = (() => {
     mount(
       technology.id ? "Manage technology" : "Add technology",
       '<form id="tech-form">' +
+        "<label>Applies to" +
+        field(nameScope, scopeLabels, technology.office ? scopeOffice : scopeProject) +
+        "</label>" +
         '<div class="tech-fields">' +
         input(labelTechnology, fieldName, "Internal SDK", 'required maxlength="80" autofocus') +
         input(labelCategory, fieldCategory, "Any category", 'list="categories" required maxlength="52"') +
@@ -259,7 +272,10 @@ const Stack = (() => {
         lines("Registered SBX MCP servers", fieldMcp, hintDevTools) +
         lines("Credential references", fieldCredentials, hintGithubOPENETSECRETGITHUBDEV) +
         '<small class="minor">One per line. Enter names only. Keep secret values in the environment that starts Openet. SBX applies these additional services to approved edit runs only. Machine-wide rules still apply.</small></div></details>' +
-        '<div class="tech-head"><h4>Agent access</h4>' +
+        '<div id="tech-office" hidden><label class="check"><input type="checkbox" name="officeGrant" ' +
+        (technology.grant ? includesChecked : "") +
+        '>Allow these services for every SBX edit agent</label><small class="minor">An office entry reaches every agent in every project as context. Use an HTTPS documentation link and no skill files, because project files differ between projects. A project entry with the same name, category and version takes its place in that project.</small></div>' +
+        '<div id="tech-agents"><div class="tech-head"><h4>Agent access</h4>' +
         (state.agents.length ? button("Assign all", keyAll, cssTiny) : "") +
         "</div>" +
         (state.agents.length
@@ -294,15 +310,21 @@ const Stack = (() => {
               .join("") +
             "</div>"
           : '<p class="minor">Create an agent to assign this entry later.</p>') +
-        '<small class="minor">Service access requires an SBX edit agent with automatic cleanup. Changes apply to new runs.</small>' +
+        '<small class="minor">Service access requires an SBX edit agent with automatic cleanup. Changes apply to new runs.</small></div>' +
         '<div class="foot">' +
         (technology.id ? button(textRemove, keyRemove, cssDanger) : "") +
         button(textBack, keyBack) +
         '<button type="submit" class="primary">Save technology</button></div></form>',
     );
     const form = queryElement("#tech-form");
+    const wide = () => form.elements.scope.value === scopeOffice;
+    form.elements.scope.disabled = !!technology.id;
     function refresh() {
       const ext = [textDomains, textMcp, textCredentials].some((field) => form.elements[field].value.trim());
+      queryElement("#tech-office").hidden = !wide();
+      queryElement("#tech-agents").hidden = wide();
+      form.elements.officeGrant.disabled = !ext;
+      if (!ext) form.elements.officeGrant.checked = false;
       for (const box of form.querySelectorAll("[name=grants]")) {
         box.disabled = !ext || !box.closest(".tech-member").querySelector("[name=members]").checked;
         if (box.disabled) box.checked = false;
@@ -316,7 +338,7 @@ const Stack = (() => {
     refresh();
     async function save(body) {
       if (project !== state.selected) return;
-      if (await mutate({ ...body, revision })) {
+      if (await mutate({ ...body, revision: body.scope === scopeOffice ? officeRevision : revision })) {
         await open();
       }
     }
@@ -332,7 +354,8 @@ const Stack = (() => {
         el.dataset.stack = stackConfirm;
         el.textContent = "Confirm removal";
       }
-      if (key === keyConfirm) save({ action: actionStackRemove, binding: { id: technology.id } });
+      if (key === keyConfirm)
+        save({ action: actionStackRemove, scope: technology.office ? scopeOffice : scopeProject, binding: { id: technology.id } });
     };
     form.onsubmit = (event) => {
       event.preventDefault();
@@ -355,7 +378,10 @@ const Stack = (() => {
               .filter(Boolean),
           ),
         ];
-      if (binding.grants.length) {
+      const scope = wide() ? scopeOffice : scopeProject;
+      const grant = wide() && form.elements.officeGrant.checked;
+      if (wide()) binding.agents = binding.grants = [];
+      if (binding.grants.length || grant) {
         for (const control of form.elements) control.disabled = true;
         const box = document.createElement(tagDiv);
         box.className = classNameNote;
@@ -363,7 +389,7 @@ const Stack = (() => {
           "Allow " +
           [...binding.domains, ...binding.mcp, ...binding.credentials].join(", ") +
           " for " +
-          binding.grants.map(who).join(", ") +
+          (grant ? officeAudience : binding.grants.map(who).join(", ")) +
           " on future SBX edits?";
         box.insertAdjacentHTML(
           argument1Beforeend,
@@ -379,13 +405,13 @@ const Stack = (() => {
             for (const control of form.elements) control.disabled = false;
             refresh();
           }
-          if (stackKey === stackKeyAllow) save({ action: actionStackSave, binding: binding });
+          if (stackKey === stackKeyAllow) save({ action: actionStackSave, scope, grant, binding: binding });
         };
         form.append(box);
         box.scrollIntoView({ block: blockNearest });
         return;
       }
-      save({ action: actionStackSave, binding: binding });
+      save({ action: actionStackSave, scope, grant, binding: binding });
     };
   }
   function extras(kind) {

@@ -22,6 +22,7 @@ import (
 	reviewapi "github.com/meltus-bwire/openet/internal/review/api"
 	runnerapi "github.com/meltus-bwire/openet/internal/runner/api"
 	"github.com/meltus-bwire/openet/internal/shared"
+	stackapi "github.com/meltus-bwire/openet/internal/stack/api"
 )
 
 type job struct {
@@ -37,17 +38,18 @@ type Env struct {
 }
 
 type Project struct {
-	Env      *Env `json:"-"`
-	Talk     *domain.Conversation
-	label    string
-	Space    *workspace           `json:"-"`
-	Slug     string               `json:"-"`
-	Syncing  bool                 `json:"-"`
-	BrandID  string               `json:"-"`
-	RosterID string               `json:"-"`
-	Office   brandapi.OfficeBrand `json:"-"`
-	Mu       *sync.Mutex          `json:"-"`
-	Workers  sync.WaitGroup       `json:"-"`
+	Env         *Env `json:"-"`
+	Talk        *domain.Conversation
+	label       string
+	Space       *workspace           `json:"-"`
+	Slug        string               `json:"-"`
+	Syncing     bool                 `json:"-"`
+	BrandID     string               `json:"-"`
+	RosterID    string               `json:"-"`
+	Office      brandapi.OfficeBrand `json:"-"`
+	OfficeStack stackapi.OfficeStack `json:"-"`
+	Mu          *sync.Mutex          `json:"-"`
+	Workers     sync.WaitGroup       `json:"-"`
 	domain.State
 	Jobs                 int    `json:"-"`
 	Folder, Root, Branch string `json:"-"`
@@ -223,6 +225,9 @@ func OpenProject(env *Env, repo, base string, jobs int) (*Project, error) {
 	}()
 	if project.Office, err = brandapi.LoadOffice(filepath.Dir(project.Folder)); err != nil {
 		return nil, fmt.Errorf("load office branding: %w", err)
+	}
+	if project.OfficeStack, err = stackapi.LoadOffice(filepath.Dir(project.Folder)); err != nil {
+		return nil, fmt.Errorf("load office stack: %w", err)
 	}
 	data, err := os.ReadFile(filepath.Join(folder, fileStateJson))
 	upgrade := false

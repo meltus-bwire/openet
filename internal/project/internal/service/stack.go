@@ -98,7 +98,79 @@ func (project *Project) Equipped(agent agentapi.Agent) agentapi.Agent {
 		}
 		agent.Tools = append(agent.Tools, technology)
 	}
+	for _, entry := range project.OfficeStack.Entries {
+		technology := entry.Technology
+		if technology.Runtime != "" && technology.Runtime != agent.ExecutionMode() || slices.ContainsFunc(agent.Tools, technology.Same) {
+			continue
+		}
+		if !entry.Grant || !agent.MayGrant() {
+			technology.Domains = nil
+			technology.MCP = nil
+			technology.Credentials = nil
+		}
+		agent.Tools = append(agent.Tools, technology)
+	}
 	return agent
+}
+
+// ChangeOfficeStack adds, updates or removes a technology that applies to every project in
+// the office, saves it beside the project folders and notifies listeners.
+// @param action the stack action, where the remove action deletes the entry
+// @param revision the office stack revision the caller last saw
+// @param entry the entry to save, or the entry whose ID is removed
+// @returns the entry ID, or an error when the revision is stale, the entry is unknown or
+// invalid, the same version already exists or the stack cannot be saved.
+func (project *Project) ChangeOfficeStack(action, revision string, entry stackapi.OfficeEntry) (string, error) {
+	current := project.OfficeStack
+	if revision != current.Revision {
+		return "", errors.New("office stack changed in another window. Reopen the project stack")
+	}
+	entries := slices.Clone(current.Entries)
+	position := slices.IndexFunc(entries, func(other stackapi.OfficeEntry) bool { return other.ID == entry.ID })
+	if entry.ID != "" && position < 0 {
+		return "", errors.New("unknown office stack entry")
+	}
+	note := ""
+	if action == actionStackRemove {
+		if position < 0 {
+			return "", errors.New("select an entry")
+		}
+		note = "Removed " + entries[position].Name + " from the office stack"
+		entries = slices.Delete(entries, position, position+1)
+	} else {
+		entry.Name = strings.TrimSpace(entry.Name)
+		entry.Category = strings.TrimSpace(entry.Category)
+		if err := entry.Check(); err != nil {
+			return "", err
+		}
+		for index, other := range entries {
+			if index != position && other.Same(entry.Technology) {
+				return "", errors.New("that version already exists in the office stack")
+			}
+		}
+		if position < 0 {
+			entry.ID = shared.Nonce()
+			entries = append(entries, entry)
+		} else {
+			entries[position] = entry
+		}
+		note = "Configured " + entry.Name + " for the whole office"
+		if entry.Grant {
+			note += " · services allowed for SBX edit agents"
+		}
+	}
+	changed := stackapi.OfficeStack{Revision: shared.Nonce(), Entries: entries}
+	if !project.Simulated {
+		if err := stackapi.SaveOffice(filepath.Dir(project.Folder), changed); err != nil {
+			return "", err
+		}
+	}
+	for _, otherProject := range project.All() {
+		otherProject.OfficeStack = changed
+	}
+	project.Event(0, note)
+	project.Notify()
+	return entry.ID, nil
 }
 
 // AgentContext builds the context prompt for an agent from the project context documents

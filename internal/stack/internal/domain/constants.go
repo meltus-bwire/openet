@@ -1,6 +1,7 @@
 package domain
 
 const (
+	maximumOfficeEntries       = 100
 	maximumCategoryCharacters  = 52
 	maximumCredentialsLength   = 8
 	maximumDocumentationLength = 512

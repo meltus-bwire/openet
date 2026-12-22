@@ -23,6 +23,7 @@ const (
 	keyDialogueModel = "dialogueModel"
 	keyDownloads     = "downloads"
 	keyEntries       = "entries"
+	keyOffice        = "office"
 	keyEnvironments  = "environments"
 	keyEvents        = "events"
 	keyExtensions    = "extensions"
