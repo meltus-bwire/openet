@@ -50,6 +50,7 @@ Newest first. Max 15.
 
 | Date | Change | Ref |
 |---|---|---|
+| 2026-12-22 | Optional automatic publishing: a finished task is pushed and opened as a draft pull request | none |
 | 2026-12-21 | Custom reviewers from a definitions file, with text and SARIF output | none |
 | 2026-12-21 | Interactive runs: an agent's coding task runs in its own live terminal, with automatic finish unless the user types | none |
 | 2026-12-19 | Dashboard terminal: a host shell and a shell in each agent's sandbox, on a real pseudo terminal | none |
