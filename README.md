@@ -148,6 +148,18 @@ Example manifest
 
 For the second entry, substitute your own files, domain, registered SBX MCP name and supported SBX service. Supply the named environment variable through your secret manager to the Openet process at launch. Never enter real credentials into stack fields. The CLI takes these prefixed variables out of the child environment and supplies approved values to `sbx secret set --sandbox` on stdin. Separate sandbox grants are available only to disposable SBX edit jobs. Additional network rules use exact DNS names. SBX's own global policy, preexisting secrets, configured MCP servers and network restrictions still apply. Treat access to each service as a separate trust decision.
 
+### Share technologies across the office
+
+A stack entry normally belongs to one project. To define a technology once for every project you open in the same office, choose **Applies to → Whole office** when adding it in **Project stack**. Typical uses are a shared MCP server, an internal service, or a company-wide library.
+
+- **Who gets it:** every agent in every project receives the entry as context on its next run. There is nothing to assign per agent. An entry that requires an execution environment is skipped for agents that run in a different one.
+- **Sandbox services:** tick **Allow these services for every SBX edit agent** to give the entry's domains, MCP servers and credential references to every agent that can be granted services (SBX, edit access, automatic cleanup). Openet asks you to confirm. Other agents get the entry as context only.
+- **Limits:** an office entry cannot point at project files, because projects differ. Use an HTTPS documentation link and no skill files.
+- **Overriding:** a project entry with the same name, category and version takes the office entry's place in that project.
+- **Storage:** office entries are saved in `office-stack.json` in the Openet state directory, beside the office branding, and load for every project that uses that directory.
+
+As with project entries, Openet records which MCP servers an agent may use and passes that to the sandbox. It does not run or host MCP servers.
+
 ## Coordinate projects
 
 **Projects → Coordinate phase** lets the open project's lead act as coordinator for up to 16 other connected teams. The lead drafts a brief per selected project and forwards it through the existing lead handoff workflow. Developer assignments stay in their own repositories. Run the coordinator's own work through its team chat. Each destination has independent **Settings → Team automation** controls.
