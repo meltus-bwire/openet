@@ -24,3 +24,9 @@ func TestAutomaticPublishingNeedsGitHubSync(test *testing.T) {
 		test.Fatalf("plain settings were rejected: %v", err)
 	}
 }
+
+func TestAutomaticRevisionsNeedAutomaticPublishing(test *testing.T) {
+	if err := (Workflow{Reviewer: "You", Github: true, AutoRevise: true}).Check(false); err == nil {
+		test.Fatal("automatic revisions were accepted without automatic publishing")
+	}
+}
