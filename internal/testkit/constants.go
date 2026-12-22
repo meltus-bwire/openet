@@ -42,5 +42,7 @@ const (
 	toolCodex                       = "codex"
 	variable1                       = "1"
 	variableOPENETTESTCLI           = "OPENET_TEST_CLI"
+	variablePromptRecord            = "OPENET_TEST_PROMPT_RECORD"
+	promptRecordName                = "prompt.txt"
 	variablePATH                    = "PATH"
 )
