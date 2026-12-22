@@ -417,14 +417,14 @@ func startChat(asked request) (outcome, error) {
 	if project.BusyCount() >= project.Jobs || project.Active[recipient].Key != "" {
 		return outcome{}, errors.New("this agent or team is busy")
 	}
-	prompt, workers := planningapi.Prompt(project, *agent, body)
+	profile := project.Equipped(*agent)
+	prompt, workers := planningapi.Prompt(project, profile, body)
 	project.Say(0, body).To = recipient
 	message := project.Say(agent.ID, "Thinking…")
 	message.Pending = true
 	if err := project.Save(); err != nil {
 		return outcome{}, err
 	}
-	profile := project.Equipped(*agent)
 	project.Start(profile, message.ID, func(ctx context.Context) {
 		planningapi.Chat(project, ctx, profile, message, prompt, body, workers)
 	})
