@@ -18,6 +18,7 @@ const (
 	argumentRepo          = "repo"
 	argumentView          = "view"
 	flagBody              = "--body"
+	flagDraft             = "--draft"
 	flagHead              = "--head"
 	flagJq                = "--jq"
 	flagJson              = "--json"
