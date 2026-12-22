@@ -1,6 +1,7 @@
 package infrastructure
 
 const (
+	officeStackFile          = "office-stack.json"
 	argumentBlob             = "blob"
 	argumentCatFile          = "cat-file"
 	argumentHEAD             = "HEAD"
