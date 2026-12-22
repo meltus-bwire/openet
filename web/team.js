@@ -1,6 +1,9 @@
 "use strict";
 const Team = (() => {
   const scenes = { talk: "Side chat", coffee: "Coffee break", stand: "Stand-up" };
+  const officeForm = "office-form";
+  const officeAction = "office-rules";
+  const officeField = "rules";
   let seen,
     group,
     queue = [],
@@ -34,6 +37,21 @@ const Team = (() => {
     submit(idAutomation, (fields) =>
       mutate({ action: actionAutomation, autoAssign: fields.has(fieldAssign), autoResume: fields.has(fieldResume) }),
     );
+  }
+  function office() {
+    modal();
+    const rules = state.officeRules || {};
+    form(
+      "Office instructions",
+      officeForm,
+      '<p class="muted">Every agent in every project of this office receives these instructions before its own, on its next run. Use them for rules that hold everywhere, such as how to write commit messages or which practices are off limits.</p><label>Instructions for every agent<textarea name="rules" maxlength="4000" rows="8" placeholder="Always run the tests before you finish. Never commit generated files.">' +
+        esc(rules.instructions || "") +
+        "</textarea></label>",
+      "Save for the whole office",
+    );
+    submit(officeForm, async (fields) => {
+      if (await mutate({ action: officeAction, revision: rules.revision || "", body: fields.get(officeField) })) toast("Office instructions saved.");
+    });
   }
   function phase() {
     modal();
@@ -271,5 +289,5 @@ const Team = (() => {
     seen = state.messages.length;
     if (queue.length && !timer) play();
   }
-  return { chat, settings, phase, resume, automatic, receive, clear };
+  return { chat, settings, office, phase, resume, automatic, receive, clear };
 })();
