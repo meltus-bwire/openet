@@ -14,6 +14,7 @@ type Workflow struct {
 	Reviewer    string `json:"reviewer"`
 	Github      bool   `json:"github"`
 	AutoPublish bool   `json:"autoPublish,omitempty"`
+	AutoRevise  bool   `json:"autoRevise,omitempty"`
 }
 
 // Check validates the review and GitHub settings against the installed tools.
@@ -36,6 +37,9 @@ func (workflow Workflow) Check(demo bool) error {
 	}
 	if workflow.AutoPublish && !workflow.Github {
 		return errors.New("enable GitHub sync before automatic publishing")
+	}
+	if workflow.AutoRevise && !workflow.AutoPublish {
+		return errors.New("enable automatic publishing before automatic revisions")
 	}
 	return nil
 }
@@ -69,6 +73,7 @@ func (pull *Pull) Summary() any {
 type reviewBody struct {
 	Author      struct{ Login string }
 	Body, State string
+	Commit      struct{ Oid string }
 }
 
 type PullData struct {
@@ -76,6 +81,26 @@ type PullData struct {
 	Title, HeadRefName, HeadRefOid, State, URL, ReviewDecision, Mergeable string
 	StatusCheckRollup                                                     []struct{ Conclusion, Status, State string }
 	Reviews, Comments                                                     []reviewBody
+}
+
+// RequestedChanges collects what trusted accounts asked to be changed on the current commit.
+// @param trusted reports whether a GitHub login's reviews count
+// @returns one line per change-request review a trusted account made on the head commit,
+// naming the account, with a placeholder for a review that has no text, or nil when there
+// is none.
+func (pullData PullData) RequestedChanges(trusted func(login string) bool) []string {
+	var requests []string
+	for _, review := range pullData.Reviews {
+		if review.State != reviewChangesRequested || review.Commit.Oid != pullData.HeadRefOid || !trusted(review.Author.Login) {
+			continue
+		}
+		body := strings.TrimSpace(review.Body)
+		if body == "" {
+			body = "See the inline comments."
+		}
+		requests = append(requests, review.Author.Login+" requested changes: "+shared.Limit(body, maximumBodyBytes))
+	}
+	return requests
 }
 
 // Summary converts a pull request listed by the GitHub CLI into the stored form.
