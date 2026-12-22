@@ -136,6 +136,13 @@ const Review = (() => {
           ? "The demo uses sample reviews. GitHub connections are available in the downloaded CLI."
           : "Uses your signed-in gh CLI. Publish a branch from Code review. Openet checks PRs every 20 seconds while this page is visible. You merge on GitHub.") +
         "</p>" +
+        (state.demo
+          ? ""
+          : '<label class="check"><input type="checkbox" name="autoPublish" ' +
+            (state.workflow.autoPublish ? autoPublishChecked : "") +
+            '>Publish finished tasks automatically</label><p class="muted">When an agent finishes a task with changes, Openet pushes its branch and opens a draft pull request, before you have reviewed it. Merging stays manual. Needs GitHub sync.</p><label class="check"><input type="checkbox" name="autoRevise" ' +
+            (state.workflow.autoRevise ? autoReviseChecked : "") +
+            '>Let agents address requested changes</label><p class="muted">When you request changes on the pull request, or the chosen reviewer leaves findings on it, the agent gets that feedback and updates the same pull request. Only your GitHub account and the chosen reviewer count; other people’s comments are ignored. Up to three rounds per task. Needs automatic publishing.</p>') +
         '<p class="muted">A reviewer with a local CLI can review the submitted commit with that signed-in CLI, and one with a GitHub app can be asked for a review on a GitHub PR. Other reviewers are tracked by account. GitHub PR requests require confirmation.</p>' +
         (state.demo
           ? ""
@@ -143,7 +150,7 @@ const Review = (() => {
             (state.workflow.reviewNew ? reviewNewChecked : "") +
             '>Review new commits automatically</label><p class="muted">This lets the local CLI of the reviewer send future changes for review. Usage may incur fees.</p><label class="check"><input type="checkbox" name="correct" ' +
             (state.workflow.correct ? correctChecked : "") +
-            '>Allow one SBX correction per submission</label><p class="muted">Completed CLI findings can trigger one follow-up edit and another review. Publishing stays manual.</p></div>'),
+            '>Allow one SBX correction per submission</label><p class="muted">Completed CLI findings can trigger one follow-up edit and another review.</p></div>'),
       "Save workflow",
     );
     const formElement = queryElement("#workflow-form");
@@ -152,6 +159,10 @@ const Review = (() => {
       if (queryElement("#auto-review")) {
         queryElement("#auto-review").hidden = !reviewerNamed(formElement.elements.reviewer.value)?.local;
         formElement.elements.correct.disabled = !formElement.elements.reviewNew.checked;
+      }
+      if (formElement.elements.autoPublish) {
+        formElement.elements.autoPublish.disabled = !formElement.elements.github.checked;
+        formElement.elements.autoRevise.disabled = formElement.elements.autoPublish.disabled || !formElement.elements.autoPublish.checked;
       }
     }
     formElement.onchange = showCustom;
@@ -164,6 +175,8 @@ const Review = (() => {
         action: actionWorkflow,
         workflow: {
           github: formElement.elements.github.checked,
+          autoPublish: formElement.elements.github.checked && !!formElement.elements.autoPublish?.checked,
+          autoRevise: formElement.elements.github.checked && !!formElement.elements.autoPublish?.checked && !!formElement.elements.autoRevise?.checked,
           reviewNew: !!reviewerNamed(reviewer)?.local && !!formElement.elements.reviewNew?.checked,
           correct: !!reviewerNamed(reviewer)?.local && !!formElement.elements.reviewNew?.checked && !!formElement.elements.correct?.checked,
           reviewer: reviewer === reviewerCustom ? formElement.elements.custom.value.trim() : reviewer,
@@ -419,6 +432,7 @@ const Review = (() => {
       reviewer(task) +
       (task.result ? Markdown.render(task.result) : "") +
       (task.feedback ? '<div class="note">' + esc(task.feedback) + " · " + esc(task.next) + "</div>" : "") +
+      (task.publishNote && !task.pr ? '<div class="note bad">Automatic publishing failed · ' + esc(task.publishNote) + "</div>" : "") +
       (pending
         ? '<div class="wrap decision">' +
           (publishing && !task.pr && task.commit && task.commit !== task.base

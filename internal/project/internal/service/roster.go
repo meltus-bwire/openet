@@ -151,6 +151,23 @@ func (project *Project) Add(assignment domain.Assignment) *domain.Task {
 	return task
 }
 
+// Revise replaces a submission that is in review with a queued follow-up task for the same
+// assignment, carrying the feedback to the agent and discarding the old worktree.
+// @param reviewed the submission the feedback is about
+// @param feedback what should change
+// @returns the follow-up task.
+func (project *Project) Revise(reviewed *domain.Task, feedback string) *domain.Task {
+	revision := project.Add(reviewed.Assignment)
+	revision.Previous = reviewed.ID
+	revision.Route = reviewed.Route
+	revision.Revisions = reviewed.Revisions
+	reviewed.State = domain.StateCanceled
+	reviewed.Next = revision.ID
+	project.DiscardSupersededWorktree(reviewed)
+	reviewed.Feedback = strings.TrimSpace(feedback)
+	return revision
+}
+
 // Start runs a job for an agent in the background under the agent's timeout, then clears
 // the agent's active job, saves the project and schedules more work.
 // @param agent the agent the job belongs to

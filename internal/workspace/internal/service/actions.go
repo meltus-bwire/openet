@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"strings"
 	"time"
 
 	forgeapi "github.com/meltus-bwire/openet/internal/forge/api"
@@ -265,13 +264,7 @@ func reviseTask(asked request) (outcome, error) {
 	if reviewed.PR != nil && reviewed.PR.State == forgeapi.PullMerged {
 		return outcome{}, errors.New("already merged")
 	}
-	revision := project.Add(reviewed.Assignment)
-	revision.Previous = reviewed.ID
-	revision.Route = reviewed.Route
-	reviewed.State = projectapi.StateCanceled
-	reviewed.Next = revision.ID
-	project.DiscardSupersededWorktree(reviewed)
-	reviewed.Feedback = strings.TrimSpace(feedback)
+	revision := project.Revise(reviewed, feedback)
 	project.Say(0, reviewed.ID+" · Changes requested · "+reviewed.Feedback).To = reviewed.Agent
 	project.Event(reviewed.Agent, "Changes requested on "+reviewed.ID+" · "+revision.ID)
 	return outcome{id: revision.ID}, nil

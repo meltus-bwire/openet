@@ -70,6 +70,7 @@ func execute(project *projectapi.Project, ctx context.Context, agent agentapi.Ag
 	}
 	task.State = projectapi.StateReview
 	task.AwaitReview = project.Workflow.ReviewNew && task.Commit != "" && task.Commit != task.Base
+	task.AwaitPublish = project.Workflow.AutoPublish && project.Workflow.Github && task.Commit != "" && task.Commit != task.Base
 	project.Event(agent.ID, "Submitted "+task.ID+" for review")
 	project.Say(agent.ID, task.Title+" is ready for review.").Task = task.ID
 }

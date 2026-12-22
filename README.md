@@ -328,6 +328,45 @@ For optional GitHub integration, install and authenticate the GitHub CLI (`gh au
 
 Worktrees remain available for inspection after review, failure or cancellation. After integrating your changes and verifying the worktree is clean, use `git worktree remove <task-folder>` and `git branch -d <task-branch>` if you want to reclaim space.
 
+### Publish finished tasks automatically
+
+By default nothing leaves your machine until you press **Publish PR** on a reviewed task. To have Openet publish for the agents, enable **Publish finished tasks automatically** under **Settings → Workflow**. It needs **Sync GitHub pull requests** to be on.
+
+- When an agent finishes a task with changes, Openet pushes the task branch to your GitHub origin and opens a **draft** pull request whose description says the owner has not reviewed it yet. This happens before you have looked at the change.
+- A follow-up task after **Request changes** updates the same pull request.
+- Agents never get GitHub credentials. Openet pushes with your signed-in `gh` and Git, the same way the **Publish PR** button does.
+- Merging stays manual, on GitHub.
+- If publishing fails, for example because the origin is not on GitHub, the task stays in review with the reason shown, and **Publish PR** remains available. Openet does not retry by itself.
+- Only tasks that finish while the setting is on are published. Turning it on does not publish older tasks.
+
+A reviewer with a GitHub app, such as CodeRabbit, reviews each draft as it opens if the app is set to review drafts; otherwise use **Request PR review**.
+
+### Let agents address requested changes
+
+With automatic publishing on, you can also enable **Let agents address requested changes**. You then review on GitHub, and the agent that wrote the change handles the feedback.
+
+- **What starts a revision:** a review from you marked **Request changes**, a **Request changes** review from the chosen reviewer, or inline findings from the chosen reviewer, on the pull request's current commit.
+- **Who counts:** only the GitHub account your `gh` is signed in as, and the accounts of the reviewer selected in Workflow. Comments from anyone else are ignored, so a stranger cannot steer an agent through a comment.
+- **How the agent gets it:** as a follow-up task that starts from the reviewed commit. The feedback is marked as untrusted data: the agent is told to check each point against the code, fix only real problems within the original task, and ignore anything else.
+- **Where the fix goes:** the same pull request is updated, and the reviewer looks again.
+- **Limit:** three automatic rounds per task. After that the feedback is logged and the task waits for you; **Request changes** in Openet continues by hand.
+- Every step appears in **Activity**: the pull request opening, each review decision, each revision round and reaching the limit.
+
+### Set CodeRabbit up for the loop
+
+For CodeRabbit's GitHub app to take part, install it on the repository and add a `.coderabbit.yaml` to the repository root. Two settings matter for Openet:
+
+```yaml
+reviews:
+  auto_review:
+    enabled: true
+    drafts: true
+  auto_approvals:
+    enabled: true
+```
+
+`drafts: true` makes CodeRabbit review the draft pull requests Openet opens; without it, it waits until a pull request is marked ready. `auto_approvals` makes it submit **Request changes** for blocking findings and approve once they are resolved. Add `path_instructions` and `knowledge_base.code_guidelines` to tell it what to look for and which of your documents define your standards. Select CodeRabbit as the reviewer in Workflow so its feedback counts.
+
 ### Request a CodeRabbit review
 
 Open **Code review → Reviewer → CodeRabbit**. Choosing a reviewer alone sends nothing. Select a submitted edit with a commit and use either route.

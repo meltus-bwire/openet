@@ -14,6 +14,7 @@ import (
 func Schedule(project *projectapi.Project) {
 	if project.Space == nil {
 		reviewflowapi.NextReview(project)
+		reviewflowapi.NextPublish(project)
 		tasksapi.Dispatch(project)
 		conversationapi.TalkOne(project)
 		return
@@ -25,6 +26,7 @@ func Schedule(project *projectapi.Project) {
 	for _, otherProject := range workspace.Projects {
 		handoffapi.ResolveDependencies(otherProject)
 		reviewflowapi.NextReview(otherProject)
+		reviewflowapi.NextPublish(otherProject)
 	}
 	for project.BusyCount() < workspace.Slots {
 		before := project.BusyCount()
