@@ -272,6 +272,10 @@ openet --doctor
 
 Festival uses `text2wave` directly, with SLT and Kal when available and the configured default otherwise. Leave port 1314 alone. To use eSpeak NG instead, install `espeak-ng`. Restart the CLI after installing tools. If a test stays silent, unmute the tab, check the system output and try **Built-in English**. Some browsers require a click after a reload to allow audio. Animated dialogue needs motion to be running in a visible tab with Settings closed.
 
+### Read formatted answers
+
+Team chat messages, lead plans, task results and review findings are rendered as Markdown: headings, bold, italic, strikethrough, inline code, code blocks, lists and task lists, quotes, tables and links. Links open in a new tab and only `http`, `https` and `mailto` addresses become links. Agent output is treated as untrusted: any HTML in it is shown as text, never run. The Activity log stays plain, and the Terminal is a real terminal.
+
 ### Open a terminal
 
 Openet has two kinds of interactive terminal. Both are real terminals: prompts, editors, full-screen tools and Ctrl+C work. Neither is available in the demo.
