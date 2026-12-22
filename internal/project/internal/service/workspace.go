@@ -229,6 +229,7 @@ func (project *Project) Mount(name string) (string, error) {
 	otherProject.Space = project.Space
 	otherProject.Office = project.Office
 	otherProject.OfficeStack = project.OfficeStack
+	otherProject.OfficeSettings = project.OfficeSettings
 	otherProject.Mu = project.Mu
 	project.Space.Projects = append(project.Space.Projects, otherProject)
 	project.Notify()
