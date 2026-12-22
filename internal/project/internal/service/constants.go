@@ -1,6 +1,9 @@
 package service
 
 const (
+	maximumOfficeInstructions     = 4000
+	officeInstructionsHeading     = "Instructions for every agent in this office:\n"
+	officeSettingsFile            = "office-settings.json"
 	actionStackRemove             = "stack-remove"
 	argumentAGENTSMd              = "AGENTS.md"
 	argumentAria                  = "Aria"
