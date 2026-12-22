@@ -324,6 +324,19 @@ For optional GitHub integration, install and authenticate the GitHub CLI (`gh au
 
 Worktrees remain available for inspection after review, failure or cancellation. After integrating your changes and verifying the worktree is clean, use `git worktree remove <task-folder>` and `git branch -d <task-branch>` if you want to reclaim space.
 
+### Publish finished tasks automatically
+
+By default nothing leaves your machine until you press **Publish PR** on a reviewed task. To have Openet publish for the agents, enable **Publish finished tasks automatically** under **Settings → Workflow**. It needs **Sync GitHub pull requests** to be on.
+
+- When an agent finishes a task with changes, Openet pushes the task branch to your GitHub origin and opens a **draft** pull request whose description says the owner has not reviewed it yet. This happens before you have looked at the change.
+- A follow-up task after **Request changes** updates the same pull request.
+- Agents never get GitHub credentials. Openet pushes with your signed-in `gh` and Git, the same way the **Publish PR** button does.
+- Merging stays manual, on GitHub.
+- If publishing fails, for example because the origin is not on GitHub, the task stays in review with the reason shown, and **Publish PR** remains available. Openet does not retry by itself.
+- Only tasks that finish while the setting is on are published. Turning it on does not publish older tasks.
+
+A reviewer with a GitHub app, such as CodeRabbit, reviews each draft as it opens if the app is set to review drafts; otherwise use **Request PR review**.
+
 ### Request a CodeRabbit review
 
 Open **Code review → Reviewer → CodeRabbit**. Choosing a reviewer alone sends nothing. Select a submitted edit with a commit and use either route.
