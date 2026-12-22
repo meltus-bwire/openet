@@ -135,3 +135,9 @@ type RouteView struct {
 	Handoff
 	Work []string `json:"work"`
 }
+
+type OfficeSettings struct {
+	Revision     string             `json:"revision"`
+	Instructions string             `json:"instructions,omitempty"`
+	Workflow     *forgeapi.Workflow `json:"workflow,omitempty"`
+}

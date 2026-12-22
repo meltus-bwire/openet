@@ -883,6 +883,7 @@ function projectInfo(settings = false) {
       "</button>" +
       action(keyStack, icon(nameBoard) + "Project stack · " + state.stackSize) +
       action(keyAutomation, icon(nameTeam) + "Team automation") +
+      (state.demo ? "" : action(keyOfficeRules, icon(nameOffice) + "Office instructions" + (state.officeRules?.instructions ? " · set" : ""))) +
       action(keyTalk, icon(nameChat) + "Agent conversations") +
       action(keyWorkflow, icon(nameBranch) + "Workflow · " + esc(state.workflow.reviewer || valueYou)) +
       (state.demo
@@ -1018,6 +1019,9 @@ document.addEventListener(eventClick, async (event) => {
   switch (key) {
     case keyStack:
       Stack.open();
+      break;
+    case keyOfficeRules:
+      Team.office();
       break;
     case keyAutomation:
       Team.settings();

@@ -84,6 +84,7 @@ func (project *Project) ChangeStack(action, revision string, binding stackapi.Bi
 // @returns the equipped copy of the agent.
 func (project *Project) Equipped(agent agentapi.Agent) agentapi.Agent {
 	agent.Tools = nil
+	agent.Instructions = project.withOfficeInstructions(agent.Instructions)
 	agent.DeskRoot = filepath.Join(project.Folder, folderDesks)
 	agent.Project = project.Slug
 	for _, binding := range project.Stack {

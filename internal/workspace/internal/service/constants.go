@@ -24,6 +24,7 @@ const (
 	keyDownloads     = "downloads"
 	keyEntries       = "entries"
 	keyOffice        = "office"
+	keyOfficeRules   = "officeRules"
 	keyEnvironments  = "environments"
 	keyEvents        = "events"
 	keyExtensions    = "extensions"

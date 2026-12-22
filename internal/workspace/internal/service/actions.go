@@ -73,6 +73,7 @@ var actions = map[string]action{
 	"handoff":      {run: requestHandoff},
 	"resend":       {run: resendHandoff},
 	"workflow":     {run: setWorkflow},
+	"office-rules": {run: setOfficeInstructions},
 	"revise":       {run: reviseTask, waitsForReview: true},
 	"brand":        {run: setBrand},
 	"agent":        {run: saveAgent},
@@ -252,6 +253,9 @@ func setWorkflow(asked request) (outcome, error) {
 	if err := workflow.Check(asked.project.Simulated); err != nil {
 		return outcome{}, err
 	}
+	if asked.command.Scope == officeScope {
+		return outcome{}, asked.project.SetOfficeWorkflow(workflow)
+	}
 	if !workflow.ReviewNew {
 		for _, task := range asked.project.Tasks {
 			task.AwaitReview = false
@@ -274,6 +278,10 @@ func reviseTask(asked request) (outcome, error) {
 	project.Say(0, reviewed.ID+" · Changes requested · "+reviewed.Feedback).To = reviewed.Agent
 	project.Event(reviewed.Agent, "Changes requested on "+reviewed.ID+" · "+revision.ID)
 	return outcome{id: revision.ID}, nil
+}
+
+func setOfficeInstructions(asked request) (outcome, error) {
+	return outcome{}, asked.project.SetOfficeInstructions(asked.command.Revision, asked.command.Body)
 }
 
 func setBrand(asked request) (outcome, error) {
