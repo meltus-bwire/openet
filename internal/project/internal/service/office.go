@@ -78,13 +78,16 @@ func (project *Project) SetOfficeInstructions(revision, instructions string) err
 // SetOfficeWorkflow applies review and GitHub settings to every project in the office and
 // keeps them as the starting settings of projects added later.
 // @param workflow the validated settings
-// @returns an error when the office settings or a project cannot be saved.
+// @returns an error when the office settings cannot be saved, or the joined errors of every
+// project that could not be saved after all of them were attempted.
 func (project *Project) SetOfficeWorkflow(workflow forgeapi.Workflow) error {
 	settings := project.OfficeSettings
 	settings.Workflow = &workflow
 	if err := project.storeOfficeSettings(settings); err != nil {
 		return err
 	}
+	project.Event(0, "Applied the review workflow to the whole office")
+	var failures error
 	for _, otherProject := range project.All() {
 		if !workflow.ReviewNew {
 			for _, task := range otherProject.Tasks {
@@ -92,20 +95,7 @@ func (project *Project) SetOfficeWorkflow(workflow forgeapi.Workflow) error {
 			}
 		}
 		otherProject.Workflow = workflow
-		if otherProject != project {
-			if err := otherProject.Save(); err != nil {
-				return err
-			}
-		}
+		failures = errors.Join(failures, otherProject.Save())
 	}
-	project.Event(0, "Applied the review workflow to the whole office")
-	return nil
-}
-
-func (project *Project) withOfficeInstructions(own string) string {
-	common := project.OfficeSettings.Instructions
-	if common == "" {
-		return own
-	}
-	return strings.TrimSpace(officeInstructionsHeading + common + "\n" + own)
+	return failures
 }

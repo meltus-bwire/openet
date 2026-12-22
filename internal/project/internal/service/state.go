@@ -41,6 +41,7 @@ type Project struct {
 	Env            *Env `json:"-"`
 	Talk           *domain.Conversation
 	label          string
+	unsaved        bool
 	Space          *workspace            `json:"-"`
 	Slug           string                `json:"-"`
 	Syncing        bool                  `json:"-"`
@@ -249,7 +250,8 @@ func OpenProject(env *Env, repo, base string, jobs int) (*Project, error) {
 	if err != nil {
 		return nil, err
 	}
-	if data == nil && project.OfficeSettings.Workflow != nil {
+	project.unsaved = data == nil
+	if project.unsaved && project.OfficeSettings.Workflow != nil {
 		project.Workflow = *project.OfficeSettings.Workflow
 	}
 	if data != nil {

@@ -17,6 +17,7 @@ import (
 type Agent struct {
 	DeskRoot     string                `json:"-"`
 	Project      string                `json:"-"`
+	OfficeRules  string                `json:"-"`
 	Interactive  bool                  `json:"interactive,omitempty"`
 	Conversation bool                  `json:"-"`
 	Tools        []stackapi.Technology `json:"-"`
