@@ -264,9 +264,8 @@ function chatText(message) {
     (message.to ? '<span class="muted">to ' + esc(who(message.to)) + "</span>" : "") +
     (message.model ? '<small class="model-label">' + esc(message.model) + "</small>" : "") +
     time(message.time) +
-    "</div><p>" +
-    esc(message.body) +
-    "</p>" +
+    "</div>" +
+    Markdown.render(message.body) +
     plan +
     (message.task
       ? '<button class="plain link" data-task="' + message.task + '">' + message.task + " " + icon(nameArrow) + "</button>"
@@ -769,9 +768,9 @@ async function inspect(id, refresh = false) {
     (task.result
       ? '<div class="' +
         (task.state === stateFailed ? "note bad" : "") +
-        '"><h4>Result</h4><p>' +
-        esc(task.result) +
-        "</p></div>"
+        '"><h4>Result</h4>' +
+        Markdown.render(task.result) +
+        "</div>"
       : "") +
     (task.diff ? "<div><h4>Changes</h4><pre>" + diff + "</pre></div>" : "") +
     (task.state === stateReview ? action(keyReview, icon(nameReview) + "Open code review", "", task.id) : "") +
@@ -815,9 +814,7 @@ function proposal(id) {
     .join("");
   show(
     "Review plan",
-    "<p>" +
-      esc(message.body) +
-      "</p>" +
+    Markdown.render(message.body) +
       rows +
       '<div class="note">' +
       (state.demo
