@@ -47,6 +47,7 @@ func (project *Project) OwnAssignment(id int) string {
 // @returns the identity text ending in a single newline.
 func IdentityShort(agent agentapi.Agent) string {
 	agent.Instructions = shared.Limit(agent.Instructions, maximumInstructionsBytes)
+	agent.OfficeRules = shared.Limit(agent.OfficeRules, maximumInstructionsBytes)
 	return strings.TrimSpace(Identity(agent)) + "\n"
 }
 
@@ -54,7 +55,11 @@ func IdentityShort(agent agentapi.Agent) string {
 // @param agent the agent to describe
 // @returns the identity text ending in a newline.
 func Identity(agent agentapi.Agent) string {
-	return "You are " + agent.Name + ", the " + agent.Role + ".\n" + agent.Instructions + "\n"
+	rules := ""
+	if agent.OfficeRules != "" {
+		rules = officeInstructionsHeading + agent.OfficeRules + "\n"
+	}
+	return "You are " + agent.Name + ", the " + agent.Role + ".\n" + rules + agent.Instructions + "\n"
 }
 
 // ShortTitle collapses whitespace in a text and shortens it to title length.
