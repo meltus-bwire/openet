@@ -14,6 +14,16 @@ import (
 	"github.com/meltus-bwire/openet/internal/shared"
 )
 
+// RecordPrompts makes the fake provider write the last prompt it receives to a file.
+// @param test the running test
+// @returns the path of the file that will hold the prompt.
+func RecordPrompts(test *testing.T) string {
+	test.Helper()
+	record := filepath.Join(test.TempDir(), promptRecordName)
+	test.Setenv(variablePromptRecord, record)
+	return record
+}
+
 // FakeProvider acts as a Codex or Claude CLI and exits when OPENET_TEST_CLI is set to 1.
 // It returns immediately when the variable is not set.
 func FakeProvider() {
@@ -22,6 +32,9 @@ func FakeProvider() {
 	}
 	prompt, _ := io.ReadAll(os.Stdin)
 	line := string(prompt)
+	if record := os.Getenv(variablePromptRecord); record != "" {
+		_ = os.WriteFile(record, prompt, privateFileMode)
+	}
 	argv := strings.Join(os.Args[1:], " ")
 	codex := strings.Contains(filepath.Base(os.Args[0]), codexName)
 	read := strings.Contains(argv, readOnlyAccess) || strings.Contains(argv, "Read,Glob,Grep")
