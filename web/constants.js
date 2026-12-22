@@ -129,6 +129,7 @@ const confirmReviewSliceEnd = 12;
 const conflictConflict = "Conflict";
 const contentTypeApplicationJson = "application/json";
 const contextKind2d = "2d";
+const autoPublishChecked = "checked";
 const correctChecked = "checked";
 const cpuAmd64 = "amd64";
 const createValueItem1 = 540;
