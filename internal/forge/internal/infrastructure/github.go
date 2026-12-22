@@ -39,9 +39,11 @@ func RequestReview(ctx context.Context, root string, number int, commit, url, co
 // @param commit the commit to push
 // @param title the pull request title
 // @param id the task ID named in the pull request body
+// @param draft true to open the pull request as a draft that says the owner has not
+// reviewed it
 // @returns an error when the origin is not GitHub, does not match the gh repository, or
 // the push or pull request creation fails.
-func PublishBranch(ctx context.Context, root, branch, commit, title, id string) error {
+func PublishBranch(ctx context.Context, root, branch, commit, title, id string, draft bool) error {
 	remote, err := shared.CLIAt(ctx, root, toolGit, argumentRemote, argumentGetUrl, flagPush, argumentOrigin)
 	if err != nil {
 		return err
@@ -62,11 +64,19 @@ func PublishBranch(ctx context.Context, root, branch, commit, title, id string) 
 		return err
 	}
 	if existing == "[]" {
-		if _, err = shared.CLIAt(ctx, root, toolGh, argumentPr, argumentCreate, flagHead, branch, flagTitle, title, flagBody, "Review requested for "+id+"."); err != nil {
+		if _, err = shared.CLIAt(ctx, root, toolGh, createArguments(branch, title, id, draft)...); err != nil {
 			return fmt.Errorf("branch pushed, PR creation failed: %w", err)
 		}
 	}
 	return nil
+}
+
+func createArguments(branch, title, id string, draft bool) []string {
+	arguments := []string{argumentPr, argumentCreate, flagHead, branch, flagTitle, title}
+	if draft {
+		return append(arguments, flagDraft, flagBody, "Opened automatically by Openet when "+id+" finished. The owner has not reviewed it yet.")
+	}
+	return append(arguments, flagBody, "Review requested for "+id+".")
 }
 
 // ListPulls reads the 60 most recent pull requests of a repository through the GitHub
