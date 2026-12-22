@@ -71,6 +71,18 @@ func PublishBranch(ctx context.Context, root, branch, commit, title, id string, 
 	return nil
 }
 
+// Viewer names the GitHub account the local GitHub CLI is signed in as.
+// @param ctx bounds the call
+// @param root the repository the call runs in
+// @returns the login, and an error when the CLI is not signed in or fails.
+func Viewer(ctx context.Context, root string) (string, error) {
+	login, err := shared.CLIAt(ctx, root, toolGh, argumentApi, argumentUser, flagJq, ".login")
+	if err != nil {
+		return "", err
+	}
+	return strings.TrimSpace(login), nil
+}
+
 func createArguments(branch, title, id string, draft bool) []string {
 	arguments := []string{argumentPr, argumentCreate, flagHead, branch, flagTitle, title}
 	if draft {
