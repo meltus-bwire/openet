@@ -2,6 +2,7 @@ package service
 
 const (
 	actionPublish           = "publish"
+	maximumPublishNoteBytes = 500
 	actionRabbitPr          = "rabbit-pr"
 	decisionApproved        = "Approved"
 	folderTrees             = "trees"
