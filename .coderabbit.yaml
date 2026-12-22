@@ -39,7 +39,7 @@ reviews:
         - A user's or an agent's uncommitted work must never be deleted or overwritten without an explicit request.
 
         Standards and architecture
-        - The rules in docs/context/code-standards.md, docs/context/architecture.md and docs/modules.md are binding. Flag any change that breaks them, and name the rule.
+        - The project's own standards and architecture documents, where it has them, are binding. Flag any change that breaks one of their rules, and name the rule.
         - A module may import another module only through its api package, and never a module in a higher tier.
         - Logic must not compare against the name of a provider, reviewer, environment or similar variant. A new variant belongs in the catalog as data.
         - Reuse existing helpers. Flag code that re-implements something the repository already has.
@@ -107,9 +107,7 @@ knowledge_base:
   code_guidelines:
     enabled: true
     filePatterns:
-      - AGENTS.md
-      - docs/context/code-standards.md
-      - docs/context/architecture.md
-      - docs/context/project-overview.md
-      - docs/context/git-workflow.md
-      - docs/modules.md
+      - "**/AGENTS.md"
+      - "docs/context/**/*.md"
+      - ".agents/**/*.md"
+      - "docs/modules.md"
