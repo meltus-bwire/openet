@@ -61,7 +61,7 @@ func Poll(project *projectapi.Project, ctx context.Context, known string, wait, 
 func StackView(project *projectapi.Project) map[string]any {
 	project.Mu.Lock()
 	defer project.Mu.Unlock()
-	return map[string]any{keyRevision: project.StackRevision, keyEntries: project.Stack}
+	return map[string]any{keyRevision: project.StackRevision, keyEntries: project.Stack, keyOffice: project.OfficeStack}
 }
 
 // ContextNames lists the context files of a project that are sent to providers.
