@@ -1,0 +1,113 @@
+language: en-US
+tone_instructions: >-
+  Be direct and specific. Lead with the defect and what it causes, then the fix.
+  No praise, no filler, no restating the diff. Say when you are unsure.
+reviews:
+  profile: assertive
+  high_level_summary: true
+  review_status: true
+  commit_status: true
+  poem: false
+  auto_review:
+    enabled: true
+    drafts: true
+    auto_incremental_review: true
+  auto_approvals:
+    enabled: true
+  path_instructions:
+    - path: "**"
+      instructions: |
+        Review every change against these concerns, most serious first. Report a concern only when you can name the input or state that triggers it and what goes wrong.
+
+        Security
+        - Text from agents, review comments, pull requests, repository files and saved state is untrusted. It must never be executed, never be passed to a shell or command line unescaped, and never be inserted into a page without escaping.
+        - No secret, token or credential may be logged, written to saved state, sent to the dashboard or passed as a command-line argument.
+        - A sandbox failure must never fall back to running on the host.
+        - New HTTP routes must sit behind the same token and local-only checks as the existing ones, and must be refused in demo mode when they touch the host.
+        - File paths taken from input must be checked to stay inside the intended folder, without following symbolic links.
+
+        Correctness
+        - Logic errors, wrong conditions, off-by-one mistakes and unhandled edge cases such as empty input, missing files and cancelled contexts.
+        - Errors must be handled or returned, never dropped silently unless the code makes clear why.
+        - Shared state must be read and written under the project lock; look for races, lock-order problems and goroutines that outlive their owner.
+        - Child processes must be bounded by a context or timeout and cleaned up.
+
+        No data loss
+        - Saved state written by older versions must keep loading. A renamed or removed saved field needs a compatible reader.
+        - Files must be written so that a crash cannot leave them half-written.
+        - Output must not be truncated silently; a limit that drops data must say so to the user.
+        - A user's or an agent's uncommitted work must never be deleted or overwritten without an explicit request.
+
+        Standards and architecture
+        - The project's own standards and architecture documents, where it has them, are binding. Flag any change that breaks one of their rules, and name the rule.
+        - A module may import another module only through its api package, and never a module in a higher tier.
+        - Logic must not compare against the name of a provider, reviewer, environment or similar variant. A new variant belongs in the catalog as data.
+        - Reuse existing helpers. Flag code that re-implements something the repository already has.
+
+        Scalability and efficiency
+        - Work that grows with the number of tasks, messages, agents or projects on every request or every poll.
+        - Unbounded buffers, lists, goroutines or retries.
+        - Processes launched more often than needed, and repeated calls to git or gh that could be combined.
+
+        Readability and maintainability
+        - Names must state intent; no single-character names.
+        - Functions that do several unrelated things, deep nesting, and duplicated blocks.
+        - Behaviour that depends on a value with no name.
+
+        Tests
+        - New behaviour needs a test, including the failure path.
+        - A bug fix needs a test that fails without the fix.
+        - Tests must not depend on the network, on timing luck or on tools that may be missing, unless they skip cleanly.
+    - path: "**/*.go"
+      instructions: |
+        - Only functions and methods carry comments. A docstring is one sentence saying what the function does, then exactly one "@param <name> <meaning>" line per parameter, then "@returns <meaning>" only when the function returns something. No advice such as "Call it" or "Use it".
+        - No comments on types, fields, variables, blocks or files.
+        - No magic values: every number other than 0 and 1 and every identifier-like string is a named constant.
+        - No third-party module may be added without the pull request saying why and the owner approving.
+    - path: "web/**/*.js"
+      instructions: |
+        - Text from the server that originated with an agent, a reviewer or a repository must go through esc() or Markdown.render() before it is inserted into the page. Flag any innerHTML that includes such text directly.
+        - No single-character names and no unnamed numbers or identifier-like strings.
+        - Files under web/thirdparty/ are vendored; do not review their style.
+    - path: "internal/**/api/*.go"
+      instructions: |
+        - An api package only re-exports. It must contain no logic.
+    - path: ".github/workflows/**"
+      instructions: |
+        - Check for untrusted input used in run steps, overly broad permissions, and actions not pinned to a version.
+  pre_merge_checks:
+    custom_checks:
+      - name: One file per commit
+        mode: error
+        instructions: >-
+          Every commit in the pull request, other than merge commits, must change exactly one file;
+          a rename counts as one file. Fail and list any commit that changes more.
+      - name: Conventional commit messages
+        mode: error
+        instructions: >-
+          Every commit subject must have the form type(scope): summary, in the imperative mood,
+          at most 72 characters, with no trailing period, and must carry no tool or AI attribution.
+          Fail and list any commit that does not.
+      - name: Saved state stays compatible
+        mode: error
+        instructions: >-
+          If the pull request renames or removes a JSON field of a saved type under internal/*/internal/domain,
+          it must keep reading the old field. Fail when an old saved project would lose data or fail to load.
+      - name: Untrusted text is never executed
+        mode: error
+        instructions: >-
+          Fail if text that comes from an agent, a review comment, a pull request or a repository file
+          can reach a shell, a command line, an eval, or the page without escaping.
+      - name: Tests accompany behaviour changes
+        mode: warning
+        instructions: >-
+          Warn when the pull request changes behaviour in non-test Go or JavaScript files
+          and adds or updates no test.
+knowledge_base:
+  code_guidelines:
+    enabled: true
+    filePatterns:
+      - "**/AGENTS.md"
+      - "docs/context/**/*.md"
+      - ".agents/**/*.md"
+      - "docs/modules.md"
