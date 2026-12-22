@@ -117,6 +117,7 @@ const Review = (() => {
     form(
       "Review workflow",
       nameWorkflowForm,
+      (state.demo ? "" : "<label>Applies to" + field(nameScope, { project: "This project", office: "Whole office" }, scopeProject) + "</label>") +
       "<label>Code review tool" +
         field(
           nameReviewer,
@@ -173,6 +174,7 @@ const Review = (() => {
       const reviewer = formElement.elements.reviewer.value;
       mutate({
         action: actionWorkflow,
+        scope: formElement.elements.scope?.value || scopeProject,
         workflow: {
           github: formElement.elements.github.checked,
           autoPublish: formElement.elements.github.checked && !!formElement.elements.autoPublish?.checked,
