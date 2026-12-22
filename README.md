@@ -160,6 +160,15 @@ A stack entry normally belongs to one project. To define a technology once for e
 
 As with project entries, Openet records which MCP servers an agent may use and passes that to the sandbox. It does not run or host MCP servers.
 
+### Set rules and review settings for the whole office
+
+Two more things can be set once for every project in the office.
+
+- **Office instructions.** In **Settings → Office instructions**, write rules that hold everywhere, such as how to write commit messages or what never to commit. Every agent in every project receives them before its own instructions, on its next run. The agent's saved profile is not changed. Up to 4000 characters.
+- **Office workflow.** In **Workflow**, choose **Applies to → Whole office** before saving. The reviewer, GitHub sync, automatic publishing and automatic revision settings are then applied to every open project, and a project you add later starts from them. A project can still be changed on its own afterwards with **This project**.
+
+Both are saved in `office-settings.json` in the Openet state directory.
+
 ## Coordinate projects
 
 **Projects → Coordinate phase** lets the open project's lead act as coordinator for up to 16 other connected teams. The lead drafts a brief per selected project and forwards it through the existing lead handoff workflow. Developer assignments stay in their own repositories. Run the coordinator's own work through its team chat. Each destination has independent **Settings → Team automation** controls.
