@@ -169,6 +169,19 @@ Two more things can be set once for every project in the office.
 
 Both are saved in `office-settings.json` in the Openet state directory.
 
+## Appoint an office CTO
+
+The office CTO is one agent for the whole office. It belongs to no team. You brief it once and it writes an objective for the lead of each project you pick.
+
+- **Appoint it:** **Settings → Office CTO**. Choose a name, provider, model, reasoning effort, timeout, where it runs and its instructions. It is saved in `office-settings.json` beside the project folders, so every project sees the same CTO. The CTO is always read-only and never gets a worktree.
+- **Brief it:** **Projects → Brief the CTO**. Enter an objective and tick the projects it applies to. The project you have open can be one of them.
+- **What it sees:** for each ticked project, the name, the lead, the team and the most recent tasks with their states, plus the office instructions. It runs in the repository of the project you brief it from and does not read the files of the others.
+- **What happens next:** the CTO writes one brief per project. Each brief arrives in that team's chat as a planning request to the lead. A busy lead gets it when free. The lead's plan waits for your approval unless that project assigns automatically, and technical specs and issues apply if you switched them on.
+- **Cost:** one provider call for the CTO and one planning call for each briefed lead.
+- **If it fails**, no briefs are sent and **Activity** shows the reason.
+
+**Coordinate phase**, below, is the older, narrower tool: the open project's lead briefs the other projects through handoffs and cannot brief its own team.
+
 ## Coordinate projects
 
 **Projects → Coordinate phase** lets the open project's lead act as coordinator for up to 16 other connected teams. The lead drafts a brief per selected project and forwards it through the existing lead handoff workflow. Developer assignments stay in their own repositories. Run the coordinator's own work through its team chat. Each destination has independent **Settings → Team automation** controls.

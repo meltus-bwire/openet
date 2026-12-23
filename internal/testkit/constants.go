@@ -8,6 +8,7 @@ const (
 	argumentMain                    = "main"
 	argumentUserEmailTestExampleCom = "user.email=test@example.com"
 	argumentUserNameTest            = "user.name=Test"
+	briefsMarker                    = `{"briefs":`
 	codexName                       = "codex"
 	enabledSetting                  = "1"
 	eventItemCompleted              = "item.completed"
@@ -26,6 +27,7 @@ const (
 	goosWindows                     = "windows"
 	itemAgentMessage                = "agent_message"
 	itemFileChange                  = "file_change"
+	keyBriefs                       = "briefs"
 	keyChanges                      = "changes"
 	keyItem                         = "item"
 	keyPath                         = "path"
@@ -38,6 +40,7 @@ const (
 	privateFileMode                 = 0600
 	readOnlyAccess                  = "read-only"
 	specMarker                      = `"spec":`
+	projectsPrefix                  = "Projects "
 	slowTaskMarker                  = "slow-task"
 	toolClaude                      = "claude"
 	toolCodex                       = "codex"

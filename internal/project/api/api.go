@@ -6,6 +6,7 @@ import (
 )
 
 type Assignment = domain.Assignment
+type Brief = domain.Brief
 type Conversation = domain.Conversation
 type Handoff = domain.Handoff
 type Message = domain.Message
@@ -44,4 +45,5 @@ const (
 	HandoffAnswered = domain.HandoffAnswered
 	HandoffProposed = domain.HandoffProposed
 	HandoffError    = domain.HandoffError
+	OfficeCTOID     = domain.OfficeCTOID
 )

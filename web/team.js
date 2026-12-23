@@ -4,6 +4,21 @@ const Team = (() => {
   const officeForm = "office-form";
   const officeAction = "office-rules";
   const officeField = "rules";
+  const ctoForm = "cto-form";
+  const ctoAction = "office-cto";
+  const ctoRemoveAction = "office-cto-remove";
+  const ctoRole = "CTO";
+  const ctoTimeout = 15;
+  const ctoPlace = "native";
+  const ctoFieldName = "name";
+  const ctoFieldRole = "role";
+  const ctoFieldModel = "model";
+  const ctoFieldTimeout = "timeout";
+  const ctoFieldInstructions = "instructions";
+  const briefForm = "brief-form";
+  const briefAction = "brief";
+  const firstProvider = () =>
+    ((state.catalog || []).find((definition) => state.demo || state.providers[definition.id]) || (state.catalog || [])[0] || {}).id;
   let seen,
     group,
     queue = [],
@@ -51,6 +66,84 @@ const Team = (() => {
     );
     submit(officeForm, async (fields) => {
       if (await mutate({ action: officeAction, revision: rules.revision || "", body: fields.get(officeField) })) toast("Office instructions saved.");
+    });
+  }
+  function cto() {
+    modal();
+    const rules = state.officeRules || {};
+    const draft = rules.cto || { name: "", role: ctoRole, provider: firstProvider(), model: "", effort: "", timeout: ctoTimeout, instructions: "" };
+    const places = Object.fromEntries((state.environments || []).map((environment) => [environment.id, esc(environment.label)]));
+    form(
+      "Office CTO",
+      ctoForm,
+      '<p class="muted">One agent for the whole office, outside every team. You brief it from Projects; it reads the status of the projects you pick and writes an objective for each lead, who then plans for their own team. The CTO is read-only and never edits a repository.</p><div class="row"><label>Name<input name="name" maxlength="22" required placeholder="Ada" value="' +
+        esc(draft.name) +
+        '"></label><label>Role<input required name="role" maxlength="48" value="' +
+        esc(draft.role) +
+        '"></label></div><div class="row"><label>Provider' +
+        field(nameProvider, providers, draft.provider) +
+        '</label><label>Model ID<input name="model" maxlength="100" placeholder="Provider default" value="' +
+        esc(draft.model) +
+        '"></label></div><div class="row"><label>Reasoning effort' +
+        field(nameEffort, { "": "Provider default", low: lowLow, medium: mediumMedium, high: highHigh }, draft.effort) +
+        '</label><label>Timeout in minutes<input name="timeout" type="number" min="1" max="180" step="1" required value="' +
+        Number(draft.timeout) +
+        '"></label></div><label>Runs in' +
+        field(nameRuntime, places, draft.sandbox?.mode || ctoPlace) +
+        '</label><label>Instructions<textarea name="instructions" maxlength="4000" rows="5" placeholder="Keep interfaces between teams stable. Prefer small, verifiable steps.">' +
+        esc(draft.instructions) +
+        "</textarea></label>",
+      rules.cto ? "Save the CTO" : "Appoint the CTO",
+      rules.cto ? action(keyOfficeCtoRemove, "Remove the CTO", cssDanger) : "",
+    );
+    submit(ctoForm, async (fields) => {
+      const profile = {
+        name: fields.get(ctoFieldName),
+        role: fields.get(ctoFieldRole),
+        provider: fields.get(nameProvider),
+        model: fields.get(ctoFieldModel).trim(),
+        effort: fields.get(nameEffort),
+        timeout: Number(fields.get(ctoFieldTimeout)),
+        instructions: fields.get(ctoFieldInstructions),
+        avatar: draft.avatar || 0,
+        sandbox: { mode: fields.get(nameRuntime) },
+      };
+      if (await mutate({ action: ctoAction, revision: rules.revision || "", profile })) toast("Office CTO saved.");
+    });
+  }
+  async function dismiss() {
+    if (await mutate({ action: ctoRemoveAction, revision: state.officeRules?.revision || "" })) toast("Office CTO removed.");
+  }
+  function brief() {
+    modal();
+    const chief = state.officeRules?.cto;
+    const list = state.workspace.filter((project) => project.lead);
+    form(
+      "Brief the CTO",
+      briefForm,
+      '<label>Objective<textarea required name="goal" maxlength="4000" placeholder="What should the office deliver?"></textarea></label><h4>Briefed by ' +
+        esc(chief.name) +
+        " · " +
+        esc(chief.role) +
+        "</h4>" +
+        list
+          .map(
+            (entry) =>
+              '<label class="check"><input type="checkbox" name="repo" value="' +
+              esc(entry.id) +
+              '" checked>' +
+              esc(entry.name) +
+              " · " +
+              esc(entry.lead) +
+              "</label>",
+          )
+          .join("") +
+        '<p class="muted">The CTO sees each selected project’s team and recent tasks and writes one brief per project. Each lead then plans in its own team chat, and the plan waits for your approval unless that project assigns automatically. This starts one provider call for the CTO and one per lead.</p>',
+      "Send to the CTO",
+    );
+    submit(briefForm, async (fields) => {
+      if (await mutate({ action: briefAction, body: fields.get(fieldGoal), targets: fields.getAll(argument1Repo) }))
+        toast("The CTO is writing the briefs.");
     });
   }
   function phase() {
@@ -289,5 +382,5 @@ const Team = (() => {
     seen = state.messages.length;
     if (queue.length && !timer) play();
   }
-  return { chat, settings, office, phase, resume, automatic, receive, clear };
+  return { chat, settings, office, cto, dismiss, brief, phase, resume, automatic, receive, clear };
 })();

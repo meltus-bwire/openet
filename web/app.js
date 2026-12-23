@@ -82,7 +82,7 @@ const statuses = {
 };
 const providers = {};
 const dialog = queryElement("#detail");
-const agent = Roster.lookup;
+const agent = (id) => Roster.lookup(id) || (Number(id) === officeCtoId ? state.officeRules?.cto : undefined);
 const who = (id) => agent(id)?.name || state.former?.[id] || textYou;
 const lead = () => state.agents.find((agent) => agent.lead);
 const avatar = (agent, size = "") =>
@@ -906,6 +906,7 @@ function projectInfo(settings = false) {
       action(keyStack, icon(nameBoard) + "Project stack · " + state.stackSize) +
       action(keyAutomation, icon(nameTeam) + "Team automation") +
       (state.demo ? "" : action(keyOfficeRules, icon(nameOffice) + "Office instructions" + (state.officeRules?.instructions ? " · set" : ""))) +
+      action(keyOfficeCto, icon(nameOffice) + "Office CTO" + (state.officeRules?.cto ? " · " + esc(state.officeRules.cto.name) : "")) +
       action(keyTalk, icon(nameChat) + "Agent conversations") +
       action(keyWorkflow, icon(nameBranch) + "Workflow · " + esc(state.workflow.reviewer || valueYou)) +
       (state.demo
@@ -1050,6 +1051,15 @@ document.addEventListener(eventClick, async (event) => {
       break;
     case keyPhase:
       Team.phase();
+      break;
+    case keyOfficeCto:
+      Team.cto();
+      break;
+    case keyOfficeCtoRemove:
+      Team.dismiss();
+      break;
+    case keyBrief:
+      Team.brief();
       break;
     case keyResumeTask:
       Team.resume(id);

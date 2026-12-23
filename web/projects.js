@@ -100,6 +100,7 @@ const Projects = (() => {
     queryElement("#alternate").innerHTML =
       '<div class="toolbar"><h1>Projects</h1><div class="wrap">' +
       action(keyAddRepo, "Connect project") +
+      (state.officeRules?.cto && state.workspace.some((project) => project.lead) ? action(keyBrief, "Brief the CTO") : "") +
       (targets().length && lead() ? action(keyPhase, "Coordinate phase") : "") +
       (targets().length && lead() ? action(keyHandoff, icon(nameTurn) + "New handoff", cssPrimary) : "") +
       "</div></div>" +

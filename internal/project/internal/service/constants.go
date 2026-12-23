@@ -2,6 +2,7 @@ package service
 
 const (
 	maximumOfficeInstructions     = 4000
+	officeCTODesk                 = 1
 	officeInstructionsHeading     = "Instructions for every agent in this office:\n"
 	officeSettingsFile            = "office-settings.json"
 	actionStackRemove             = "stack-remove"

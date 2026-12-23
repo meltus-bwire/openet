@@ -23,8 +23,8 @@ import (
 const (
 	maximumDailyTalkCalls     = 64
 	maximumFeedbackCharacters = 3000
-	maximumChatCharacters     = 6000
 	officeScope               = "office"
+	actionRemoveOfficeCTO     = "office-cto-remove"
 	projectScope              = "project"
 	providerAdapter           = "provider"
 	runtimeAdapter            = "runtime"
@@ -54,39 +54,42 @@ type action struct {
 }
 
 var actions = map[string]action{
-	"mount":        {run: mountProject, lockFree: true},
-	"sync":         {run: runGitHubAction, lockFree: true, acknowledges: true},
-	"publish":      {run: runGitHubAction, lockFree: true, acknowledges: true, replyBudget: reviewflowapi.PublishLimit + time.Minute},
-	"rabbit-pr":    {run: runGitHubAction, lockFree: true, acknowledges: true},
-	"stack-save":   {run: changeStack},
-	"stack-remove": {run: changeStack},
-	"conversation": {run: beginConversation},
-	"talk-budget":  {run: setTalkBudget},
-	"end-talk":     {run: endConversation},
-	"phase":        {run: startPhase},
-	"resume-task":  {run: resumeTask},
-	"automation":   {run: setAutomation},
-	"review-cli":   {run: startLocalReview},
-	"stop-review":  {run: stopLocalReview},
-	"context":      {run: setContextFiles},
-	"route-update": {run: sendRouteUpdate},
-	"handoff":      {run: requestHandoff},
-	"resend":       {run: resendHandoff},
-	"workflow":     {run: setWorkflow},
-	"office-rules": {run: setOfficeInstructions},
-	"revise":       {run: reviseTask, waitsForReview: true},
-	"brand":        {run: setBrand},
-	"agent":        {run: saveAgent},
-	"remove":       {run: removeAgent},
-	"pause":        {run: togglePause},
-	"task":         {run: queueTask},
-	"done":         {run: finishTask, waitsForReview: true},
-	"retry":        {run: retryTask},
-	"cancel":       {run: cancelTask, waitsForReview: true},
-	"chat":         {run: startChat},
-	"stop-chat":    {run: stopChat},
-	"accept":       {run: decidePlan},
-	"dismiss":      {run: decidePlan},
+	"mount":               {run: mountProject, lockFree: true},
+	"sync":                {run: runGitHubAction, lockFree: true, acknowledges: true},
+	"publish":             {run: runGitHubAction, lockFree: true, acknowledges: true, replyBudget: reviewflowapi.PublishLimit + time.Minute},
+	"rabbit-pr":           {run: runGitHubAction, lockFree: true, acknowledges: true},
+	"stack-save":          {run: changeStack},
+	"stack-remove":        {run: changeStack},
+	"conversation":        {run: beginConversation},
+	"talk-budget":         {run: setTalkBudget},
+	"end-talk":            {run: endConversation},
+	"phase":               {run: startPhase},
+	"resume-task":         {run: resumeTask},
+	"automation":          {run: setAutomation},
+	"review-cli":          {run: startLocalReview},
+	"stop-review":         {run: stopLocalReview},
+	"context":             {run: setContextFiles},
+	"route-update":        {run: sendRouteUpdate},
+	"handoff":             {run: requestHandoff},
+	"resend":              {run: resendHandoff},
+	"workflow":            {run: setWorkflow},
+	"office-rules":        {run: setOfficeInstructions},
+	"office-cto":          {run: setOfficeCTO},
+	actionRemoveOfficeCTO: {run: setOfficeCTO},
+	"brief":               {run: briefOffice},
+	"revise":              {run: reviseTask, waitsForReview: true},
+	"brand":               {run: setBrand},
+	"agent":               {run: saveAgent},
+	"remove":              {run: removeAgent},
+	"pause":               {run: togglePause},
+	"task":                {run: queueTask},
+	"done":                {run: finishTask, waitsForReview: true},
+	"retry":               {run: retryTask},
+	"cancel":              {run: cancelTask, waitsForReview: true},
+	"chat":                {run: startChat},
+	"stop-chat":           {run: stopChat},
+	"accept":              {run: decidePlan},
+	"dismiss":             {run: decidePlan},
 }
 
 // Acknowledges reports whether a dashboard action answers with a plain acknowledgement
@@ -409,26 +412,20 @@ func cancelTask(asked request) (outcome, error) {
 }
 
 func startChat(asked request) (outcome, error) {
-	project, recipient, body := asked.project, asked.command.Agent, asked.command.Body
-	agent := project.Agent(recipient)
-	if agent == nil || !shared.Valid(body, maximumChatCharacters) {
-		return outcome{}, errors.New("select an agent and enter a message")
+	id, err := planningapi.Ask(asked.project, asked.command.Agent, asked.command.Body)
+	return outcome{id: id, settled: err == nil}, err
+}
+
+func setOfficeCTO(asked request) (outcome, error) {
+	if asked.command.Action == actionRemoveOfficeCTO {
+		return outcome{}, asked.project.SetOfficeCTO(asked.command.Revision, nil)
 	}
-	if project.BusyCount() >= project.Jobs || project.Active[recipient].Key != "" {
-		return outcome{}, errors.New("this agent or team is busy")
-	}
-	profile := project.Equipped(*agent)
-	prompt, workers := planningapi.Prompt(project, profile, body)
-	project.Say(0, body).To = recipient
-	message := project.Say(agent.ID, "Thinking…")
-	message.Pending = true
-	if err := project.Save(); err != nil {
-		return outcome{}, err
-	}
-	project.Start(profile, message.ID, func(ctx context.Context) {
-		planningapi.Chat(project, ctx, profile, message, prompt, body, workers)
-	})
-	return outcome{id: message.ID, settled: true}, nil
+	return outcome{}, asked.project.SetOfficeCTO(asked.command.Revision, &asked.command.Profile)
+}
+
+func briefOffice(asked request) (outcome, error) {
+	id, err := planningapi.Brief(asked.project, asked.command.Body, asked.command.Targets)
+	return outcome{id: id, settled: err == nil}, err
 }
 
 func stopChat(asked request) (outcome, error) {

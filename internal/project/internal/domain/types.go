@@ -96,6 +96,7 @@ type State struct {
 	AutoResume    bool               `json:"autoResume,omitempty"`
 	ContextFiles  []string           `json:"contextFiles,omitempty"`
 	Handoffs      []*Handoff         `json:"handoffs,omitempty"`
+	Briefs        []*Brief           `json:"briefs,omitempty"`
 	Workflow      forgeapi.Workflow  `json:"workflow"`
 	BrandRevision string             `json:"brandRevision,omitempty"`
 	Brand         *brandapi.Brand    `json:"brand,omitempty"`
@@ -155,4 +156,12 @@ type OfficeSettings struct {
 	Revision     string             `json:"revision"`
 	Instructions string             `json:"instructions,omitempty"`
 	Workflow     *forgeapi.Workflow `json:"workflow,omitempty"`
+	CTO          *agentapi.Agent    `json:"cto,omitempty"`
+}
+
+type Brief struct {
+	ID   string `json:"id"`
+	From string `json:"from"`
+	Body string `json:"body"`
+	Time int64  `json:"time"`
 }
