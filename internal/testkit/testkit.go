@@ -45,6 +45,9 @@ func FakeProvider() {
 			os.Exit(exitWriteAttemptInChat)
 		}
 		reply = `{"reply":"Plan ready","tasks":[{"agent":2,"title":"Implement"},{"agent":3,"title":"Review"}]}`
+		if strings.Contains(line, specMarker) {
+			reply = `{"reply":"Plan ready","tasks":[{"agent":2,"title":"Implement"},{"agent":3,"title":"Review"}],"spec":{"title":"Notes: a first version!","body":"## Goal\nKeep notes."}}`
+		}
 	} else {
 		if _, failure := os.Stat(".git"); failure != nil {
 			os.Exit(exitNotAWorktree)
