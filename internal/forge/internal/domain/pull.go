@@ -15,6 +15,7 @@ type Workflow struct {
 	Github      bool   `json:"github"`
 	AutoPublish bool   `json:"autoPublish,omitempty"`
 	AutoRevise  bool   `json:"autoRevise,omitempty"`
+	PlanIssues  bool   `json:"planIssues,omitempty"`
 }
 
 // Check validates the review and GitHub settings against the installed tools.
@@ -40,6 +41,9 @@ func (workflow Workflow) Check(demo bool) error {
 	}
 	if workflow.AutoRevise && !workflow.AutoPublish {
 		return errors.New("enable automatic publishing before automatic revisions")
+	}
+	if workflow.PlanIssues && !workflow.Github {
+		return errors.New("enable GitHub sync before creating issues for planned tasks")
 	}
 	return nil
 }
