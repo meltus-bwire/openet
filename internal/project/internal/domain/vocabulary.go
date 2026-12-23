@@ -16,4 +16,5 @@ const (
 	HandoffAnswered = "answered"
 	HandoffProposed = "proposed"
 	HandoffError    = "error"
+	OfficeCTOID     = -1
 )
