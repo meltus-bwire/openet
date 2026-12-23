@@ -5,6 +5,8 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"os"
+	"path/filepath"
 	"strconv"
 	"strings"
 
@@ -91,7 +93,64 @@ func CreateIssue(ctx context.Context, root, title, body string) (int, string, er
 	if err != nil {
 		return 0, "", err
 	}
-	return issueCreated(output)
+	return created(output, pathIssues)
+}
+
+// PublishDocument commits one new file on top of HEAD in a temporary worktree, pushes it
+// as a new branch of the GitHub origin and opens a draft pull request for it.
+// @param ctx bounds the calls
+// @param root the repository
+// @param branch the remote branch to create
+// @param path the slash-separated path of the new file inside the repository
+// @param content the text of the file
+// @param title the commit subject and pull request title
+// @param body the pull request text
+// @returns the pull request address, and an error when the origin is not GitHub, the
+// file already exists, or a Git or GitHub call fails.
+func PublishDocument(ctx context.Context, root, branch, path, content, title, body string) (string, error) {
+	if err := matchOrigin(ctx, root); err != nil {
+		return "", err
+	}
+	if err := pushDocument(ctx, root, branch, path, content, title); err != nil {
+		return "", err
+	}
+	output, err := shared.CLIAt(ctx, root, toolGh, argumentPr, argumentCreate, flagHead, branch, flagTitle, title, flagDraft, flagBody, body)
+	if err != nil {
+		return "", fmt.Errorf("branch pushed, PR creation failed: %w", err)
+	}
+	_, url, err := created(output, pathPull)
+	return url, err
+}
+
+func pushDocument(ctx context.Context, root, branch, path, content, title string) error {
+	holder, err := os.MkdirTemp("", temporaryFolderPattern)
+	if err != nil {
+		return err
+	}
+	defer os.RemoveAll(holder)
+	tree := filepath.Join(holder, folderTree)
+	if _, err = shared.CLIAt(ctx, root, toolGit, argumentWorktree, argumentAdd, flagDetach, tree, argumentHEAD); err != nil {
+		return err
+	}
+	defer shared.Git(root, argumentWorktree, argumentRemove, flagForce, tree)
+	file := filepath.Join(tree, filepath.FromSlash(path))
+	if _, missing := os.Lstat(file); missing == nil {
+		return errors.New(path + " already exists")
+	}
+	if err = os.MkdirAll(filepath.Dir(file), folderMode); err != nil {
+		return err
+	}
+	if err = os.WriteFile(file, []byte(content), fileMode); err != nil {
+		return err
+	}
+	if _, err = shared.CLIAt(ctx, tree, toolGit, argumentAdd, separatorPaths, path); err != nil {
+		return err
+	}
+	if _, err = shared.CLIAt(ctx, tree, toolGit, flagC, argumentUserNameOpenet, flagC, argumentUserEmailOpenetLocalhost, argumentCommit, flagM, title); err != nil {
+		return err
+	}
+	_, err = shared.CLIAt(ctx, tree, toolGit, argumentPush, argumentOrigin, argumentHEAD+":refs/heads/"+branch)
+	return err
 }
 
 func matchOrigin(ctx context.Context, root string) error {
@@ -110,15 +169,15 @@ func matchOrigin(ctx context.Context, root string) error {
 	return nil
 }
 
-func issueCreated(output string) (int, string, error) {
+func created(output, kind string) (int, string, error) {
 	lines := strings.Fields(output)
 	if len(lines) == 0 {
-		return 0, "", errors.New("gh did not report the new issue")
+		return 0, "", errors.New("gh did not report the new address")
 	}
 	url := lines[len(lines)-1]
 	number, err := strconv.Atoi(url[strings.LastIndex(url, "/")+1:])
-	if err != nil || number <= 0 || !strings.HasPrefix(url, prefixHttpsGithubCom) || !strings.Contains(url, pathIssues) {
-		return 0, "", errors.New("gh did not report the new issue")
+	if err != nil || number <= 0 || !strings.HasPrefix(url, prefixHttpsGithubCom) || !strings.Contains(url, kind) {
+		return 0, "", errors.New("gh did not report the new address")
 	}
 	return number, url, nil
 }
