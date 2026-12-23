@@ -1,6 +1,8 @@
 package shared
 
 const (
+	nonBreakingSpace              = "\u00a0"
+	nonBreakingSpaceEntity        = "&nbsp;"
 	argumentGHPROMPTDISABLED1     = "GH_PROMPT_DISABLED=1"
 	argumentGITTERMINALPROMPT0    = "GIT_TERMINAL_PROMPT=0"
 	browserLauncherProgram        = "rundll32.exe"
