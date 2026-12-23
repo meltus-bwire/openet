@@ -50,6 +50,7 @@ Newest first. Max 15.
 
 | Date | Change | Ref |
 |---|---|---|
+| 2026-12-23 | Publishing accepts ssh:// GitHub origins, including SSH over port 443 | none |
 | 2026-12-23 | The owner's own review comments on a pull request start a revision | none |
 | 2026-12-23 | Review loop records what it sent, so each comment reaches the agent once and late comments are not lost | none |
 | 2026-12-23 | Office CTO: one read-only agent that briefs the lead of every chosen project | none |
@@ -64,4 +65,3 @@ Newest first. Max 15.
 | 2026-12-19 | Dashboard terminal: a host shell and a shell in each agent's sandbox, on a real pseudo terminal | none |
 | 2026-12-19 | No magic values in Go, JavaScript or Python; dashboard constants live in web/constants.js | none |
 | 2026-12-19 | Providers, reviewers, environments, speech engines, manifests and actions are catalog entries | none |
-| 2026-12-19 | Workspace is split into project, planning, handoff, tasks, conversation, reviewflow, workspace | none |

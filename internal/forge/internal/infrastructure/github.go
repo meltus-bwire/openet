@@ -158,8 +158,8 @@ func matchOrigin(ctx context.Context, root string) error {
 	if err != nil {
 		return err
 	}
-	repo := strings.TrimSuffix(strings.TrimPrefix(strings.TrimPrefix(remote, prefixGitGithubCom), prefixHttpsGithubCom), ".git")
-	if !strings.HasPrefix(remote, prefixGitGithubCom) && !strings.HasPrefix(remote, prefixHttpsGithubCom) || strings.Count(repo, "/") != 1 {
+	repo, hosted := repository(remote)
+	if !hosted {
 		return errors.New("expected a GitHub origin")
 	}
 	target, err := shared.CLIAt(ctx, root, toolGh, argumentRepo, argumentView, flagJson, argumentNameWithOwner, flagJq, ".nameWithOwner")
@@ -167,6 +167,23 @@ func matchOrigin(ctx context.Context, root string) error {
 		return errors.New("gh repository must match the origin push URL")
 	}
 	return nil
+}
+
+var originPrefixes = []string{prefixGitGithubCom, prefixHttpsGithubCom, prefixSshGithubCom, prefixSshGithubCom22, prefixSshGithubCom443}
+
+func repository(remote string) (string, bool) {
+	for _, prefix := range originPrefixes {
+		name, found := strings.CutPrefix(strings.TrimSpace(remote), prefix)
+		if !found {
+			continue
+		}
+		name = strings.TrimSuffix(strings.TrimSuffix(name, "/"), ".git")
+		owner, project, split := strings.Cut(name, "/")
+		if split && owner != "" && project != "" && !strings.Contains(project, "/") {
+			return name, true
+		}
+	}
+	return "", false
 }
 
 func created(output, kind string) (int, string, error) {

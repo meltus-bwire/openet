@@ -82,3 +82,34 @@ func TestDocumentIsPushedAsOneNewFileWithoutTouchingTheCheckout(test *testing.T)
 		test.Fatalf("an existing file was overwritten: %v", err)
 	}
 }
+
+func TestOriginMayUseAnyGitHubAddressIncludingSSHOverPort443(test *testing.T) {
+	for _, remote := range []string{
+		"git@github.com:acme/app.git",
+		"git@github.com:acme/app",
+		"https://github.com/acme/app.git",
+		"https://github.com/acme/app/",
+		"ssh://git@github.com/acme/app.git",
+		"ssh://git@github.com:22/acme/app.git",
+		"ssh://git@ssh.github.com:443/acme/app.git\n",
+	} {
+		if name, hosted := repository(remote); !hosted || name != "acme/app" {
+			test.Fatalf("%q: name=%q hosted=%v", remote, name, hosted)
+		}
+	}
+	for _, remote := range []string{
+		"",
+		"https://gitlab.com/acme/app.git",
+		"https://github.com.evil.example/acme/app.git",
+		"ssh://git@ssh.github.com:443.evil.example/acme/app.git",
+		"ssh://git@ssh.github.com:8443/acme/app.git",
+		"https://github.com/acme",
+		"https://github.com/acme/app/extra",
+		"git@github.com:/app.git",
+		"../origin.git",
+	} {
+		if name, hosted := repository(remote); hosted {
+			test.Fatalf("%q was accepted as %q", remote, name)
+		}
+	}
+}
