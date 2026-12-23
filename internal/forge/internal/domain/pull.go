@@ -128,6 +128,22 @@ func (pullData PullData) RequestedChanges(trusted func(login string) bool) []str
 	return requests
 }
 
+// Remarks collects what trusted accounts wrote in comment reviews on the current commit.
+// @param trusted reports whether a GitHub login's reviews count
+// @returns one line per comment review with text that a trusted account made on the head
+// commit, naming the account, or nil when there is none.
+func (pullData PullData) Remarks(trusted func(login string) bool) []string {
+	var remarks []string
+	for _, review := range pullData.Reviews {
+		body := strings.TrimSpace(review.Body)
+		if review.State != reviewCommented || review.Commit.Oid != pullData.HeadRefOid || body == "" || !trusted(review.Author.Login) {
+			continue
+		}
+		remarks = append(remarks, review.Author.Login+" commented: "+shared.Limit(body, maximumBodyBytes))
+	}
+	return remarks
+}
+
 // Summary converts a pull request listed by the GitHub CLI into the stored form.
 // @param tool the configured reviewer name used to flag matching feedback
 // @returns the pull request with its checks, decision, conflict flag and collected notes.
