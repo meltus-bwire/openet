@@ -5,6 +5,8 @@ const (
 	botSuffix                 = "[bot]"
 	maximumFeedbackBytes      = 6000
 	maximumFeedbackPointBytes = 1200
+	maximumIssueBodyBytes     = 60000
+	maximumIssueNoteBytes     = 500
 	maximumPublishNoteBytes   = 500
 	maximumRevisions          = 3
 	actionRabbitPr            = "rabbit-pr"
