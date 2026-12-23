@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	agentapi "github.com/meltus-bwire/openet/internal/agent/api"
+	environmentapi "github.com/meltus-bwire/openet/internal/environment/api"
 	forgeapi "github.com/meltus-bwire/openet/internal/forge/api"
 	"github.com/meltus-bwire/openet/internal/project/internal/domain"
 	"github.com/meltus-bwire/openet/internal/shared"
@@ -50,6 +51,9 @@ func officeCTO(profile agentapi.Agent) (*agentapi.Agent, error) {
 		Access:       agentapi.AccessRead,
 		Desk:         officeCTODesk,
 		Sandbox:      agentapi.Sandbox{Mode: profile.Sandbox.Mode, Network: profile.Sandbox.Network},
+	}
+	if environment, _ := environmentapi.Lookup(cto.Sandbox.Mode); cto.Sandbox.Network == "" && len(environment.Networks) > 0 {
+		cto.Sandbox.Network = environment.Networks[0].ID
 	}
 	cto.SetAppearance()
 	if err := cto.Prepare(); err != nil {
