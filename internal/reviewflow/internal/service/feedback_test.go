@@ -94,3 +94,32 @@ func TestTrustedFeedbackStartsAFollowUpUntilTheLimit(test *testing.T) {
 		test.Fatal("a follow-up was started past the limit")
 	}
 }
+
+func TestFeedbackIsNotSentAgainWhenTheRevisionChangedNothing(test *testing.T) {
+	project := projectapi.Simulator(&projectapi.Env{}, true)
+	defer project.Close()
+	project.Mu.Lock()
+	defer project.Mu.Unlock()
+	pull := pullWith(test, `[{"author":{"login":"owner"},"state":"CHANGES_REQUESTED","body":"Rename the holder.","commit":{"oid":"head"}}]`)
+	task := reviewedTask(project)
+	if !reviseFromFeedback(project, task, pull, nil, "owner") {
+		test.Fatal("the first feedback did not start a follow-up")
+	}
+	declined := project.Task(task.Next)
+	declined.State, declined.Commit, declined.PR = projectapi.StateReview, task.Commit, task.PR
+	before := len(project.Tasks)
+	if !reviseFromFeedback(project, declined, pull, nil, "owner") || reviseFromFeedback(project, declined, pull, nil, "owner") {
+		test.Fatal("an unchanged revision should be reported exactly once")
+	}
+	if len(project.Tasks) != before || declined.State != projectapi.StateReview || declined.Next != "" {
+		test.Fatalf("the same feedback was sent again after the agent changed nothing: %+v", declined)
+	}
+	changed := reviewedTask(project)
+	changed.Previous, changed.Revisions = task.ID, 1
+	changed.Commit = "newer"
+	later := pullWith(test, `[{"author":{"login":"owner"},"state":"CHANGES_REQUESTED","body":"One more thing.","commit":{"oid":"newer"}}]`)
+	later.HeadRefOid = "newer"
+	if !reviseFromFeedback(project, changed, later, nil, "owner") {
+		test.Fatal("feedback on a revision that did change the code was not sent back")
+	}
+}
