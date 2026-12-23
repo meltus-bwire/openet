@@ -14,6 +14,7 @@ const (
 	maximumPromptMessageBytes = 1500
 	maximumReplyCharacters    = 12000
 	maximumSampleDetailsBytes = 1200
+	maximumSpecCharacters     = 20000
 	maximumSampleTitleBytes   = 75
 	maximumTasksLength        = 12
 	maximumTitleCharacters    = 120
@@ -21,5 +22,6 @@ const (
 	recentMessagesScanned     = 24
 	recentTasksInPrompt       = 24
 	samplePlanSize            = 2
+	specRequest               = "\n" + `When you propose tasks, also add "spec":{"title":"short title","body":"Markdown"} to the JSON: a technical specification of the whole change that covers the goal, the scope and what is out of scope, the design, the affected files and how the result is verified. Leave it out for conversation.`
 	whoUser                   = "User"
 )
