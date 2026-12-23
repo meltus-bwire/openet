@@ -1,9 +1,13 @@
 package infrastructure
 
 import (
+	"context"
+	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
+
+	"github.com/meltus-bwire/openet/internal/shared"
 )
 
 func TestDraftPullRequestsSayTheOwnerHasNotReviewed(test *testing.T) {
@@ -32,13 +36,49 @@ func TestPullRequestClosesTheIssueOfItsTask(test *testing.T) {
 }
 
 func TestNewIssueIsReadFromTheAddressGhPrints(test *testing.T) {
-	number, url, err := issueCreated("Creating issue in acme/app\n\nhttps://github.com/acme/app/issues/34\n")
+	number, url, err := created("Creating issue in acme/app\n\nhttps://github.com/acme/app/issues/34\n", "/issues/")
 	if err != nil || number != 34 || url != "https://github.com/acme/app/issues/34" {
 		test.Fatalf("number=%d url=%q err=%v", number, url, err)
 	}
 	for _, output := range []string{"", "done", "https://github.com/acme/app/pull/34", "https://example.com/acme/app/issues/34", "https://github.com/acme/app/issues/x"} {
-		if _, _, failure := issueCreated(output); failure == nil {
+		if _, _, failure := created(output, "/issues/"); failure == nil {
 			test.Fatalf("accepted %q", output)
 		}
+	}
+}
+
+func gitIn(test *testing.T, folder string, arguments ...string) string {
+	test.Helper()
+	output, err := shared.Git(folder, arguments...)
+	if err != nil {
+		test.Fatal(err)
+	}
+	return output
+}
+
+func TestDocumentIsPushedAsOneNewFileWithoutTouchingTheCheckout(test *testing.T) {
+	origin, repo := filepath.Join(test.TempDir(), "origin.git"), test.TempDir()
+	gitIn(test, test.TempDir(), "init", "--bare", origin)
+	gitIn(test, repo, "init", "-b", "main")
+	gitIn(test, repo, "-c", "user.name=Test", "-c", "user.email=test@example.com", "-c", "commit.gpgsign=false", "commit", "--allow-empty", "-m", "initial")
+	gitIn(test, repo, "config", "commit.gpgsign", "false")
+	gitIn(test, repo, "remote", "add", "origin", origin)
+	head := gitIn(test, repo, "rev-parse", "HEAD")
+	if err := pushDocument(context.Background(), repo, "openet/spec-notes-ab", "docs/specs/notes.md", "# Notes\n", "Spec: Notes"); err != nil {
+		test.Fatal(err)
+	}
+	if gitIn(test, origin, "show", "openet/spec-notes-ab:docs/specs/notes.md") != "# Notes" || gitIn(test, origin, "rev-parse", "openet/spec-notes-ab^") != head {
+		test.Fatal("the branch does not hold the file on top of HEAD")
+	}
+	if changed := gitIn(test, origin, "diff", "--name-only", head, "openet/spec-notes-ab"); changed != "docs/specs/notes.md" {
+		test.Fatalf("changed files: %q", changed)
+	}
+	if gitIn(test, repo, "rev-parse", "HEAD") != head || gitIn(test, repo, "status", "--porcelain") != "" || strings.Count(gitIn(test, repo, "worktree", "list"), "\n") != 0 {
+		test.Fatal("the checkout or its worktree list changed")
+	}
+	gitIn(test, repo, "fetch", "origin", "openet/spec-notes-ab")
+	gitIn(test, repo, "merge", "--ff-only", "FETCH_HEAD")
+	if err := pushDocument(context.Background(), repo, "openet/spec-notes-cd", "docs/specs/notes.md", "# Other\n", "Spec: Other"); err == nil || !strings.Contains(err.Error(), "already exists") {
+		test.Fatalf("an existing file was overwritten: %v", err)
 	}
 }
