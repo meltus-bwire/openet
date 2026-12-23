@@ -1,6 +1,7 @@
 package domain
 
 import (
+	"strings"
 	"testing"
 )
 
@@ -70,5 +71,37 @@ func TestTechnicalSpecsNeedGitHubSyncAndAFolderInsideTheRepository(test *testing
 func TestPlanIssuesNeedGitHubSync(test *testing.T) {
 	if err := (Workflow{Reviewer: "You", PlanIssues: true}).Check(false); err == nil {
 		test.Fatal("issues for planned tasks were accepted without GitHub sync")
+	}
+}
+
+func TestReviewTextSentToAnAgentIsCleanedBeforeItIsLimited(test *testing.T) {
+	review := func(state, body string) reviewBody {
+		entry := reviewBody{Body: body, State: state}
+		entry.Author.Login = "owner"
+		entry.Commit.Oid = "head"
+		return entry
+	}
+	padding := strings.Repeat("<picture><img src=\"https://example.com/badge.svg\" width=\"16\"></picture>", maximumBodyBytes)
+	trusted := func(string) bool { return true }
+	for _, state := range []string{reviewChangesRequested, reviewCommented} {
+		pullData := PullData{HeadRefOid: "head", Reviews: []reviewBody{
+			review(state, "<!-- generated -->\n<details><summary>Handle `<b>` in names.</summary></details>"),
+			review(state, padding+"Close the file."),
+			review(state, "<!-- only markup -->\n<details></details>"),
+		}}
+		remarks := pullData.RequestedChanges(trusted)
+		verb, empty := " requested changes: ", []string{"See the inline comments."}
+		if state == reviewCommented {
+			remarks, verb, empty = pullData.Remarks(trusted), " commented: ", nil
+		}
+		want := append([]string{"Handle `<b>` in names.", "Close the file."}, empty...)
+		if len(remarks) != len(want) {
+			test.Fatalf("%s: got %d remarks, want %d: %+v", state, len(remarks), len(want), remarks)
+		}
+		for index, text := range want {
+			if remarks[index].Text != "owner"+verb+text {
+				test.Fatalf("%s remark %d: %q", state, index, remarks[index].Text)
+			}
+		}
 	}
 }
