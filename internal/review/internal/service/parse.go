@@ -70,8 +70,8 @@ func ParseReview(data string, runErr error) domain.Report {
 	return report
 }
 
-// InlineNotes extracts the review comments made on one commit from paginated GitHub
-// review comments.
+// InlineNotes extracts the review comments first made on one commit from paginated GitHub
+// review comments, leaving out older comments GitHub carried forward to that commit.
 // @param raw the JSON array of pages
 // @param commit the commit to keep comments for
 // @returns up to 60 findings, and an error when raw cannot be decoded.
@@ -80,7 +80,7 @@ func InlineNotes(raw, commit string) ([]domain.Finding, error) {
 		User             struct{ Login string }
 		Body, Path, Side string
 		Line             int
-		Commit           string `json:"commit_id"`
+		Commit           string `json:"original_commit_id"`
 	}
 	if err := json.Unmarshal([]byte(raw), &pages); err != nil {
 		return nil, err
