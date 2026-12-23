@@ -163,6 +163,7 @@ func RouteOne(project *projectapi.Project) bool {
 			if first {
 				prompt = projectapi.Identity(agent) + "Read-only chat. You are the project lead. Convert your engineer's dependency into a precise interface request for the " + dest.ProjectName() + " lead. Reply with only the brief. Do not include secrets, code or file contents.\n" + handoff.Body
 			}
+			specified := planningapi.Specifies(project)
 			handoff.Status = projectapi.HandoffPlanning
 			if first {
 				handoff.Status = projectapi.HandoffRelaying
@@ -174,6 +175,7 @@ func RouteOne(project *projectapi.Project) bool {
 				var reply string
 				var err error
 				var plan []projectapi.Assignment
+				var spec *projectapi.Spec
 				if project.Simulated {
 					err = shared.Delay(ctx, routeOneWaitMilliseconds*time.Millisecond)
 					if first {
@@ -191,7 +193,7 @@ func RouteOne(project *projectapi.Project) bool {
 						reply, err = project.Env.Runner.Run(ctx, agent, project.Root, doc+prompt, false, func(string) {})
 					}
 					if !first && err == nil {
-						reply, plan = planningapi.ParsePlan(reply, ids)
+						reply, plan, spec = planningapi.ParsePlan(reply, ids, specified)
 					}
 				}
 				project.Mu.Lock()
@@ -217,6 +219,7 @@ func RouteOne(project *projectapi.Project) bool {
 					}
 					message := project.Say(agent.ID, handoff.Reply)
 					message.Plan = plan
+					message.Spec = spec
 					message.Route = handoff.ID
 					planningapi.Delegate(project, message)
 					handoff.Message = message.ID

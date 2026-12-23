@@ -151,15 +151,20 @@ func (project *Project) Add(assignment domain.Assignment) *domain.Task {
 	return task
 }
 
-// Plan queues a task from an accepted plan and marks it for a GitHub issue when the
-// workflow creates issues for planned tasks.
+// Plan queues a task from an accepted plan, marks it for a GitHub issue when the workflow
+// creates issues for planned tasks, and marks the technical spec of the plan for
+// publishing when the workflow publishes specs.
 // @param assignment the planned task
-// @param route the handoff route of the message that carried the plan
+// @param message the lead's message that carried the plan
 // @returns the queued task.
-func (project *Project) Plan(assignment domain.Assignment, route string) *domain.Task {
+func (project *Project) Plan(assignment domain.Assignment, message *domain.Message) *domain.Task {
 	task := project.Add(assignment)
-	task.Route = route
+	task.Route = message.Route
+	task.Planned = message.ID
 	task.AwaitIssue = project.Workflow.PlanIssues && project.Workflow.Github
+	if spec := message.Spec; spec != nil && spec.URL == "" && spec.Note == "" && !spec.Publishing {
+		spec.Await = project.Workflow.PlanSpecs && project.Workflow.Github
+	}
 	return task
 }
 

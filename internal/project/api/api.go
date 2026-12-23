@@ -9,6 +9,7 @@ type Assignment = domain.Assignment
 type Conversation = domain.Conversation
 type Handoff = domain.Handoff
 type Message = domain.Message
+type Spec = domain.Spec
 type ProjectSummary = domain.ProjectSummary
 type RouteView = domain.RouteView
 type State = domain.State

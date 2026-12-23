@@ -238,6 +238,20 @@ function options(id, any = false) {
       .join("")
   );
 }
+function specStatus(spec) {
+  if (!spec) return "";
+  if (spec.note) return '<div class="note bad">Spec publishing failed · ' + esc(spec.note) + "</div>";
+  if (!/^https:\/\/github\.com\//.test(spec.url || "")) return "";
+  return (
+    '<div class="proposal"><a href="' +
+    esc(spec.url) +
+    '" target="_blank" rel="noopener noreferrer">Technical spec · ' +
+    esc(spec.title) +
+    " " +
+    icon(nameArrow) +
+    "</a></div>"
+  );
+}
 function chatText(message) {
   const author = agent(message.agent);
   let plan = "";
@@ -245,7 +259,8 @@ function chatText(message) {
     plan = message.decision
       ? '<div class="proposal muted">' +
         (message.decision === decisionAccept ? "Tasks queued" : "Plan dismissed") +
-        "</div>"
+        "</div>" +
+        specStatus(message.spec)
       : action(
           keyProposal,
           "Review plan · " + message.plan.length + " task" + (message.plan.length === 1 ? "" : textS) + " " + icon(nameArrow),
@@ -815,6 +830,13 @@ function proposal(id) {
   show(
     "Review plan",
     Markdown.render(message.body) +
+      (message.spec
+        ? "<details><summary>Technical spec · " +
+          esc(message.spec.title) +
+          "</summary>" +
+          Markdown.render(message.spec.body) +
+          '</details><div class="note">Accepting the plan publishes this spec to GitHub as a draft pull request.</div>'
+        : "") +
       rows +
       '<div class="note">' +
       (state.demo

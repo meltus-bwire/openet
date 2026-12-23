@@ -7,6 +7,7 @@ import (
 var Github = service.Github
 var NextIssue = service.NextIssue
 var NextPublish = service.NextPublish
+var NextSpec = service.NextSpec
 var NextReview = service.NextReview
 var ReviewCLI = service.ReviewCLI
 var ReviewStatus = service.ReviewStatus

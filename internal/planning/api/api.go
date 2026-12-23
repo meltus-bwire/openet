@@ -8,3 +8,4 @@ var Chat = service.Chat
 var Delegate = service.Delegate
 var ParsePlan = service.ParsePlan
 var Prompt = service.Prompt
+var Specifies = service.Specifies

@@ -37,6 +37,7 @@ const (
 	privateExecutableMode           = 0700
 	privateFileMode                 = 0600
 	readOnlyAccess                  = "read-only"
+	specMarker                      = `"spec":`
 	slowTaskMarker                  = "slow-task"
 	toolClaude                      = "claude"
 	toolCodex                       = "codex"
