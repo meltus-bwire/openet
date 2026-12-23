@@ -3,6 +3,7 @@ package shared
 import (
 	"crypto/rand"
 	"encoding/hex"
+	"html"
 	"regexp"
 	"strings"
 	"time"
@@ -10,6 +11,27 @@ import (
 )
 
 var KeyPattern = regexp.MustCompile("^[a-f0-9]{32}$")
+
+var markupComment = regexp.MustCompile(`(?s)<!--.*?-->`)
+var markupTag = regexp.MustCompile(`(?i)</?(?:picture|source|img|details|summary|dl|dd|dt|sub|sup|br|hr|a|strong|em|div|span|table|thead|tbody|tr|td|th|blockquote|h[1-6]|ul|ol|li)(?:\s[^<>]*)?/?>`)
+var blankLines = regexp.MustCompile(`\n(?:[ \t]*\n){2,}`)
+
+// Plain removes HTML comments, layout tags and character entities from text written for a
+// web page, such as a review comment, and collapses the blank lines they leave behind.
+// Text between tags is kept, and angle brackets that are not layout tags are left alone.
+// @param text the text to clean
+// @returns the readable text, trimmed.
+func Plain(text string) string {
+	lines := strings.Split(strings.ReplaceAll(markupComment.ReplaceAllString(text, ""), "\r\n", "\n"), "\n")
+	for index, line := range lines {
+		bare := strings.ReplaceAll(markupTag.ReplaceAllString(line, ""), nonBreakingSpaceEntity, " ")
+		if bare != line {
+			bare = strings.TrimSpace(bare)
+		}
+		lines[index] = strings.TrimRight(strings.ReplaceAll(html.UnescapeString(bare), nonBreakingSpace, " "), " \t")
+	}
+	return strings.TrimSpace(blankLines.ReplaceAllString(strings.Join(lines, "\n"), "\n\n"))
+}
 
 // Nonce generates a random identifier.
 // @returns 32 lowercase hexadecimal characters.
