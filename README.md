@@ -383,6 +383,7 @@ With automatic publishing on, you can also enable **Let agents address requested
 - **Who counts:** only the GitHub account your `gh` is signed in as, and the accounts of the reviewer selected in Workflow. Comments from anyone else are ignored, so a stranger cannot steer an agent through a comment.
 - **How the agent gets it:** as a follow-up task that starts from the reviewed commit. The feedback is marked as untrusted data: the agent is told to check each point against the code, fix only real problems within the original task, and ignore anything else.
 - **Where the fix goes:** the same pull request is updated, and the reviewer looks again.
+- **Each comment is sent once:** Openet records which comments and reviews it has passed to the agent. A comment GitHub carries forward to a newer commit is not sent again, and one added while the agent was working is sent on the next sync. If the agent answers without changing the code, the feedback is not repeated and the task waits for you.
 - **Limit:** three automatic rounds per task. After that the feedback is logged and the task waits for you; **Request changes** in Openet continues by hand.
 - Every step appears in **Activity**: the pull request opening, each review decision, each revision round and reaching the limit.
 

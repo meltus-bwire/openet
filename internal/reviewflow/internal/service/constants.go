@@ -18,6 +18,7 @@ const (
 	maximumRevisions          = 3
 	actionRabbitPr            = "rabbit-pr"
 	decisionApproved          = "Approved"
+	keyCommentPrefix          = "comment:"
 	folderTrees               = "trees"
 	maximumStringBytes        = 2800
 	prefixHttpsGithubCom      = "https://github.com/"

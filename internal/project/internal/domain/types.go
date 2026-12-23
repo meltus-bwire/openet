@@ -27,6 +27,7 @@ type Task struct {
 	PublishNote    string             `json:"publishNote,omitempty"`
 	Revisions      int                `json:"revisions,omitempty"`
 	RevisionsSpent bool               `json:"revisionsSpent,omitempty"`
+	Answered       []string           `json:"answered,omitempty"`
 	Corrected      bool               `json:"corrected,omitempty"`
 	Need           string             `json:"need,omitempty"`
 	Resumes        int                `json:"resumes,omitempty"`
