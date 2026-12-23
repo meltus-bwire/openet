@@ -174,3 +174,25 @@ func TestFirstGitHubFeedbackIsSentAfterAManualRevisionThatChangedNothing(test *t
 		test.Fatal("first-time GitHub feedback was treated as already answered")
 	}
 }
+
+func TestPullRequestLineChangesOnlyWithWhatItShows(test *testing.T) {
+	opened := forgeapi.Pull{Number: 7, State: forgeapi.PullOpen, Decision: "Review required", Checks: "No checks"}
+	commented := opened
+	commented.Notes, commented.Matched, commented.Revision = "coderabbitai · Review in progress", true, "next"
+	commented.Inline = []reviewapi.Finding{{ID: 41, Author: "coderabbitai[bot]", Path: "orders.py", Line: 6, Body: "Query is built from input."}}
+	if headline("BC-101", opened) != "BC-101 · PR #7 · Review required · No checks" || headline("BC-101", commented) != headline("BC-101", opened) {
+		test.Fatalf("new review comments changed the line: %q", headline("BC-101", commented))
+	}
+	approved, failing, conflicted, merged := opened, opened, opened, opened
+	approved.Decision, failing.Checks, conflicted.Conflict, merged.State = decisionApproved, "Failed", true, forgeapi.PullMerged
+	seen := map[string]bool{headline("BC-101", opened): true}
+	for _, pull := range []forgeapi.Pull{approved, failing, conflicted, merged} {
+		if seen[headline("BC-101", pull)] {
+			test.Fatalf("a visible change did not change the line: %q", headline("BC-101", pull))
+		}
+		seen[headline("BC-101", pull)] = true
+	}
+	if headline("BC-101", merged) != "BC-101 merged · PR #7" {
+		test.Fatalf("merged line: %q", headline("BC-101", merged))
+	}
+}
