@@ -3,6 +3,7 @@ package service
 import (
 	conversationapi "github.com/meltus-bwire/openet/internal/conversation/api"
 	handoffapi "github.com/meltus-bwire/openet/internal/handoff/api"
+	planningapi "github.com/meltus-bwire/openet/internal/planning/api"
 	projectapi "github.com/meltus-bwire/openet/internal/project/api"
 	reviewflowapi "github.com/meltus-bwire/openet/internal/reviewflow/api"
 	tasksapi "github.com/meltus-bwire/openet/internal/tasks/api"
@@ -17,6 +18,7 @@ func Schedule(project *projectapi.Project) {
 		reviewflowapi.NextPublish(project)
 		reviewflowapi.NextSpec(project)
 		reviewflowapi.NextIssue(project)
+		planningapi.NextBrief(project)
 		tasksapi.Dispatch(project)
 		conversationapi.TalkOne(project)
 		return
@@ -40,7 +42,7 @@ func Schedule(project *projectapi.Project) {
 			if nextProject.Paused || nextProject.Closing || nextProject.Failure != nil {
 				continue
 			}
-			if !handoffapi.RouteOne(nextProject) {
+			if !handoffapi.RouteOne(nextProject) && !planningapi.NextBrief(nextProject) {
 				tasksapi.Dispatch(nextProject)
 			}
 			if project.BusyCount() > before {
