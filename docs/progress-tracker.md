@@ -51,7 +51,7 @@ Newest first. Max 15.
 | Date | Change | Ref |
 |---|---|---|
 | 2026-12-23 | The owner's own review comments on a pull request start a revision | none |
-| 2026-12-23 | Review loop sends each comment once: carried-forward comments and unchanged revisions no longer repeat | none |
+| 2026-12-23 | Review loop records what it sent, so each comment reaches the agent once and late comments are not lost | none |
 | 2026-12-23 | Office CTO: one read-only agent that briefs the lead of every chosen project | none |
 | 2026-12-23 | Optional technical spec written by the lead with each plan, published as a draft pull request | none |
 | 2026-12-22 | Optional GitHub issue for each task of an accepted plan, closed by the task's pull request | none |

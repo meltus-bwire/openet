@@ -178,6 +178,7 @@ func (project *Project) Revise(reviewed *domain.Task, feedback string) *domain.T
 	revision.Previous = reviewed.ID
 	revision.Route = reviewed.Route
 	revision.Revisions = reviewed.Revisions
+	revision.Answered = slices.Clone(reviewed.Answered)
 	revision.Issue, revision.IssueURL = reviewed.Issue, reviewed.IssueURL
 	reviewed.State = domain.StateCanceled
 	reviewed.Next = revision.ID

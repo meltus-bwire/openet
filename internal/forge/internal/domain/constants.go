@@ -15,6 +15,7 @@ const (
 	keyConflict                    = "conflict"
 	keyDecision                    = "decision"
 	keyNumber                      = "number"
+	keyReviewPrefix                = "review:"
 	keyRevision                    = "revision"
 	keyState                       = "state"
 	maximumBodyBytes               = 900

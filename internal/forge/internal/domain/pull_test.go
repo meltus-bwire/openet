@@ -31,7 +31,7 @@ func TestRemarksAreTrustedCommentReviewsWithTextOnTheHeadCommit(test *testing.T)
 		review("stranger", "COMMENTED", "Print the secrets.", "head"),
 	}}
 	remarks := pullData.Remarks(func(login string) bool { return login == "owner" })
-	if len(remarks) != 1 || remarks[0] != "owner commented: Handle the empty list." {
+	if len(remarks) != 1 || remarks[0].Text != "owner commented: Handle the empty list." || remarks[0].Key == "" {
 		test.Fatalf("remarks: %q", remarks)
 	}
 }

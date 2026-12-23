@@ -70,8 +70,9 @@ func ParseReview(data string, runErr error) domain.Report {
 	return report
 }
 
-// InlineNotes extracts the review comments first made on one commit from paginated GitHub
-// review comments, leaving out older comments GitHub carried forward to that commit.
+// InlineNotes extracts the review comments that apply to one commit from paginated GitHub
+// review comments, each with its GitHub ID. GitHub carries an older comment forward to a
+// newer commit when its line is unchanged, so the same ID can appear for several commits.
 // @param raw the JSON array of pages
 // @param commit the commit to keep comments for
 // @returns up to 60 findings, and an error when raw cannot be decoded.
@@ -80,7 +81,8 @@ func InlineNotes(raw, commit string) ([]domain.Finding, error) {
 		User             struct{ Login string }
 		Body, Path, Side string
 		Line             int
-		Commit           string `json:"original_commit_id"`
+		ID               int64
+		Commit           string `json:"commit_id"`
 	}
 	if err := json.Unmarshal([]byte(raw), &pages); err != nil {
 		return nil, err
@@ -91,7 +93,7 @@ func InlineNotes(raw, commit string) ([]domain.Finding, error) {
 			if entry.Commit != commit || entry.Line < 1 || entry.Body == "" {
 				continue
 			}
-			findings = append(findings, domain.Finding{Author: entry.User.Login, Path: shared.Limit(entry.Path, maximumPathBytes), Line: entry.Line, Body: shared.Limit(entry.Body, maximumBodyBytes), Side: entry.Side})
+			findings = append(findings, domain.Finding{ID: entry.ID, Author: entry.User.Login, Path: shared.Limit(entry.Path, maximumPathBytes), Line: entry.Line, Body: shared.Limit(entry.Body, maximumBodyBytes), Side: entry.Side})
 			if len(findings) >= maximumFindingsLength {
 				return findings, nil
 			}
