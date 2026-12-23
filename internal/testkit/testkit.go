@@ -48,6 +48,11 @@ func FakeProvider() {
 		if strings.Contains(line, specMarker) {
 			reply = `{"reply":"Plan ready","tasks":[{"agent":2,"title":"Implement"},{"agent":3,"title":"Review"}],"spec":{"title":"Notes: a first version!","body":"## Goal\nKeep notes."}}`
 		}
+	} else if strings.Contains(line, briefsMarker) {
+		if !read {
+			os.Exit(exitWriteAttemptInChat)
+		}
+		reply = briefsFor(line)
 	} else {
 		if _, failure := os.Stat(".git"); failure != nil {
 			os.Exit(exitNotAWorktree)
@@ -76,6 +81,20 @@ func FakeProvider() {
 	}
 	os.Exit(0)
 
+}
+
+func briefsFor(prompt string) string {
+	briefs := map[string]string{}
+	for _, line := range strings.Split(prompt, "\n") {
+		var projects map[string]json.RawMessage
+		if text, found := strings.CutPrefix(line, projectsPrefix); found && json.Unmarshal([]byte(text), &projects) == nil {
+			for id := range projects {
+				briefs[id] = "Ship the notes feature in " + id
+			}
+		}
+	}
+	data, _ := json.Marshal(map[string]any{keyBriefs: briefs})
+	return string(data)
 }
 
 // Check fails the test when an error is present.
