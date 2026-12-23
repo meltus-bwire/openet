@@ -383,6 +383,17 @@ To track planned work on GitHub, enable **Create a GitHub issue for each planned
 - **Closing:** the pull request of the task, published by hand or automatically, says `Closes #N`, so merging it closes the issue. A follow-up task after **Request changes** keeps the same issue.
 - Tasks you assign by hand, outside a plan, get no issue.
 
+### Have the lead write a technical spec
+
+To turn your instructions into a written spec on GitHub, enable **Have the lead write a technical spec** under **Settings → Workflow**. It needs **Sync GitHub pull requests** to be on.
+
+- **What the lead writes:** with each plan, a spec in Markdown that covers the goal, the scope, the design, the affected files and how the result is verified. You read it in **Review plan**, above the tasks.
+- **When it is published:** when the plan is accepted, by you or by automatic assignment. A plan you dismiss publishes nothing.
+- **How it is published:** Openet commits the spec as one new file, `docs/specs/<title>.md`, on its own branch cut from the current Git HEAD, and opens a **draft** pull request for it under the GitHub account your `gh` is signed in as. Your checkout is not touched, and the lead stays read-only. Change the folder with **Spec folder**; it must be a path inside the repository.
+- **Review it like code:** the spec is written by a model. Read it on the pull request, edit it there, and merge it yourself. On a public repository it is public as soon as the plan is accepted.
+- **With issues on:** issues are created after the spec is published, and each one links to the spec's pull request.
+- **If publishing fails**, for example because a spec with the same file name exists, the reason is shown under the plan in chat and the tasks carry on. Openet does not retry by itself.
+
 ### Set CodeRabbit up for the loop
 
 For CodeRabbit's GitHub app to take part, install it on the repository and add a `.coderabbit.yaml` to the repository root. Two settings matter for Openet:
