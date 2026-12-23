@@ -50,6 +50,7 @@ Newest first. Max 15.
 
 | Date | Change | Ref |
 |---|---|---|
+| 2026-12-23 | Office CTO: one read-only agent that briefs the lead of every chosen project | none |
 | 2026-12-23 | Optional technical spec written by the lead with each plan, published as a draft pull request | none |
 | 2026-12-22 | Optional GitHub issue for each task of an accepted plan, closed by the task's pull request | none |
 | 2026-12-22 | Office-wide instructions for every agent and an office-wide review workflow | none |
