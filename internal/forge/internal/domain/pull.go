@@ -2,6 +2,8 @@ package domain
 
 import (
 	"errors"
+	"regexp"
+	"slices"
 	"strings"
 
 	reviewapi "github.com/meltus-bwire/openet/internal/review/api"
@@ -16,6 +18,8 @@ type Workflow struct {
 	AutoPublish bool   `json:"autoPublish,omitempty"`
 	AutoRevise  bool   `json:"autoRevise,omitempty"`
 	PlanIssues  bool   `json:"planIssues,omitempty"`
+	PlanSpecs   bool   `json:"planSpecs,omitempty"`
+	SpecFolder  string `json:"specFolder,omitempty"`
 }
 
 // Check validates the review and GitHub settings against the installed tools.
@@ -45,7 +49,24 @@ func (workflow Workflow) Check(demo bool) error {
 	if workflow.PlanIssues && !workflow.Github {
 		return errors.New("enable GitHub sync before creating issues for planned tasks")
 	}
+	if workflow.PlanSpecs && !workflow.Github {
+		return errors.New("enable GitHub sync before publishing technical specs")
+	}
+	if !folderPattern.MatchString(workflow.SpecsFolder()) || strings.Contains(workflow.SpecsFolder(), "..") || slices.Contains(strings.Split(strings.ToLower(workflow.SpecsFolder()), "/"), folderGit) {
+		return errors.New("the spec folder must be a path inside the repository, such as " + defaultSpecFolder)
+	}
 	return nil
+}
+
+var folderPattern = regexp.MustCompile(`^[A-Za-z0-9._-]+(/[A-Za-z0-9._-]+){0,7}$`)
+
+// SpecsFolder names the repository folder that receives technical specs.
+// @returns the configured folder, or the default when none is set.
+func (workflow Workflow) SpecsFolder() string {
+	if workflow.SpecFolder == "" {
+		return defaultSpecFolder
+	}
+	return workflow.SpecFolder
 }
 
 type Pull struct {
