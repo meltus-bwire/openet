@@ -10,6 +10,8 @@ const (
 	checksPassing                  = "Passing"
 	checksPending                  = "Pending"
 	decisionApproved               = "Approved"
+	defaultSpecFolder              = "docs/specs"
+	folderGit                      = ".git"
 	keyConflict                    = "conflict"
 	keyDecision                    = "decision"
 	keyNumber                      = "number"
