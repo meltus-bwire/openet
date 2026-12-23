@@ -113,3 +113,31 @@ func TestOriginMayUseAnyGitHubAddressIncludingSSHOverPort443(test *testing.T) {
 		}
 	}
 }
+
+func TestEveryPushAddressOfTheOriginMustBeTheSameGitHubRepository(test *testing.T) {
+	both := "ssh://git@ssh.github.com:443/acme/app.git\nhttps://github.com/Acme/App.git\n"
+	if repo, err := destination(both); err != nil || repo != "Acme/App" {
+		test.Fatalf("two addresses of one repository: repo=%q err=%v", repo, err)
+	}
+	for name, remotes := range map[string]string{
+		"second repository": "ssh://git@ssh.github.com:443/acme/app.git\nhttps://github.com/other/app.git",
+		"second host":       "https://github.com/acme/app.git\nhttps://gitlab.com/acme/app.git",
+		"first host":        "https://example.com/acme/app.git\nhttps://github.com/acme/app.git",
+		"none":              "",
+	} {
+		if repo, err := destination(remotes); err == nil {
+			test.Fatalf("%s: accepted as %q", name, repo)
+		}
+	}
+}
+
+func TestOriginCheckReadsEveryPushAddress(test *testing.T) {
+	repo := test.TempDir()
+	gitIn(test, repo, "init", "-b", "main")
+	gitIn(test, repo, "remote", "add", "origin", "https://github.com/acme/app.git")
+	gitIn(test, repo, "remote", "set-url", "--add", "--push", "origin", "https://github.com/acme/app.git")
+	gitIn(test, repo, "remote", "set-url", "--add", "--push", "origin", "https://example.com/elsewhere/app.git")
+	if err := matchOrigin(context.Background(), repo); err == nil || !strings.Contains(err.Error(), "expected a GitHub origin") {
+		test.Fatalf("a second push address outside GitHub was not refused: %v", err)
+	}
+}
