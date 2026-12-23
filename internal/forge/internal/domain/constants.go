@@ -24,6 +24,7 @@ const (
 	maximumReviewerCharacters      = 64
 	mergeableCONFLICTING           = "CONFLICTING"
 	reviewChangesRequested         = "CHANGES_REQUESTED"
+	reviewCommented                = "COMMENTED"
 	reviewDecisionAPPROVED         = "APPROVED"
 	reviewDecisionCHANGESREQUESTED = "CHANGES_REQUESTED"
 	toolGh                         = "gh"

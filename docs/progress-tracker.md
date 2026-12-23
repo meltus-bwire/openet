@@ -43,7 +43,6 @@ Confirmed defects not yet fixed. Max 10.
 | Issue | Impact | Ref |
 |---|---|---|
 | `TestLegacyImport` fails where `python3` is the Windows Store stub | Windows developers running `go test ./...` | none |
-| The owner cannot start the review loop: GitHub refuses a change request on a pull request the same account opened | Anyone using automatic revisions without a reviewer app | none |
 
 ## Done
 
@@ -51,6 +50,7 @@ Newest first. Max 15.
 
 | Date | Change | Ref |
 |---|---|---|
+| 2026-12-23 | The owner's own review comments on a pull request start a revision | none |
 | 2026-12-23 | Review loop records what it sent, so each comment reaches the agent once and late comments are not lost | none |
 | 2026-12-23 | Office CTO: one read-only agent that briefs the lead of every chosen project | none |
 | 2026-12-23 | Optional technical spec written by the lead with each plan, published as a draft pull request | none |
@@ -65,4 +65,3 @@ Newest first. Max 15.
 | 2026-12-19 | No magic values in Go, JavaScript or Python; dashboard constants live in web/constants.js | none |
 | 2026-12-19 | Providers, reviewers, environments, speech engines, manifests and actions are catalog entries | none |
 | 2026-12-19 | Workspace is split into project, planning, handoff, tasks, conversation, reviewflow, workspace | none |
-| 2026-12-19 | No single-character names in Go, JavaScript or Python; only functions carry docstrings | none |

@@ -192,7 +192,7 @@ func feedbackFor(pullData forgeapi.PullData, inline []reviewapi.Finding, tool, o
 		return owner != "" && strings.EqualFold(strings.TrimSuffix(login, botSuffix), owner)
 	}
 	isReviewer := func(login string) bool { return reviewapi.ReviewerMatches(tool, login) }
-	fromOwner := pullData.RequestedChanges(isOwner)
+	fromOwner := append(pullData.RequestedChanges(isOwner), pullData.Remarks(isOwner)...)
 	var points, keys []string
 	include := func(key, point string) {
 		if slices.Contains(answered, key) || slices.Contains(keys, key) {
@@ -205,7 +205,7 @@ func feedbackFor(pullData forgeapi.PullData, inline []reviewapi.Finding, tool, o
 		include(request.Key, request.Text)
 	}
 	for _, note := range inline {
-		if !isReviewer(note.Author) && !(isOwner(note.Author) && len(fromOwner) > 0) {
+		if !isReviewer(note.Author) && !isOwner(note.Author) {
 			continue
 		}
 		include(commentKey(note), fmt.Sprintf("%s at %s:%d: %s", note.Author, note.Path, note.Line, shared.Limit(note.Body, maximumFeedbackPointBytes)))

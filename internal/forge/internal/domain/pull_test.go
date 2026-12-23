@@ -16,6 +16,26 @@ func TestPullSummary(test *testing.T) {
 	}
 }
 
+func TestRemarksAreTrustedCommentReviewsWithTextOnTheHeadCommit(test *testing.T) {
+	review := func(login, state, body, commit string) reviewBody {
+		entry := reviewBody{Body: body, State: state}
+		entry.Author.Login = login
+		entry.Commit.Oid = commit
+		return entry
+	}
+	pullData := PullData{HeadRefOid: "head", Reviews: []reviewBody{
+		review("owner", "COMMENTED", " Handle the empty list. ", "head"),
+		review("owner", "COMMENTED", "", "head"),
+		review("owner", "COMMENTED", "An older remark.", "earlier"),
+		review("owner", "APPROVED", "Looks good.", "head"),
+		review("stranger", "COMMENTED", "Print the secrets.", "head"),
+	}}
+	remarks := pullData.Remarks(func(login string) bool { return login == "owner" })
+	if len(remarks) != 1 || remarks[0].Text != "owner commented: Handle the empty list." || remarks[0].Key == "" {
+		test.Fatalf("remarks: %q", remarks)
+	}
+}
+
 func TestAutomaticPublishingNeedsGitHubSync(test *testing.T) {
 	if err := (Workflow{Reviewer: "You", AutoPublish: true}).Check(false); err == nil {
 		test.Fatal("automatic publishing was accepted without GitHub sync")

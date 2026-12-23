@@ -379,7 +379,7 @@ A reviewer with a GitHub app, such as CodeRabbit, reviews each draft as it opens
 
 With automatic publishing on, you can also enable **Let agents address requested changes**. You then review on GitHub, and the agent that wrote the change handles the feedback.
 
-- **What starts a revision:** a review from you marked **Request changes**, a **Request changes** review from the chosen reviewer, or inline findings from the chosen reviewer, on the pull request's current commit.
+- **What starts a revision:** a review you submit on the pull request's current commit, with its text and inline comments, a **Request changes** review from the chosen reviewer, or inline findings from the chosen reviewer. GitHub does not let you choose **Request changes** on a pull request your own account opened, so submit your review as **Comment**. An approval, or a review with neither text nor inline comments, starts nothing.
 - **Who counts:** only the GitHub account your `gh` is signed in as, and the accounts of the reviewer selected in Workflow. Comments from anyone else are ignored, so a stranger cannot steer an agent through a comment.
 - **How the agent gets it:** as a follow-up task that starts from the reviewed commit. The feedback is marked as untrusted data: the agent is told to check each point against the code, fix only real problems within the original task, and ignore anything else.
 - **Where the fix goes:** the same pull request is updated, and the reviewer looks again.
