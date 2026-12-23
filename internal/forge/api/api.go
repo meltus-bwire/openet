@@ -14,6 +14,7 @@ var Viewer = infrastructure.Viewer
 
 type Pull = domain.Pull
 type PullData = domain.PullData
+type Remark = domain.Remark
 
 var RequestReview = infrastructure.RequestReview
 
