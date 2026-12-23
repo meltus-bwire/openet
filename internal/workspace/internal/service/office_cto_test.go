@@ -114,3 +114,23 @@ func TestBriefWaitsWhileTheLeadIsBusy(test *testing.T) {
 		test.Fatal("a brief was delivered while the queue was paused")
 	}
 }
+
+func TestOfficeCTOGetsTheStandardNetworkOfAnIsolatedEnvironment(test *testing.T) {
+	project, _, _ := fixture(test)
+	for mode, network := range map[string]string{"sbx": "policy", "docker": "restricted", "native": ""} {
+		profile := agentapi.Agent{Name: "Ada", Role: "CTO", Provider: "claude", Timeout: 5, Sandbox: agentapi.Sandbox{Mode: mode}}
+		act(test, project, domain.Command{Action: "office-cto", Revision: project.OfficeSettings.Revision, Profile: profile})
+		if cto := project.OfficeSettings.CTO; cto == nil || cto.Sandbox.Mode != mode || cto.Sandbox.Network != network {
+			test.Fatalf("%s: %+v", mode, cto)
+		}
+	}
+	offline := agentapi.Agent{Name: "Ada", Role: "CTO", Provider: "claude", Timeout: 5, Sandbox: agentapi.Sandbox{Mode: "docker", Network: "offline"}}
+	act(test, project, domain.Command{Action: "office-cto", Revision: project.OfficeSettings.Revision, Profile: offline})
+	if project.OfficeSettings.CTO.Sandbox.Network != "offline" {
+		test.Fatal("a network mode that was chosen explicitly was replaced")
+	}
+	wrong := agentapi.Agent{Name: "Ada", Role: "CTO", Provider: "claude", Timeout: 5, Sandbox: agentapi.Sandbox{Mode: "sbx", Network: "restricted"}}
+	if _, err := Apply(project, context.Background(), domain.Command{Action: "office-cto", Revision: project.OfficeSettings.Revision, Profile: wrong}); err == nil {
+		test.Fatal("a network mode the environment does not offer was accepted")
+	}
+}
