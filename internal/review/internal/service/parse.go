@@ -90,10 +90,11 @@ func InlineNotes(raw, commit string) ([]domain.Finding, error) {
 	var findings []domain.Finding
 	for _, page := range pages {
 		for _, entry := range page {
-			if entry.Commit != commit || entry.Line < 1 || entry.Body == "" {
+			body := shared.Plain(entry.Body)
+			if entry.Commit != commit || entry.Line < 1 || body == "" {
 				continue
 			}
-			findings = append(findings, domain.Finding{ID: entry.ID, Author: entry.User.Login, Path: shared.Limit(entry.Path, maximumPathBytes), Line: entry.Line, Body: shared.Limit(entry.Body, maximumBodyBytes), Side: entry.Side})
+			findings = append(findings, domain.Finding{ID: entry.ID, Author: entry.User.Login, Path: shared.Limit(entry.Path, maximumPathBytes), Line: entry.Line, Body: shared.Limit(body, maximumBodyBytes), Side: entry.Side})
 			if len(findings) >= maximumFindingsLength {
 				return findings, nil
 			}
