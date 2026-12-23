@@ -151,20 +151,22 @@ func github(project *projectapi.Project, ctx context.Context, action, id string,
 				info.Revision = task2.PR.Revision
 			}
 			if !reflect.DeepEqual(task2.PR, &info) {
+				shown := ""
+				if task2.PR != nil {
+					shown = headline(task2.ID, *task2.PR)
+				}
 				info.Revision = shared.Nonce()
 				changed = true
 				task2.PR = &info
-				event := fmt.Sprintf("%s · PR #%d · %s · %s", task2.ID, otherPullData.Number, info.Decision, info.Checks)
 				if info.State == forgeapi.PullMerged {
 					task2.State = projectapi.StateDone
 					handoffapi.ReportTask(project, task2)
-					event = fmt.Sprintf("%s merged · PR #%d", task2.ID, otherPullData.Number)
-				} else if info.Conflict {
-					event += " · Merge conflict"
 				}
-				project.Event(task2.Agent, event)
-				if info.Decision == decisionApproved || info.State == forgeapi.PullMerged || info.Conflict {
-					project.Say(task2.Agent, event).Task = task2.ID
+				if event := headline(task2.ID, info); event != shown {
+					project.Event(task2.Agent, event)
+					if info.Decision == decisionApproved || info.State == forgeapi.PullMerged || info.Conflict {
+						project.Say(task2.Agent, event).Task = task2.ID
+					}
 				}
 			}
 			if revising && project.Workflow.AutoRevise && reviseFromFeedback(project, task2, otherPullData, info.Inline, owner) {
@@ -186,6 +188,17 @@ func github(project *projectapi.Project, ctx context.Context, action, id string,
 const PublishLimit = 5 * time.Minute
 
 const syncLimit = 27 * time.Second
+
+func headline(id string, pull forgeapi.Pull) string {
+	if pull.State == forgeapi.PullMerged {
+		return fmt.Sprintf("%s merged · PR #%d", id, pull.Number)
+	}
+	line := fmt.Sprintf("%s · PR #%d · %s · %s", id, pull.Number, pull.Decision, pull.Checks)
+	if pull.Conflict {
+		line += " · Merge conflict"
+	}
+	return line
+}
 
 func feedbackFor(pullData forgeapi.PullData, inline []reviewapi.Finding, tool, owner string, answered []string) (string, []string) {
 	isOwner := func(login string) bool {
