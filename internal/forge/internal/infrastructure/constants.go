@@ -36,6 +36,7 @@ const (
 	argumentRemote                   = "remote"
 	argumentRepo                     = "repo"
 	argumentView                     = "view"
+	flagAll                          = "--all"
 	flagBody                         = "--body"
 	flagDraft                        = "--draft"
 	flagHead                         = "--head"
