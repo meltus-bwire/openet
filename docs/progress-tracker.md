@@ -50,6 +50,7 @@ Newest first. Max 15.
 
 | Date | Change | Ref |
 |---|---|---|
+| 2026-12-23 | Review text is cleaned of HTML markup before it is stored or sent to an agent | none |
 | 2026-12-23 | Activity logs a pull request line only when its state, decision or checks change | none |
 | 2026-12-23 | Publishing accepts ssh:// GitHub origins, including SSH over port 443 | none |
 | 2026-12-23 | The owner's own review comments on a pull request start a revision | none |
@@ -64,4 +65,3 @@ Newest first. Max 15.
 | 2026-12-21 | Custom reviewers from a definitions file, with text and SARIF output | none |
 | 2026-12-21 | Interactive runs: an agent's coding task runs in its own live terminal, with automatic finish unless the user types | none |
 | 2026-12-19 | Dashboard terminal: a host shell and a shell in each agent's sandbox, on a real pseudo terminal | none |
-| 2026-12-19 | No magic values in Go, JavaScript or Python; dashboard constants live in web/constants.js | none |
