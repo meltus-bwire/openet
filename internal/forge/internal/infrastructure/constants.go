@@ -50,6 +50,9 @@ const (
 	pathIssues                       = "/issues/"
 	prefixGitGithubCom               = "git@github.com:"
 	prefixHttpsGithubCom             = "https://github.com/"
+	prefixSshGithubCom               = "ssh://git@github.com/"
+	prefixSshGithubCom22             = "ssh://git@github.com:22/"
+	prefixSshGithubCom443            = "ssh://git@ssh.github.com:443/"
 	toolGh                           = "gh"
 	toolGit                          = "git"
 )
