@@ -5,6 +5,7 @@ import (
 	"github.com/meltus-bwire/openet/internal/forge/internal/infrastructure"
 )
 
+var CreateIssue = infrastructure.CreateIssue
 var InlineComments = infrastructure.InlineComments
 var ListPulls = infrastructure.ListPulls
 var PublishBranch = infrastructure.PublishBranch
