@@ -373,6 +373,16 @@ With automatic publishing on, you can also enable **Let agents address requested
 - **Limit:** three automatic rounds per task. After that the feedback is logged and the task waits for you; **Request changes** in Openet continues by hand.
 - Every step appears in **Activity**: the pull request opening, each review decision, each revision round and reaching the limit.
 
+### Create GitHub issues from the lead's plan
+
+To track planned work on GitHub, enable **Create a GitHub issue for each planned task** under **Settings → Workflow**. It needs **Sync GitHub pull requests** to be on.
+
+- **When:** when a plan from the team lead is accepted, by you or by automatic assignment. A plan you reject creates nothing.
+- **What is created:** one issue per task, under the GitHub account your `gh` is signed in as. The title is the task title and the text is the assignment the lead wrote, followed by the Openet task ID. Read the plan before you accept it: its text becomes public on a public repository.
+- **The task does not wait:** the worker starts right away. If the issue cannot be created, the task shows the reason and carries on without one. Openet does not retry by itself.
+- **Closing:** the pull request of the task, published by hand or automatically, says `Closes #N`, so merging it closes the issue. A follow-up task after **Request changes** keeps the same issue.
+- Tasks you assign by hand, outside a plan, get no issue.
+
 ### Set CodeRabbit up for the loop
 
 For CodeRabbit's GitHub app to take part, install it on the repository and add a `.coderabbit.yaml` to the repository root. Two settings matter for Openet:
