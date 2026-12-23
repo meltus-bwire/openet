@@ -23,6 +23,7 @@ type Task struct {
 	Issue          int                `json:"issue,omitempty"`
 	IssueURL       string             `json:"issueUrl,omitempty"`
 	IssueNote      string             `json:"issueNote,omitempty"`
+	Planned        string             `json:"planned,omitempty"`
 	PublishNote    string             `json:"publishNote,omitempty"`
 	Revisions      int                `json:"revisions,omitempty"`
 	RevisionsSpent bool               `json:"revisionsSpent,omitempty"`
@@ -58,6 +59,15 @@ type Task struct {
 	Sample   bool     `json:"sample,omitempty"`
 }
 
+type Spec struct {
+	Title      string `json:"title"`
+	Body       string `json:"body"`
+	Await      bool   `json:"await,omitempty"`
+	Publishing bool   `json:"-"`
+	URL        string `json:"url,omitempty"`
+	Note       string `json:"note,omitempty"`
+}
+
 type Message struct {
 	Room     string       `json:"room,omitempty"`
 	Scene    string       `json:"scene,omitempty"`
@@ -72,6 +82,7 @@ type Message struct {
 	Pending  bool         `json:"pending,omitempty"`
 	Decision string       `json:"decision,omitempty"`
 	Plan     []Assignment `json:"plan,omitempty"`
+	Spec     *Spec        `json:"spec,omitempty"`
 }
 
 type State struct {
