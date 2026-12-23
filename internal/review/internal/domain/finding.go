@@ -1,6 +1,7 @@
 package domain
 
 type Finding struct {
+	ID       int64  `json:"id,omitempty"`
 	Author   string `json:"author"`
 	Path     string `json:"path"`
 	Line     int    `json:"line"`
