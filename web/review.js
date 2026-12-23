@@ -145,7 +145,13 @@ const Review = (() => {
             (state.workflow.autoRevise ? autoReviseChecked : "") +
             '>Let agents address requested changes</label><p class="muted">When you request changes on the pull request, or the chosen reviewer leaves findings on it, the agent gets that feedback and updates the same pull request. Only your GitHub account and the chosen reviewer count; other people’s comments are ignored. Up to three rounds per task. Needs automatic publishing.</p><label class="check"><input type="checkbox" name="planIssues" ' +
             (state.workflow.planIssues ? planIssuesChecked : "") +
-            '>Create a GitHub issue for each planned task</label><p class="muted">When a plan from the team lead is accepted, Openet opens one issue per task under your GitHub account, with the assignment written by the lead as its text. The pull request of the task then closes its issue. Needs GitHub sync.</p>') +
+            '>Create a GitHub issue for each planned task</label><p class="muted">When a plan from the team lead is accepted, Openet opens one issue per task under your GitHub account, with the assignment written by the lead as its text. The pull request of the task then closes its issue. Needs GitHub sync.</p><label class="check"><input type="checkbox" name="planSpecs" ' +
+            (state.workflow.planSpecs ? planSpecsChecked : "") +
+            '>Have the lead write a technical spec</label><p class="muted">The team lead adds a technical spec to each plan. When you accept the plan, Openet commits the spec as a Markdown file on its own branch and opens a draft pull request for it under your GitHub account. Needs GitHub sync.</p><label id="spec-folder">Spec folder<input maxlength="120" name="specFolder" placeholder="' +
+            specFolderDefault +
+            '" value="' +
+            esc(state.workflow.specFolder || "") +
+            '"></label>') +
         '<p class="muted">A reviewer with a local CLI can review the submitted commit with that signed-in CLI, and one with a GitHub app can be asked for a review on a GitHub PR. Other reviewers are tracked by account. GitHub PR requests require confirmation.</p>' +
         (state.demo
           ? ""
@@ -167,6 +173,8 @@ const Review = (() => {
         formElement.elements.autoPublish.disabled = !formElement.elements.github.checked;
         formElement.elements.autoRevise.disabled = formElement.elements.autoPublish.disabled || !formElement.elements.autoPublish.checked;
         formElement.elements.planIssues.disabled = !formElement.elements.github.checked;
+        formElement.elements.planSpecs.disabled = !formElement.elements.github.checked;
+        queryElement("#spec-folder").hidden = formElement.elements.planSpecs.disabled || !formElement.elements.planSpecs.checked;
       }
     }
     formElement.onchange = showCustom;
@@ -183,6 +191,8 @@ const Review = (() => {
           autoPublish: formElement.elements.github.checked && !!formElement.elements.autoPublish?.checked,
           autoRevise: formElement.elements.github.checked && !!formElement.elements.autoPublish?.checked && !!formElement.elements.autoRevise?.checked,
           planIssues: formElement.elements.github.checked && !!formElement.elements.planIssues?.checked,
+          planSpecs: formElement.elements.github.checked && !!formElement.elements.planSpecs?.checked,
+          specFolder: formElement.elements.specFolder?.value.trim() || "",
           reviewNew: !!reviewerNamed(reviewer)?.local && !!formElement.elements.reviewNew?.checked,
           correct: !!reviewerNamed(reviewer)?.local && !!formElement.elements.reviewNew?.checked && !!formElement.elements.correct?.checked,
           reviewer: reviewer === reviewerCustom ? formElement.elements.custom.value.trim() : reviewer,
