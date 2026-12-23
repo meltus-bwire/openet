@@ -31,6 +31,23 @@ func TestAutomaticRevisionsNeedAutomaticPublishing(test *testing.T) {
 	}
 }
 
+func TestTechnicalSpecsNeedGitHubSyncAndAFolderInsideTheRepository(test *testing.T) {
+	if err := (Workflow{Reviewer: "You", PlanSpecs: true}).Check(false); err == nil {
+		test.Fatal("technical specs were accepted without GitHub sync")
+	}
+	if folder := (Workflow{}).SpecsFolder(); folder != "docs/specs" {
+		test.Fatalf("default folder: %q", folder)
+	}
+	if err := (Workflow{Reviewer: "You", SpecFolder: "design/specs"}).Check(false); err != nil {
+		test.Fatalf("a plain folder was rejected: %v", err)
+	}
+	for _, folder := range []string{"/etc", "../outside", "docs/../../outside", "docs\\specs", "C:/specs", "docs/", "docs//specs", "a b", ".git/hooks", "docs/.GIT"} {
+		if err := (Workflow{Reviewer: "You", SpecFolder: folder}).Check(false); err == nil {
+			test.Fatalf("folder %q was accepted", folder)
+		}
+	}
+}
+
 func TestPlanIssuesNeedGitHubSync(test *testing.T) {
 	if err := (Workflow{Reviewer: "You", PlanIssues: true}).Check(false); err == nil {
 		test.Fatal("issues for planned tasks were accepted without GitHub sync")
