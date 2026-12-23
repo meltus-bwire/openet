@@ -31,7 +31,7 @@ func TestReviewCompletion(test *testing.T) {
 }
 
 func TestInlineNotes(test *testing.T) {
-	raw := `[[{"user":{"login":"coderabbitai[bot]"},"path":"main.go","line":8,"commit_id":"new","body":"Current"},{"path":"main.go","line":8,"commit_id":"before","body":"Stale"}]]`
+	raw := `[[{"user":{"login":"coderabbitai[bot]"},"path":"main.go","line":8,"commit_id":"new","original_commit_id":"new","body":"Current"},{"path":"main.go","line":8,"commit_id":"before","original_commit_id":"before","body":"Stale"},{"path":"main.go","line":9,"commit_id":"new","original_commit_id":"before","body":"Carried"}]]`
 	items, err := InlineNotes(raw, "new")
 	testkit.Check(test, err)
 	if len(items) != 1 || items[0].Body != "Current" {
