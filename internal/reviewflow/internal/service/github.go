@@ -217,6 +217,14 @@ func reviseFromFeedback(project *projectapi.Project, task *projectapi.Task, pull
 	if feedback == "" {
 		return false
 	}
+	if reviewed := project.Task(task.Previous); reviewed != nil && reviewed.Commit == task.Commit {
+		if !task.RevisionsSpent {
+			task.RevisionsSpent = true
+			project.Event(task.Agent, fmt.Sprintf("%s · The agent changed nothing in response to the feedback on PR #%d, so it is not sent again. Read the agent's answer, then use Request changes to continue", task.ID, pullData.Number))
+			return true
+		}
+		return false
+	}
 	if task.Revisions >= maximumRevisions {
 		if !task.RevisionsSpent {
 			task.RevisionsSpent = true
