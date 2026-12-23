@@ -35,7 +35,7 @@ func github(project *projectapi.Project, ctx context.Context, action, id string,
 		return errors.New("enable GitHub in Workflow or wait for the current sync")
 	}
 	var branch, title, commit string
-	var number int
+	var number, issue int
 	var url string
 	pending := map[string]bool{}
 	chosen := configuredReviewer(project)
@@ -59,7 +59,7 @@ func github(project *projectapi.Project, ctx context.Context, action, id string,
 			project.Mu.Unlock()
 			return errors.New("select an unpublished branch with changes")
 		}
-		branch, title, commit = nextTask.Branch, "["+nextTask.ID+"] "+nextTask.Title, nextTask.Commit
+		branch, title, commit, issue = nextTask.Branch, "["+nextTask.ID+"] "+nextTask.Title, nextTask.Commit, nextTask.Issue
 		if prev := project.Task(nextTask.Previous); prev != nil && prev.PR != nil && prev.PR.State == forgeapi.PullOpen && strings.HasPrefix(prev.PR.Branch, prefixOpenet) {
 			branch = prev.PR.Branch
 		}
@@ -78,7 +78,7 @@ func github(project *projectapi.Project, ctx context.Context, action, id string,
 	}()
 	if action == actionPublish {
 		publishing, stop := context.WithTimeout(ctx, PublishLimit)
-		failure := forgeapi.PublishBranch(publishing, root, branch, commit, title, id, draft)
+		failure := forgeapi.PublishBranch(publishing, root, branch, commit, title, id, draft, issue)
 		stop()
 		if failure != nil {
 			return failure

@@ -19,6 +19,10 @@ type Assignment struct {
 type Task struct {
 	AwaitReview    bool               `json:"awaitReview,omitempty"`
 	AwaitPublish   bool               `json:"awaitPublish,omitempty"`
+	AwaitIssue     bool               `json:"awaitIssue,omitempty"`
+	Issue          int                `json:"issue,omitempty"`
+	IssueURL       string             `json:"issueUrl,omitempty"`
+	IssueNote      string             `json:"issueNote,omitempty"`
 	PublishNote    string             `json:"publishNote,omitempty"`
 	Revisions      int                `json:"revisions,omitempty"`
 	RevisionsSpent bool               `json:"revisionsSpent,omitempty"`

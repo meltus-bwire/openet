@@ -151,6 +151,18 @@ func (project *Project) Add(assignment domain.Assignment) *domain.Task {
 	return task
 }
 
+// Plan queues a task from an accepted plan and marks it for a GitHub issue when the
+// workflow creates issues for planned tasks.
+// @param assignment the planned task
+// @param route the handoff route of the message that carried the plan
+// @returns the queued task.
+func (project *Project) Plan(assignment domain.Assignment, route string) *domain.Task {
+	task := project.Add(assignment)
+	task.Route = route
+	task.AwaitIssue = project.Workflow.PlanIssues && project.Workflow.Github
+	return task
+}
+
 // Revise replaces a submission that is in review with a queued follow-up task for the same
 // assignment, carrying the feedback to the agent and discarding the old worktree.
 // @param reviewed the submission the feedback is about
@@ -161,6 +173,7 @@ func (project *Project) Revise(reviewed *domain.Task, feedback string) *domain.T
 	revision.Previous = reviewed.ID
 	revision.Route = reviewed.Route
 	revision.Revisions = reviewed.Revisions
+	revision.Issue, revision.IssueURL = reviewed.Issue, reviewed.IssueURL
 	reviewed.State = domain.StateCanceled
 	reviewed.Next = revision.ID
 	project.DiscardSupersededWorktree(reviewed)

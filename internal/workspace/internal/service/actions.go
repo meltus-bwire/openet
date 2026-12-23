@@ -465,7 +465,7 @@ func decidePlan(asked request) (outcome, error) {
 			}
 		}
 		for _, assignment := range plan {
-			project.Add(assignment).Route = message.Route
+			project.Plan(assignment, message.Route)
 		}
 		message.Plan = plan
 	}

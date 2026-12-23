@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"strconv"
 	"strings"
 
 	"github.com/meltus-bwire/openet/internal/forge/internal/domain"
@@ -41,20 +42,12 @@ func RequestReview(ctx context.Context, root string, number int, commit, url, co
 // @param id the task ID named in the pull request body
 // @param draft true to open the pull request as a draft that says the owner has not
 // reviewed it
+// @param issue the number of the issue the pull request closes, or 0 for none
 // @returns an error when the origin is not GitHub, does not match the gh repository, or
 // the push or pull request creation fails.
-func PublishBranch(ctx context.Context, root, branch, commit, title, id string, draft bool) error {
-	remote, err := shared.CLIAt(ctx, root, toolGit, argumentRemote, argumentGetUrl, flagPush, argumentOrigin)
-	if err != nil {
+func PublishBranch(ctx context.Context, root, branch, commit, title, id string, draft bool, issue int) error {
+	if err := matchOrigin(ctx, root); err != nil {
 		return err
-	}
-	repo := strings.TrimSuffix(strings.TrimPrefix(strings.TrimPrefix(remote, prefixGitGithubCom), prefixHttpsGithubCom), ".git")
-	if !strings.HasPrefix(remote, prefixGitGithubCom) && !strings.HasPrefix(remote, prefixHttpsGithubCom) || strings.Count(repo, "/") != 1 {
-		return errors.New("expected a GitHub origin")
-	}
-	target, err := shared.CLIAt(ctx, root, toolGh, argumentRepo, argumentView, flagJson, argumentNameWithOwner, flagJq, ".nameWithOwner")
-	if err != nil || !strings.EqualFold(repo, target) {
-		return errors.New("gh repository must match the origin push URL")
 	}
 	existing, err := shared.CLIAt(ctx, root, toolGh, argumentPr, argumentList, flagHead, branch, flagState, argumentOpen, flagJson, argumentNumber)
 	if err != nil {
@@ -64,7 +57,7 @@ func PublishBranch(ctx context.Context, root, branch, commit, title, id string, 
 		return err
 	}
 	if existing == "[]" {
-		if _, err = shared.CLIAt(ctx, root, toolGh, createArguments(branch, title, id, draft)...); err != nil {
+		if _, err = shared.CLIAt(ctx, root, toolGh, createArguments(branch, title, id, draft, issue)...); err != nil {
 			return fmt.Errorf("branch pushed, PR creation failed: %w", err)
 		}
 	}
@@ -83,12 +76,63 @@ func Viewer(ctx context.Context, root string) (string, error) {
 	return strings.TrimSpace(login), nil
 }
 
-func createArguments(branch, title, id string, draft bool) []string {
-	arguments := []string{argumentPr, argumentCreate, flagHead, branch, flagTitle, title}
-	if draft {
-		return append(arguments, flagDraft, flagBody, "Opened automatically by Openet when "+id+" finished. The owner has not reviewed it yet.")
+// CreateIssue opens an issue on the GitHub repository of the origin.
+// @param ctx bounds the calls
+// @param root the repository
+// @param title the issue title
+// @param body the issue text
+// @returns the issue number and address, and an error when the origin is not GitHub, does
+// not match the gh repository, or the issue cannot be created.
+func CreateIssue(ctx context.Context, root, title, body string) (int, string, error) {
+	if err := matchOrigin(ctx, root); err != nil {
+		return 0, "", err
 	}
-	return append(arguments, flagBody, "Review requested for "+id+".")
+	output, err := shared.CLIAt(ctx, root, toolGh, argumentIssue, argumentCreate, flagTitle, title, flagBody, body)
+	if err != nil {
+		return 0, "", err
+	}
+	return issueCreated(output)
+}
+
+func matchOrigin(ctx context.Context, root string) error {
+	remote, err := shared.CLIAt(ctx, root, toolGit, argumentRemote, argumentGetUrl, flagPush, argumentOrigin)
+	if err != nil {
+		return err
+	}
+	repo := strings.TrimSuffix(strings.TrimPrefix(strings.TrimPrefix(remote, prefixGitGithubCom), prefixHttpsGithubCom), ".git")
+	if !strings.HasPrefix(remote, prefixGitGithubCom) && !strings.HasPrefix(remote, prefixHttpsGithubCom) || strings.Count(repo, "/") != 1 {
+		return errors.New("expected a GitHub origin")
+	}
+	target, err := shared.CLIAt(ctx, root, toolGh, argumentRepo, argumentView, flagJson, argumentNameWithOwner, flagJq, ".nameWithOwner")
+	if err != nil || !strings.EqualFold(repo, target) {
+		return errors.New("gh repository must match the origin push URL")
+	}
+	return nil
+}
+
+func issueCreated(output string) (int, string, error) {
+	lines := strings.Fields(output)
+	if len(lines) == 0 {
+		return 0, "", errors.New("gh did not report the new issue")
+	}
+	url := lines[len(lines)-1]
+	number, err := strconv.Atoi(url[strings.LastIndex(url, "/")+1:])
+	if err != nil || number <= 0 || !strings.HasPrefix(url, prefixHttpsGithubCom) || !strings.Contains(url, pathIssues) {
+		return 0, "", errors.New("gh did not report the new issue")
+	}
+	return number, url, nil
+}
+
+func createArguments(branch, title, id string, draft bool, issue int) []string {
+	arguments := []string{argumentPr, argumentCreate, flagHead, branch, flagTitle, title}
+	closes := ""
+	if issue > 0 {
+		closes = fmt.Sprintf("\n\nCloses #%d", issue)
+	}
+	if draft {
+		return append(arguments, flagDraft, flagBody, "Opened automatically by Openet when "+id+" finished. The owner has not reviewed it yet."+closes)
+	}
+	return append(arguments, flagBody, "Review requested for "+id+"."+closes)
 }
 
 // ListPulls reads the 60 most recent pull requests of a repository through the GitHub

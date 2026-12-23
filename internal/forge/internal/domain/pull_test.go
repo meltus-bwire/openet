@@ -30,3 +30,9 @@ func TestAutomaticRevisionsNeedAutomaticPublishing(test *testing.T) {
 		test.Fatal("automatic revisions were accepted without automatic publishing")
 	}
 }
+
+func TestPlanIssuesNeedGitHubSync(test *testing.T) {
+	if err := (Workflow{Reviewer: "You", PlanIssues: true}).Check(false); err == nil {
+		test.Fatal("issues for planned tasks were accepted without GitHub sync")
+	}
+}
