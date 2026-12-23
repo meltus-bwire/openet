@@ -8,6 +8,7 @@ import (
 var CreateIssue = infrastructure.CreateIssue
 var InlineComments = infrastructure.InlineComments
 var ListPulls = infrastructure.ListPulls
+var PublishDocument = infrastructure.PublishDocument
 var PublishBranch = infrastructure.PublishBranch
 var Viewer = infrastructure.Viewer
 
