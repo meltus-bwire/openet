@@ -30,7 +30,12 @@ func NextIssue(project *projectapi.Project) {
 		if task.Issue != 0 {
 			continue
 		}
-		planned = append(planned, plannedIssue{id: task.ID, title: task.Title, body: issueBody(task), owner: task.Agent})
+		spec := specOf(project, task)
+		if spec != nil && (spec.Await || spec.Publishing) {
+			task.AwaitIssue = true
+			continue
+		}
+		planned = append(planned, plannedIssue{id: task.ID, title: task.Title, body: issueBody(task, spec), owner: task.Agent})
 	}
 	if len(planned) == 0 {
 		return
@@ -54,8 +59,19 @@ func NextIssue(project *projectapi.Project) {
 	}()
 }
 
-func issueBody(task *projectapi.Task) string {
-	return shared.Limit(task.Details, maximumIssueBodyBytes) + "\n\nPlanned by the team lead in Openet as task " + task.ID + "."
+func specOf(project *projectapi.Project, task *projectapi.Task) *projectapi.Spec {
+	if message := project.Message(task.Planned); message != nil {
+		return message.Spec
+	}
+	return nil
+}
+
+func issueBody(task *projectapi.Task, spec *projectapi.Spec) string {
+	body := shared.Limit(task.Details, maximumIssueBodyBytes) + "\n\nPlanned by the team lead in Openet as task " + task.ID + "."
+	if spec != nil && spec.URL != "" {
+		body += "\nTechnical spec: " + spec.URL
+	}
+	return body
 }
 
 func recordIssue(project *projectapi.Project, issue plannedIssue, number int, url string, failure error) {
