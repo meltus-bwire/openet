@@ -125,7 +125,7 @@ func (pullData PullData) RequestedChanges(trusted func(login string) bool) []Rem
 		if review.State != reviewChangesRequested || review.Commit.Oid != pullData.HeadRefOid || !trusted(review.Author.Login) {
 			continue
 		}
-		body := strings.TrimSpace(review.Body)
+		body := shared.Plain(review.Body)
 		if body == "" {
 			body = "See the inline comments."
 		}
@@ -142,7 +142,7 @@ func (pullData PullData) RequestedChanges(trusted func(login string) bool) []Rem
 func (pullData PullData) Remarks(trusted func(login string) bool) []Remark {
 	var remarks []Remark
 	for _, review := range pullData.Reviews {
-		body := strings.TrimSpace(review.Body)
+		body := shared.Plain(review.Body)
 		if review.State != reviewCommented || review.Commit.Oid != pullData.HeadRefOid || body == "" || !trusted(review.Author.Login) {
 			continue
 		}
@@ -189,8 +189,8 @@ func (pullData PullData) Summary(tool string) Pull {
 			if reviewapi.ReviewerMatches(tool, currentReviewBody.Author.Login) {
 				pull.Matched = true
 			}
-			if currentReviewBody.Body != "" {
-				pull.Notes += currentReviewBody.Author.Login + " · " + shared.Limit(currentReviewBody.Body, maximumBodyBytes) + "\n"
+			if body := shared.Plain(currentReviewBody.Body); body != "" {
+				pull.Notes += currentReviewBody.Author.Login + " · " + shared.Limit(body, maximumBodyBytes) + "\n"
 			}
 		}
 	}
