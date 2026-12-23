@@ -154,19 +154,37 @@ func pushDocument(ctx context.Context, root, branch, path, content, title string
 }
 
 func matchOrigin(ctx context.Context, root string) error {
-	remote, err := shared.CLIAt(ctx, root, toolGit, argumentRemote, argumentGetUrl, flagPush, argumentOrigin)
+	remotes, err := shared.CLIAt(ctx, root, toolGit, argumentRemote, argumentGetUrl, flagPush, flagAll, argumentOrigin)
 	if err != nil {
 		return err
 	}
-	repo, hosted := repository(remote)
-	if !hosted {
-		return errors.New("expected a GitHub origin")
+	repo, err := destination(remotes)
+	if err != nil {
+		return err
 	}
 	target, err := shared.CLIAt(ctx, root, toolGh, argumentRepo, argumentView, flagJson, argumentNameWithOwner, flagJq, ".nameWithOwner")
 	if err != nil || !strings.EqualFold(repo, target) {
 		return errors.New("gh repository must match the origin push URL")
 	}
 	return nil
+}
+
+func destination(remotes string) (string, error) {
+	repo := ""
+	for _, remote := range strings.Fields(remotes) {
+		name, hosted := repository(remote)
+		if !hosted {
+			return "", errors.New("expected a GitHub origin")
+		}
+		if repo != "" && !strings.EqualFold(repo, name) {
+			return "", errors.New("every push URL of the origin must point at the same GitHub repository")
+		}
+		repo = name
+	}
+	if repo == "" {
+		return "", errors.New("expected a GitHub origin")
+	}
+	return repo, nil
 }
 
 var originPrefixes = []string{prefixGitGithubCom, prefixHttpsGithubCom, prefixSshGithubCom, prefixSshGithubCom22, prefixSshGithubCom443}
